@@ -68,6 +68,12 @@ void main() {
   vec3 asleep = mix(vec3(lum), alb, 0.24) * vec3(0.72, 0.67, 0.80) + vec3(0.19, 0.16, 0.23);
   vec3 awake = mix(alb, p.rgb * (0.55 + lum * 0.6), 0.15 * vMat.x) * (1.0 + n * 0.045 * vMat.x);
   vec3 c = mix(asleep, awake, aw);
+  // close-up grain: little rounded pebbles and petals in the ground, gone before they could shimmer
+  vec2 q = (vUV - 0.5) * 512.0 * 2.9; float fine = vMat.x * (1.0 - smoothstep(0.10, 0.45, length(fwidth(q))));
+  q.x += mod(floor(q.y), 2.0) * 0.5;
+  vec2 id = floor(q); float h = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5);
+  float stone = smoothstep(0.50, 0.24, length(fract(q) - 0.5 - (vec2(h, fract(h * 17.0)) - 0.5) * 0.45));
+  c *= 1.0 + (stone * (fract(h * 7.0) - 0.45) * 0.11 + (h - 0.5) * 0.035) * fine;
   c *= vAmb + vSunL * sh;
   float edge = aw * (1.0 - aw) * 4.0;
   c += p.rgb * edge * edge * (0.34 + 0.16 * sin(uTime.x * 3.0 + n * 6.0)) * mix(0.35, 1.0, vMat.x);

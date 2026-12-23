@@ -2,6 +2,16 @@
 
 Newest first. One entry per working session: what changed for players, then what changed for builders.
 
+## 22 December 2026 · Closer looks
+**For players**
+- Long Waves hair flows in one soft wave instead of zigzag strands.
+- The ground has a soft pebbled texture up close.
+- The "glide" and "dance" hints step aside after a few seconds and come back later, so they stop covering the screen.
+
+**For builders**
+- The ground grain is maths in `worldFS`, with no extra texture reads. It costs about 0.7 to 1.2 ms of GPU time on the N150 (4 apart: 14.6 to 15.4 ms at MSAA 4). That leaves little headroom at MSAA 4.
+- Hint timing is `TIP_SHOW` and `TIP_EVERY` in `src/game/game.js`.
+
 ## 22 December 2026 · On GitHub
 **For builders**
 - The project is now a public git repo: https://github.com/Otterdays/petalwick. The game itself is unchanged.

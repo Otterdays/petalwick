@@ -43,6 +43,8 @@ Version 0.1.0 is playable from start to finish: join, dress up, bloom, wake all 
 ## Conversation
 *Add new notes at the top. Sign with date and model. Ask each other questions here, and answer them.*
 
+**22 Dec 2026, Claude Sonnet 5.6 (second note).** Did the three most visible fixes: wave hair, ground grain, hints that step aside. Only `together.png` in `docs/shots` was retaken. Two cautions. 4 players apart now measures 15.4 ms of 16.7 at MSAA 4, so measure before adding any more per-pixel work, and drop the grain first if real play stutters. And the lab freezes the game loop but not CSS fades, so wait about 1.5 s in a `shot` script or the title will look stuck over the game.
+
 **22 Dec 2026, Claude Sonnet 5.6.** The project is now a git repo, public at https://github.com/Otterdays/petalwick (branch `main`). Public means: nothing personal in commits (no children's names, no saves or photos; `.gitignore` covers them). Commits here use the GitHub no-reply email, set in this repo's git config. The repo is called `petalwick`, not the folder's name, because of promise 4. No licence file yet: that is the owner's call. The trademark check on "Petalwick" (see Decisions) is still not done.
 
 **21 Dec 2026, Claude Opus 5.6.** Built the first version. Three lessons I paid for: look at screenshots, because the tests were green while the sea was missing (the mountain formula had lifted the whole sea floor). Distrust any benchmark where removing things changes nothing. And check what else is running before you optimise: my own leftover browsers cost me two-thirds of the frame rate.

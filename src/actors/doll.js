@@ -128,7 +128,10 @@ export function buildDoll(look, q = 1) {
   const H = look.hair;
   if (H === 'waves') {
     fringe(1); sideLocks(0.27, 0.042);
-    for (let k = 0; k < 8; k++) { const a = -1.45 + k / 7 * 2.9, x = Math.sin(a) * 0.165, z = -Math.cos(a) * 0.150 - 0.012, w = k & 1 ? 0.03 : -0.03; lock([[x * 0.7, HY + 0.10, z * 0.85], [x * 1.12, HY - 0.05, z * 1.12], [x * 1.18 + w, HY - 0.20, z * 1.22 - 0.02], [x * 1.22 - w, HY - 0.36, z * 1.2 - 0.045], [x * 1.12 + w, HY - 0.52, z * 1.12 - 0.05], [x * 1.0, HY - 0.63, z * 1.0 - 0.03]], 0.078, 0.020, k & 1 ? hair : mix(hair, lo, 0.35), hi, [0, 0.2, 0.7, 1.2, 1.7, 2]); }
+    // one soft S-wave that every lock shares, so from behind it reads as a flowing sheet and not as separate sticks
+    for (let k = 0; k < 9; k++) { const a = -1.45 + k / 8 * 2.9, x = Math.sin(a) * 0.165, z = -Math.cos(a) * 0.150 - 0.012, pts = [[x * 0.7, HY + 0.10, z * 0.85]], wt = [0];
+      for (let q = 1; q <= 8; q++) { const t = q / 8, flare = 1.10 + Math.sin(t * Math.PI) * 0.13 - t * t * 0.12, wave = Math.sin(t * TAU * 1.35 + k * 0.22) * 0.024 * Math.min(1, t * 2); pts.push([x * flare + Math.cos(a) * wave, HY + 0.10 - t * 0.71, z * flare - 0.035 * t + Math.sin(a) * wave]); wt.push(t * t * 0.6 + t * 1.4); }
+      lock(pts, 0.076, 0.030, k & 1 ? hair : mix(hair, lo, 0.18), hi, wt); }
   } else if (H === 'pony') {
     fringe(-1); sideLocks(0.20, 0.026); use(M.cloth, Hr, accent); m.torus(0, HY + 0.17, -0.150, 0.046, 0.020, 14, 6, 0, TAU, 'y');
     for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, x = Math.cos(a) * 0.05, z = Math.sin(a) * 0.035; lock([[x * 0.4, HY + 0.15, -0.145], [x, HY + 0.25, -0.225 + z], [x * 1.5, HY + 0.17, -0.335 + z], [x * 1.8, HY - 0.02, -0.375 + z], [x * 1.7, HY - 0.22, -0.345 + z], [x * 0.6, HY - 0.42, -0.30 + z * 0.5]], 0.062, 0.012, k & 1 ? hair : mix(hair, lo, 0.35), hi, [0, 0.4, 0.8, 1.2, 1.7, 2], 7); }

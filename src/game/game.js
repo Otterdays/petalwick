@@ -9,6 +9,7 @@ import { POSES, PONY_POSES } from '../actors/poses.js'; import { Player } from '
 const ROW = { pony: 4, car: 10, npc: 14, lantern: 22, wheel: 29, puff: 30 }, MAX_PUFF = 24;
 export const WAKE = 0.28;          // share of a region that must bloom before its Heart Lantern is ready
 export const STARS_PER_GIFT = 10, DAY = 720;
+const TIP_SHOW = 9, TIP_EVERY = 45; // a teaching hint says its piece, steps aside, and tries again later
 const TINTS = [C.rose, C.lilac, C.sky, C.mint, C.butter, C.peach];
 
 export class Game {
@@ -62,10 +63,10 @@ export class Game {
 
   /** buttons -> verbs, and the one hint shown to each child */
   act(p, dt) {
-    const pad = p.pad, h = pad.hit; p.prompt = null; if (p.ui || p.comet) return; const near = this.nearest(p); if (near) p.prompt = { btn: 'use', ...near };
+    const pad = p.pad, h = pad.hit; p.prompt = null; if (!p.ui) p.tipT = (p.tipT ?? 0) + dt; if (p.ui || p.comet) return; const near = this.nearest(p); if (near) p.prompt = { btn: 'use', ...near };
     if (h.use && near) { near.go(); return; }
     if (p.mode !== 'foot') { p.rideT += dt; if (!near && p.rideT < 9) p.prompt = p.mode === 'pony' && p.rideT < 5 ? { btn: 'jump', icon: '☁️', text: 'Hold to fly' } : { btn: 'back', icon: '👋', text: 'Hop off' }; if (h.back) { this.unride(p); return; } }
-    if (p.mode === 'foot') { p.rideT = 0; if (p.gliding) p.tips = p.tips.filter((q) => q !== 'jump'); if (p.dance >= 0) p.tips = p.tips.filter((q) => q !== 'dance'); const far = this.players.length > 1 && this.players.every((q) => q === p || Math.hypot(q.x - p.x, q.z - p.z) > 70); if (!near) p.prompt = p.tips[0] === 'jump' ? { btn: 'jump', icon: '🦋', text: 'Tap twice and hold: glide' } : p.tips[0] === 'dance' ? { btn: 'dance', icon: '💃', text: 'Dance' } : far && p.idleT > 3 ? { btn: 'find', icon: '💫', text: 'Fly to a friend' } : null; }
+    if (p.mode === 'foot') { p.rideT = 0; if (p.gliding) p.tips = p.tips.filter((q) => q !== 'jump'); if (p.dance >= 0) p.tips = p.tips.filter((q) => q !== 'dance'); const far = this.players.length > 1 && this.players.every((q) => q === p || Math.hypot(q.x - p.x, q.z - p.z) > 70); const teach = p.tipT % TIP_EVERY < TIP_SHOW; if (!near) p.prompt = teach && p.tips[0] === 'jump' ? { btn: 'jump', icon: '🦋', text: 'Tap twice and hold: glide' } : teach && p.tips[0] === 'dance' ? { btn: 'dance', icon: '💃', text: 'Dance' } : far && p.idleT > 3 ? { btn: 'find', icon: '💫', text: 'Fly to a friend' } : null; }
     if (h.dance) { if (p.mode === 'foot') { if (p.grounded && !p.swim) { p.dance = p.dance < 0 ? (p.nextDance || 0) : (p.dance + 1) % 4; p.nextDance = (p.dance + 1) % 4; p.danceT = 0; p.emote = null; } } else { p.emote = 'cheer'; p.emoteT = 1.6; if (p.mode === 'car' && p.ride.driver === p.seat) this.fx('honk'); if (p.mode === 'pony') this.fx('neigh'); this.hearts(p); } }
     if (h.up) { p.emote = 'wave'; p.emoteT = 2.4; p.dance = -1; } if (h.right) { p.emote = 'cheer'; p.emoteT = 1.8; p.dance = -1; } if (h.left && p.mode === 'foot') { p.emote = 'sit'; p.emoteT = 1e9; p.dance = -1; } if (h.down) { p.emote = 'wave'; p.emoteT = 1.2; this.hearts(p); }
     if (h.find) this.find(p); if (h.photo) this.takePhoto(p);
