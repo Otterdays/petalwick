@@ -1,0 +1,13 @@
+{
+  "name": "petalwick",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Petalwick: a couch co-op open world for 1-4 players",
+  "scripts": {
+    "play": "node tools/launch.mjs",
+    "dev": "node server.mjs",
+    "bench": "node tools/lab.mjs bench",
+    "test": "node --test \"tests/*.test.mjs\""
+  }
+}

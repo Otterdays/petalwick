@@ -1,0 +1,57 @@
+// The Bloom Map: a 256x256 picture of where the children have been, and in whose colour.
+// It is the heart of the game. The GPU reads it to wake up land, houses and flowers.
+// rgb = blended player colour, a = how awake (solo tops out at 0.70, two friends together reach 1.0).
+import { clamp } from '../core/math.js';
+import { REGIONS, HALF } from './terrain.js';
+
+export const PS = 256, CELL = 2, SOLO = 178, BOTH = 255;
+
+export class Paint {
+  constructor(height) {
+    this.px = new Uint8Array(PS * PS * 4); this.goal = new Uint8Array(PS * PS); this.who = new Uint8Array(PS * PS);
+    for (let k = 0; k < PS * PS; k++) { this.px[k * 4] = 255; this.px[k * 4 + 1] = 190; this.px[k * 4 + 2] = 220; }
+    this.live = new Int32Array(PS * PS); this.isLive = new Uint8Array(PS * PS); this.n = 0; this.dirty = [PS, PS, -1, -1];
+    // which region owns each land cell
+    this.reg = new Uint8Array(PS * PS).fill(255); this.total = REGIONS.map(() => 0); this.done = REGIONS.map(() => 0);
+    for (let j = 0; j < PS; j++) for (let i = 0; i < PS; i++) {
+      const x = (i + 0.5) * CELL - HALF, z = (j + 0.5) * CELL - HALF; if (height(x, z) < 0.2) continue;
+      REGIONS.forEach((r, k) => { if ((x - r.x) ** 2 + (z - r.z) ** 2 < r.r * r.r) { this.reg[j * PS + i] = k; this.total[k]++; } });
+    }
+  }
+  /** a brand-new island already has one small garden awake around the fountain, as an invitation */
+  invite(cols) { for (let k = 0; k < 40; k++) { const a = k * 2.39996, d = Math.sqrt(k / 40) * 15; this.stamp(Math.cos(a) * d, 10 + Math.sin(a) * d, 5, cols[Math.floor((a / 6.2832 % 1) * 4) % 4], k % 4, 200); } }
+  at(x, z) { return clamp(Math.floor((z + HALF) / CELL), 0, PS - 1) * PS + clamp(Math.floor((x + HALF) / CELL), 0, PS - 1); }
+  amount(x, z) { return this.px[this.at(x, z) * 4 + 3]; }
+  progress(k) { return this.done[k] / this.total[k]; }
+
+  /** bloom a soft circle. Returns how many cells newly woke up. */
+  stamp(x, z, r, col, player, force = 0) {
+    const i0 = Math.max(0, Math.floor((x - r + HALF) / CELL)), i1 = Math.min(PS - 1, Math.floor((x + r + HALF) / CELL));
+    const j0 = Math.max(0, Math.floor((z - r + HALF) / CELL)), j1 = Math.min(PS - 1, Math.floor((z + r + HALF) / CELL)); let woke = 0;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const dx = (i + 0.5) * CELL - HALF - x, dz = (j + 0.5) * CELL - HALF - z, d = Math.sqrt(dx * dx + dz * dz) / r; if (d >= 1) continue;
+      const q = j * PS + i, w = 1 - d * d; if (w > 0.35) this.who[q] |= 1 << player;
+      const m = this.who[q], shared = (m & (m - 1)) !== 0, top = force || (shared ? BOTH : SOLO), g = Math.min(top, Math.round(top * Math.min(1, w * 1.8)));
+      if (g > this.goal[q]) { if (this.goal[q] < 100 && g >= 100) { woke++; const R = this.reg[q]; if (R < 255) this.done[R]++; } this.goal[q] = g; }
+      const o = q * 4, a = this.px[o + 3], k = a < 24 ? 1 : 0.10 * w; // fresh ground takes your colour, bloomed ground blends
+      for (let c = 0; c < 3; c++) { const v = col[c] * 255, now = this.px[o + c]; this.px[o + c] = now + Math.sign(v - now) * Math.ceil(Math.abs(v - now) * k * 0.999); }
+      this.touch(i, j); if (a < this.goal[q] && !this.isLive[q]) { this.isLive[q] = 1; this.live[this.n++] = q; }
+    }
+    return woke;
+  }
+  touch(i, j) { const d = this.dirty; if (i < d[0]) d[0] = i; if (j < d[1]) d[1] = j; if (i > d[2]) d[2] = i; if (j > d[3]) d[3] = j; }
+  /** flowers keep opening behind you */
+  step(dt) {
+    this.acc = (this.acc || 0) + dt * 300; const inc = this.acc | 0; if (!inc) return; this.acc -= inc; let w = 0;
+    for (let k = 0; k < this.n; k++) {
+      const q = this.live[k], o = q * 4 + 3, v = Math.min(this.goal[q], this.px[o] + inc); this.px[o] = v; this.touch(q % PS, (q / PS) | 0);
+      if (v < this.goal[q]) this.live[w++] = q; else this.isLive[q] = 0;
+    } this.n = w;
+  }
+  flush(renderer) { const d = this.dirty; if (d[2] < 0) return; renderer.updatePaint(this.px, d[0], d[1], d[2], d[3]); this.dirty = [PS, PS, -1, -1]; }
+  recount() { this.done.fill(0); for (let q = 0; q < PS * PS; q++) if (this.goal[q] >= 100 && this.reg[q] < 255) this.done[this.reg[q]]++; }
+  save() { return { px: b64(this.px), who: b64(this.who) }; }
+  load(s) { const p = unb64(s.px), w = unb64(s.who); if (p.length !== this.px.length || w.length !== this.who.length) return false; this.px.set(p); this.who.set(w); for (let q = 0; q < PS * PS; q++) this.goal[q] = this.px[q * 4 + 3]; this.recount(); return true; }
+}
+const b64 = (u) => { let s = ''; for (let k = 0; k < u.length; k += 8192) s += String.fromCharCode(...u.subarray(k, k + 8192)); return btoa(s); };
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
