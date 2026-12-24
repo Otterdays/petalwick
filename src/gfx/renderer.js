@@ -1,5 +1,6 @@
 // Petalwick renderer: hand-written WebGL2 for a tiny integrated GPU driving up to 4 views.
 // Static world = 1 multi-draw per view. Flowers = 1 draw, zero buffers. All bones = 1 texture upload per frame.
+import { thin } from './thin.js';
 import * as SH from './shaders.js';
 import { MeshBuilder } from './meshbuilder.js';
 import { frustum, mul, clamp, TAU } from '../core/math.js';
@@ -7,7 +8,10 @@ import { hex, mix, C, PLAYERS } from '../brand.js';
 import { GT, N } from '../world/terrain.js';
 
 import { ROWS, ROW_W } from './layout.js';
+const STARS = 1600;
 const MAX_PARTICLES = 3000, SPR = 64;              // bytes per sprite
+const FIGURE = 22;                                  // metres (as seen full screen) beyond which people and ponies become figurines
+const MAX_BLOBS = 160, CRIT = 16, MAX_CRITTERS = 900; // critters: floats each, and how many may be seen at once by all four views together
 const VIEW_STRIDE = 512;
 
 export class Renderer {
@@ -18,7 +22,7 @@ export class Renderer {
     this.md = gl.getExtension('WEBGL_multi_draw');
     this.tq = gl.getExtension('EXT_disjoint_timer_query_webgl2');
     gl.getExtension('EXT_color_buffer_float');
-    this.scale = 1; this.msaa = 2; /* 4x costs 1.6 ms on the N150; 2x at full resolution looks better than 4x at 71% */ this.density = 1; this.lodBias = 1; this.gpuMs = 0; this.queries = []; this.stats = {};
+    this.scale = 1; this.msaa = 2; /* 4x costs 1.6 ms on the N150; 2x at full resolution looks better than 4x at 71% */ this.density = 1; this.lodBias = 1; this.glow = 1; this.gpuMs = 0; this.queries = []; this.stats = {};
     this.programs(); this.buffers(); this.targets();
   }
 
@@ -41,8 +45,8 @@ export class Renderer {
     // units: 0 ground, 1 paint, 2 height, 3 bones, 4 face, 5 atlas, 6 post
     const W = { uGround: 0, uPaint: 1, uHeight: 2, uBones: 3, uFace: 4, uAtlas: 5 };
     this.P = {
-      world: this.prog(SH.worldVS, SH.worldFS, W), meadow: this.prog(SH.meadowVS, SH.plainFS, W), actor: this.prog(SH.actorVS, SH.actorFS, W),
-      sky: this.prog(SH.skyVS, SH.skyFS), sea: this.prog(SH.seaVS, SH.seaFS, W), cloud: this.prog(SH.cloudVS, SH.plainFS), blob: this.prog(SH.blobVS, SH.blobFS),
+      world: this.prog(SH.worldVS, SH.worldFS, W), worldHole: this.prog(SH.worldVS, SH.worldHoleFS, W), meadow: this.prog(SH.meadowVS, SH.plainFS, W), actor: this.prog(SH.actorVS, SH.actorFS, W), critter: this.prog(SH.critterVS, SH.critterFS, W),
+      sky: this.prog(SH.skyVS, SH.skyFS), sea: this.prog(SH.seaVS, SH.seaFS, W), cloud: this.prog(SH.cloudVS, SH.plainFS), far: this.prog(SH.farVS, SH.plainFS), aurora: this.prog(SH.auroraVS, SH.plainFS), heavens: this.prog(SH.heavensVS, SH.heavensFS), blob: this.prog(SH.blobVS, SH.blobFS),
       sprite: this.prog(SH.spriteVS, SH.spriteFS, W), fx: this.prog(SH.fxVS, SH.fxFS), ui: this.prog(SH.uiVS, SH.spriteFS, W),
       down: this.prog(SH.postVS, SH.downFS, { uTex: 6 }), blur: this.prog(SH.postVS, SH.blurFS, { uTex: 6 }), final: this.prog(SH.postVS, SH.finalFS, { uTex: 6, uBloom: 7 }),
     };
@@ -83,8 +87,11 @@ export class Renderer {
       this.seaCount = ix.length; this.seaVAO = this.vao(() => { this.buf(gl.ARRAY_BUFFER, new Float32Array(v)); this.buf(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); }); }
 
     // cumulus
-    { const m = new MeshBuilder(); for (const [x, y, z, r] of [[0, 0, 0, 1], [1.05, -0.18, 0.1, 0.72], [-1.1, -0.15, -0.1, 0.78], [0.5, 0.42, -0.2, 0.68], [-0.5, 0.36, 0.2, 0.7], [1.75, -0.35, 0, 0.42], [-1.8, -0.34, 0, 0.45]]) m.ball(x, y, z, r, r * 0.85, r * 0.8, 9, 6);
+    { const m = new MeshBuilder(); for (const [x, y, z, r] of [[0, 0.06, 0, 1], [1.05, -0.14, 0.1, 0.74], [-1.08, -0.12, -0.1, 0.78], [0.46, 0.52, -0.2, 0.66], [-0.42, 0.44, 0.2, 0.72], [1.78, -0.28, 0, 0.46], [-1.82, -0.28, 0, 0.48], [0.1, 0.88, 0.05, 0.42], [0.55, -0.12, 0.55, 0.55], [-0.6, -0.14, -0.55, 0.55]]) m.ball(x, y, z, r, r * 0.85, r * 0.8, r > 0.6 ? 10 : 8, r > 0.6 ? 6 : 5);
       const P = m.packStatic(); this.cloudCount = P.index.length; this.cloudVAO = this.vao(() => { this.buf(gl.ARRAY_BUFFER, P.data); this.buf(gl.ELEMENT_ARRAY_BUFFER, P.index); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 24, 12); }); }
+
+    // far horizon: cloud banks low all round, and five floating isles with fairy towers
+    { const h = horizon(); this.farCount = h.length / 9; this.farVAO = this.vao(() => { this.buf(gl.ARRAY_BUFFER, new Float32Array(h)); [[3, 0], [4, 12], [2, 28]].forEach(([n, o], k) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 36, o); }); }); }
 
     // rainbow + light beam
     { const v = [], ix = [], cols = ['#FF6FA8', '#FFA97A', '#FFE27A', '#8FE8B8', '#7CC8FF', '#B79CFF'].map(hex), S = 44; let base = 0;
@@ -96,7 +103,8 @@ export class Renderer {
 
     // instanced quads: blobs, sprites, ui
     const inst = (stride, attrs, bytes, usage) => { const b = gl.createBuffer(); const v = this.vao(() => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, bytes, usage || gl.DYNAMIC_DRAW); attrs.forEach(([n, o], k) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, stride, o); gl.vertexAttribDivisor(k, 1); }); }); return { b, v }; };
-    this.blobData = new Float32Array(8 * 96); this.blob = inst(32, [[4, 0], [4, 16]], this.blobData.byteLength); this.blobN = 0;
+    this.critData = new Float32Array(CRIT * MAX_CRITTERS); this.critBuf = this.buf(gl.ARRAY_BUFFER, this.critData.byteLength, gl.DYNAMIC_DRAW); this.critters = {};
+    this.blobData = new Float32Array(8 * MAX_BLOBS); this.blob = inst(32, [[4, 0], [4, 16]], this.blobData.byteLength); this.blobN = 0;
     const sprAttr = [[4, 0], [4, 16], [4, 32], [4, 48]];
     this.partData = new Float32Array(MAX_PARTICLES * 16); this.part = inst(SPR, sprAttr, this.partData.byteLength); this.partHead = 0; this.partFrom = -1; this.partEnd = new Float32Array(MAX_PARTICLES);
     this.fixedMax = 512; this.fixedData = new Float32Array(this.fixedMax * 16); this.fixed = inst(SPR, sprAttr, this.fixedData.byteLength); this.fixedN = 0;
@@ -161,7 +169,7 @@ export class Renderer {
       gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 24, 20);
     });
     this.chunks = mesh.chunks; this.order = new Int32Array(mesh.chunks.length); this.dist = new Float32Array(mesh.chunks.length);
-    this.counts = new Int32Array(mesh.chunks.length); this.offsets = new Int32Array(mesh.chunks.length);
+    this.holed = new Uint8Array(mesh.chunks.length); this.counts = new Int32Array(mesh.chunks.length * 2); this.offsets = new Int32Array(mesh.chunks.length * 2);
     this.groundTex = this.tex(0, GT, GT, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, ground, { mip: true });
     const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 2);
     const hm = new Float32Array(N * N * 2); for (let k = 0; k < N * N; k++) { hm[k * 2] = H[k]; hm[k * 2 + 1] = mask[k]; }
@@ -183,6 +191,40 @@ export class Renderer {
       gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.UNSIGNED_SHORT, true, 28, 24);
     });
     this.meshes[name] = { vao, vb, ib, count: P.index.length };
+    if (name.endsWith('L')) this.setMesh(name.slice(0, -1) + 'T', thin(P, P.cell)); // and the figurine for far away
+  }
+  /** a small animal for the critter shader. P = packRigged(), pivots = where its seven joints turn */
+  setCritter(name, P, pivots) {
+    this.setMesh('_' + name, P); if (name.endsWith('L')) this.readyCritter(name.slice(0, -1) + 'T', pivots); this.readyCritter(name, pivots);
+  }
+  readyCritter(name, pivots) {
+    const gl = this.gl, M = this.critters[name] = this.meshes['_' + name]; M.piv = new Float32Array(pivots.flat());
+    gl.bindVertexArray(M.vao); for (let k = 5; k < 9; k++) { gl.enableVertexAttribArray(k); gl.vertexAttribDivisor(k, 1); } gl.bindVertexArray(null);
+  }
+  /** choose who each view can see, near ones first in detail, and send them all at once. f.critters = [{mesh, low, near, far, r, n, data}] */
+  packCritters(f) {
+    const D = this.critData, B = this.lodBias; let at = 0;
+    for (const v of f.views) {
+      v.crit = []; if (v.solo >= 0) continue; const E = v.eye, zoom = 1 / (v.fr[3] - v.fr[2]), vis = this.planes(v);
+      for (const c of f.critters || []) for (const lo of [0, 1, 2]) {
+        const first = at;
+        for (let q = 0; q < c.n && at < MAX_CRITTERS; q++) {
+          const o = q * CRIT, x = c.data[o], y = c.data[o + 1], z = c.data[o + 2], r = c.r * c.data[o + 6], l = Math.hypot(x - E[0], y - E[1], z - E[2]) / zoom * B;
+          if (l > c.far || (l * v.small > c.near * 3.2 ? 2 : l > c.near ? 1 : 0) !== lo || !vis(x, y + r * 0.4, z, r)) continue;
+          for (let k = 0; k < CRIT; k++) D[at * CRIT + k] = c.data[o + k]; at++;
+        }
+        if (at > first) v.crit.push([[c.mesh, c.low, c.mesh + 'T'][lo], first, at - first]);
+      }
+    }
+    if (at) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.critBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, at * CRIT); }
+  }
+  drawCritters(v) {
+    if (!v.crit || !v.crit.length) return; const gl = this.gl, P = this.P.critter, st = this.stats; gl.useProgram(P.p); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.blankFace);
+    for (const [name, first, n] of v.crit) {
+      const M = this.critters[name]; if (!M) continue; gl.bindVertexArray(M.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.critBuf); gl.uniform3fv(P.u.uPiv, M.piv);
+      for (let k = 0; k < 4; k++) gl.vertexAttribPointer(5 + k, 4, gl.FLOAT, false, CRIT * 4, first * CRIT * 4 + k * 16);
+      gl.drawElementsInstanced(gl.TRIANGLES, M.count, gl.UNSIGNED_SHORT, 0, n); st.calls++; st.tris += M.count / 3 * n;
+    }
   }
   faceTexture(canvas, old) {
     const gl = this.gl; if (old) gl.deleteTexture(old);
@@ -205,7 +247,7 @@ export class Renderer {
     for (let k = 0; k < this.fixedN; k++) { const s = list[k], c = s.col, a = k * 16; d.set([s.x, s.y, s.z, s.size, 0, 0, 0, 0, c[0], c[1], c[2], s.add ?? 1, s.life, s.shape, 0, 0], a); }
     const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, this.fixed.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, this.fixedN * 16);
   }
-  addBlob(x, y, z, n, r, a) { if (this.blobN >= 96) return; this.blobData.set([x, y, z, r, n[0], n[1], n[2], a], this.blobN++ * 8); }
+  addBlob(x, y, z, n, r, a) { if (this.blobN >= MAX_BLOBS) return; this.blobData.set([x, y, z, r, n[0], n[1], n[2], a], this.blobN++ * 8); }
 
   // ------------------------------------------------------------ frame
   /**
@@ -220,6 +262,7 @@ export class Renderer {
     for (let k = 0; k < 4; k++) { const w = f.who[k]; F.set(w || [0, -999, 0, 0], 40 + k * 4); }
     gl.bindBuffer(gl.UNIFORM_BUFFER, this.frameUBO); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, F);
     f.views.forEach((v, k) => this.packView(v, k, sw, sh)); gl.bindBuffer(gl.UNIFORM_BUFFER, this.viewUBO); gl.bufferSubData(gl.UNIFORM_BUFFER, 0, this.viewData);
+    this.packCritters(f);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.boneTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ROW_W, ROWS, gl.RGBA, gl.FLOAT, this.bones);
     if (this.blobN) { gl.bindBuffer(gl.ARRAY_BUFFER, this.blob.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.blobData, 0, this.blobN * 8); }
     if (this.partDirty) {
@@ -229,8 +272,9 @@ export class Renderer {
     }
     for (const [u, t] of [[0, this.groundTex], [1, this.paintTex], [2, this.heightTex], [5, this.atlasTex]]) { gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); }
 
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.viewport(0, 0, sw, sh); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, sw, sh);
-    gl.depthMask(true); gl.clearColor(...e.low, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.viewport(0, 0, sw, sh);
+    // clear and resolve the WHOLE target even when we draw a corner of it: partial ones miss the GPU's fast path and cost 2 ms
+    gl.disable(gl.SCISSOR_TEST); gl.depthMask(true); gl.clearColor(...e.low, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     const st = this.stats; st.tris = 0; st.calls = 0; st.chunks = 0;
     f.views.forEach((v, k) => this.drawView(f, v, k));
     gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.empty);
@@ -238,15 +282,17 @@ export class Renderer {
     // --- resolve + glow + present
     if (this.msaa > 1) {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.rfbo);
-      gl.blitFramebuffer(0, 0, sw, sh, 0, 0, sw, sh, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+      gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.fbo); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
     } else gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]);
     const P = this.P, S = [sw / W, sh / H, 1 / W, 1 / H];
     gl.activeTexture(gl.TEXTURE6); gl.viewport(0, 0, this.bw, this.bh);
+    if (this.glow > 0) { // no glow: skip making it, too
     gl.bindTexture(gl.TEXTURE_2D, this.sceneTex); gl.bindFramebuffer(gl.FRAMEBUFFER, this.b0); gl.useProgram(P.down.p); gl.uniform4f(P.down.u.uS, ...S); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.useProgram(P.blur.p);
     for (const [src, dst, x, y] of [[this.b0t, this.b1, 1.6, 0], [this.b1t, this.b0, 0, 1.6]]) { gl.bindTexture(gl.TEXTURE_2D, src); gl.bindFramebuffer(gl.FRAMEBUFFER, dst); gl.uniform2f(P.blur.u.uD, x / this.bw, y / this.bh); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(P.final.p); gl.uniform4f(P.final.u.uS, ...S); gl.uniform4f(P.final.u.uGrade, 0.30 + e.night * 0.55, 1.14, 0.30, f.flash || 0);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(P.final.p); gl.uniform4f(P.final.u.uS, ...S); gl.uniform4f(P.final.u.uGrade, (0.30 + e.night * 0.55) * this.glow, 1.14, 0.30, f.flash || 0);
     gl.bindTexture(gl.TEXTURE_2D, this.sceneTex); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.b0t); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null); this.endTimer(); this.blobN = 0;
   }
@@ -259,26 +305,43 @@ export class Renderer {
     V[12] = -(r[0] * E[0] + r[1] * E[1] + r[2] * E[2]); V[13] = -(u[0] * E[0] + u[1] * E[1] + u[2] * E[2]); V[14] = f[0] * E[0] + f[1] * E[1] + f[2] * E[2];
     frustum(PM, v.fr[0], v.fr[1], v.fr[2], v.fr[3], 0.12, 1500);
     v.vp = v.vp || new Float32Array(16); mul(v.vp, PM, V);
+    v.small = Math.max(1, Math.sqrt((v.fr[3] - v.fr[2]) / 0.94 / v.h)); // a quarter-screen tile shows less than the whole screen does: 1.6 there, 1 when shared
     const G = v.grid = Math.max(8, Math.round((v.meadow || 64) * Math.sqrt(this.density))), spacing = (v.reach || 26) * 2 / G;
     const o = k * VIEW_STRIDE / 4, d = this.viewData; d.set(v.vp, o); d.set([...E, 0, ...f, 0, ...r, 0, ...u, 0, ...v.fr, v.focus[0], v.focus[1], (v.reach || 26), spacing, v.px[2], v.px[3], 1, 0, ...(v.cut || [0, -999, 0, 0])], o + 16);
   }
 
+  /** what this view can see: a test for spheres */
+  planes(v) {
+    const m = v.vp, pl = PL; for (let q = 0; q < 5; q++) { const s = q & 1 ? -1 : 1, c = q >> 1; let a, b, d, w; if (q < 4) { a = m[3] + s * m[c]; b = m[7] + s * m[4 + c]; d = m[11] + s * m[8 + c]; w = m[15] + s * m[12 + c]; } else { a = m[3]; b = m[7]; d = m[11]; w = m[15]; } const l = Math.hypot(a, b, d); pl[q * 4] = a / l; pl[q * 4 + 1] = b / l; pl[q * 4 + 2] = d / l; pl[q * 4 + 3] = w / l; }
+    return (x, y, z, r) => { for (let q = 0; q < 20; q += 4) if (pl[q] * x + pl[q + 1] * y + pl[q + 2] * z + pl[q + 3] < -r) return false; return true; };
+  }
   drawView(f, v, k) {
     const gl = this.gl, P = this.P, st = this.stats; const [px, py, pw, ph] = v.px;
     gl.viewport(px, py, pw, ph); gl.scissor(px, py, pw, ph); gl.bindBufferRange(gl.UNIFORM_BUFFER, 1, this.viewUBO, k * VIEW_STRIDE, 192);
-    // cull planes
-    const m = v.vp, pl = PL; for (let q = 0; q < 5; q++) { const s = q & 1 ? -1 : 1, c = q >> 1; let a, b, d, w; if (q < 4) { a = m[3] + s * m[c]; b = m[7] + s * m[4 + c]; d = m[11] + s * m[8 + c]; w = m[15] + s * m[12 + c]; } else { a = m[3]; b = m[7]; d = m[11]; w = m[15]; } const l = Math.hypot(a, b, d); pl[q * 4] = a / l; pl[q * 4 + 1] = b / l; pl[q * 4 + 2] = d / l; pl[q * 4 + 3] = w / l; }
-    const vis = (x, y, z, r) => { for (let q = 0; q < 20; q += 4) if (pl[q] * x + pl[q + 1] * y + pl[q + 2] * z + pl[q + 3] < -r) return false; return true; };
+    const vis = this.planes(v);
 
     // --- island, near to far, one call
     gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.depthMask(true);
     let n = 0; const E = v.eye, B = this.lodBias, near = [];
-    for (let c = 0; c < this.chunks.length; c++) { const q = this.chunks[c]; if (!vis(q.x, q.y, q.z, q.r)) continue; near.push(c); this.dist[c] = Math.max(0, Math.hypot(q.x - E[0], q.z - E[2]) - 16) + Math.max(0, E[1] - q.y - 30) * 0.4; }
+    for (let c = 0; c < this.chunks.length; c++) { const q = this.chunks[c]; if (!vis(q.x, q.y, q.z, q.r)) continue; near.push(c); this.dist[c] = Math.max(0, Math.hypot(q.x - E[0], q.z - E[2]) - 16) + Math.max(0, E[1] - q.y - 30) * 0.4; this.dist[c] *= v.small; }
     near.sort((a, b) => this.dist[a] - this.dist[b]);
-    for (const c of near) { const d = this.dist[c] * B, L = this.chunks[c].lods[d < 34 ? 0 : d < 105 ? 1 : 2]; if (!L.count) continue; this.counts[n] = L.count; this.offsets[n++] = L.first * 4; st.tris += L.count / 3; }
-    gl.useProgram(P.world.p); gl.bindVertexArray(this.worldVAO);
-    if (this.md) { this.md.multiDrawElementsWEBGL(gl.TRIANGLES, this.counts, 0, gl.UNSIGNED_INT, this.offsets, 0, n); st.calls++; } else for (let q = 0; q < n; q++) { gl.drawElements(gl.TRIANGLES, this.counts[q], gl.UNSIGNED_INT, this.offsets[q]); st.calls++; }
-    st.chunks += n;
+    const lod = (c) => { const d = this.dist[c] * B; return this.chunks[c].lods[d < 34 ? 0 : d < 105 ? 1 : 2]; };
+    const add = (first, count) => { if (count <= 0) return; this.counts[n] = count; this.offsets[n++] = first * 4; st.tris += count / 3; };
+    // props in the few chunks the keyhole passes through go first, with the shader that can cut holes
+    const cut = v.cut, inHole = (c) => {
+      if (!cut || !(cut[3] > 0)) return false; const q = this.chunks[c], ax = cut[0] - E[0], ay = cut[1] - E[1], az = cut[2] - E[2], px = q.x - E[0], py = q.y - E[1], pz = q.z - E[2];
+      const t = clamp((px * ax + py * ay + pz * az) / Math.max(1e-4, ax * ax + ay * ay + az * az), 0, 1);
+      return Math.hypot(px - ax * t, py - ay * t, pz - az * t) < q.r + Math.max(0.9, cut[3]) + 0.8;
+    };
+    const holed = this.holed; for (const c of near) { holed[c] = inHole(c) ? 1 : 0; if (holed[c]) { const L = lod(c); add(L.first + L.ground, L.count - L.ground); } }
+    const holes = n; for (const c of near) { const L = lod(c); add(L.first, holed[c] ? L.ground : L.count); }
+    gl.bindVertexArray(this.worldVAO);
+    const island = (prog, a, b) => {
+      if (b <= a) return; gl.useProgram(prog.p);
+      if (this.md) { this.md.multiDrawElementsWEBGL(gl.TRIANGLES, this.counts, a, gl.UNSIGNED_INT, this.offsets, a, b - a); st.calls++; } else for (let q = a; q < b; q++) { gl.drawElements(gl.TRIANGLES, this.counts[q], gl.UNSIGNED_INT, this.offsets[q]); st.calls++; }
+    };
+    island(P.worldHole, 0, holes); island(P.world, holes, n);
+    st.chunks += near.length;
 
     // --- everyone
     gl.useProgram(P.actor.p); gl.activeTexture(gl.TEXTURE4);
@@ -289,22 +352,28 @@ export class Renderer {
       gl.bindVertexArray(M.vao); gl.drawElementsInstanced(gl.TRIANGLES, M.count, gl.UNSIGNED_SHORT, 0, rows.length); st.calls++; st.tris += M.count / 3 * rows.length;
     };
     const batch = (d) => { // spots[i] = world position of rows[i], used for culling and detail
-      if (v.solo >= 0 && d.slot !== undefined && d.slot !== v.solo) return; const hi = [], lo = [];
+      if (v.solo >= 0 && d.slot !== undefined && d.slot !== v.solo) return; const hi = [], lo = [], far = [];
       for (let q = 0; q < d.rows.length; q++) {
         const s = d.spots[q], r = d.r || 2; if (!s || !vis(s[0], s[1] + r * 0.4, s[2], r)) continue;
         const l = Math.hypot(s[0] - E[0], s[1] - E[1], s[2] - E[2]) / zoom * B; if (l > (d.far || 260)) continue;
-        (d.low && l > (d.near || 9) ? lo : hi).push(d.rows[q]);
+        const s2 = l * v.small; (d.low && s2 > FIGURE ? far : d.low && l > (d.near || 9) ? lo : hi).push(d.rows[q]);
       }
-      run(d.mesh, hi, d); if (d.low) run(d.low, lo, d);
+      run(d.mesh, hi, d); if (d.low) { run(d.low, lo, d); run(d.mesh + 'T', far, d); }
     };
     for (const d of f.draws) if (!d.wing) batch(d);
+    this.drawCritters(v);
 
     // --- flowers
     gl.disable(gl.CULL_FACE); gl.useProgram(P.meadow.p); gl.uniform1i(P.meadow.u.uGrid, v.grid); gl.bindVertexArray(this.meadowVAO);
     gl.drawArraysInstanced(gl.TRIANGLES, 0, this.meadowCount, v.grid * v.grid); st.calls++; st.tris += this.meadowCount / 3 * v.grid * v.grid;
-    // --- clouds + sky, only where nothing else landed
+    // --- clouds, horizon + sky, only where nothing else landed
     gl.enable(gl.CULL_FACE); gl.useProgram(P.cloud.p); gl.bindVertexArray(this.cloudVAO); gl.drawElementsInstanced(gl.TRIANGLES, this.cloudCount, gl.UNSIGNED_INT, 0, 16); st.calls++; st.tris += this.cloudCount / 3 * 16;
-    gl.disable(gl.CULL_FACE); gl.useProgram(P.sky.p); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); st.calls++;
+    gl.disable(gl.CULL_FACE); gl.useProgram(P.far.p); gl.bindVertexArray(this.farVAO); gl.drawArrays(gl.TRIANGLES, 0, this.farCount); st.calls++; st.tris += this.farCount / 3;
+    gl.useProgram(P.sky.p); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); st.calls++;
+    // what shines: sun by day; moon, shooting star, stars and aurora by night. Blended small shapes, never a second sky-wide shader.
+    { const night = f.env.night > 0.02; gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(P.heavens.p); gl.drawArrays(gl.TRIANGLES, 0, (night ? 3 + STARS : 1) * 6); st.calls++;
+      if (night) { const n = f.festival > 0.01 ? 3840 : 1920; gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.aurora.p); gl.drawArrays(gl.TRIANGLES, 0, n); st.calls++; st.tris += n / 3; }
+      gl.disable(gl.BLEND); gl.depthMask(true); }
 
     // --- see-through things
     gl.depthMask(false); gl.enable(gl.BLEND);
@@ -338,16 +407,55 @@ export class Renderer {
 }
 const VM = new Float32Array(16), PM = new Float32Array(16), PL = new Float32Array(20), RW = new Int32Array(32);
 
+// ---------------------------------------------------------------- the far horizon
+/** triangles of x y z, rgb, haze (1 = pure sky), lamp glow, bob phase (-1 = still) */
+function horizon() {
+  const out = []; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let a = 0, R = 0, y0 = 0, k = 1, bob = -1;                                     // the shape being drawn: bearing, distance, height, size
+  const put = (p) => { const [u, v, layer, c, haze, glow = 0] = p, r = R - layer * 2, ca = Math.cos(a), sa = Math.sin(a); out.push(ca * r - sa * u * k, y0 + v * k, sa * r + ca * u * k, ...c, haze, glow, bob); };
+  const tri = (p, q, r) => { put(p); put(q); put(r); };
+  const fan = (pts) => { for (let q = 1; q < pts.length - 1; q++) tri(pts[0], pts[q], pts[q + 1]); };
+  const disc = (u, v, r, layer, c, haze, sq = 1, glow = 0) => fan(Array.from({ length: 10 }, (_, q) => [u + Math.cos(q / 10 * TAU) * r, v + Math.sin(q / 10 * TAU) * r * sq, layer, c, haze, glow]));
+  // a dome of cloud: bright shoulder, then a fringe that is exactly the sky
+  const puff = (u, r, layer, c, haze) => { const n = 8, at = (q, s, hz) => { const t = q / n * Math.PI; return [u + Math.cos(t) * r * s, Math.sin(t) * r * s * 0.72, layer, c, hz]; }, shade = (q) => 0.94 - (0.94 - haze) * Math.sin(q / n * Math.PI);
+    for (let q = 0; q < n; q++) { const mid = [u, 0, layer, c, 0.96]; tri(mid, at(q, 0.86, shade(q)), at(q + 1, 0.86, shade(q + 1))); tri(at(q, 0.86, shade(q)), at(q, 1, 1), at(q + 1, 1, 1)); tri(at(q, 0.86, shade(q)), at(q + 1, 1, 1), at(q + 1, 0.86, shade(q + 1))); } };
+  for (let i = 0; i < 20; i++) {
+    a = (i + rnd() * 0.8) / 20 * TAU; R = 850 + rnd() * 40; y0 = 0; const big = 30 + rnd() * rnd() * 70, c = i % 3 ? [0.98, 0.82, 1.0] : [1.06, 0.90, 0.92];
+    puff(0, big, 0, c, 0.22); puff(-big * 0.95, big * (0.45 + rnd() * 0.3), 2, c, 0.34); puff(big * 0.85, big * (0.45 + rnd() * 0.35), 3, c, 0.30); puff(big * (rnd() - 0.5), big * 0.55, 4, c, 0.48); if (i % 2) puff(big * 1.7, big * 0.32, 5, c, 0.40);
+  }
+  const rock = [0.70, 0.56, 0.90], rockLow = [0.56, 0.46, 0.84], grass = [0.66, 0.94, 0.80], bloom = [1.0, 0.66, 0.84], wall = [1.0, 0.92, 0.98], roof = [1.0, 0.48, 0.74], roof2 = [0.68, 0.56, 1.0], gold = [1.0, 0.84, 0.44], water = [0.82, 0.96, 1.0];
+  [[-1.17, 600, 62, 1.25, 1], [-2.3, 660, 80, 0.8, 0], [0.2, 620, 58, 1.0, 1], [1.75, 680, 84, 0.72, 0], [3.25, 640, 66, 0.9, 1]].forEach(([ia, ir, iy, ik, castle], i) => {
+    a = ia; R = ir; y0 = iy; k = ik * 1.5; bob = i;
+    fan([[0, 1, 0, rock, 0.34], [-32, 0, 0, rock, 0.36], [-23, -9, 0, rock, 0.45], [-13, -15, 0, rockLow, 0.52], [-6, -31, 0, rockLow, 0.62], [0, -21, 0, rockLow, 0.55], [8, -23, 0, rockLow, 0.58], [15, -11, 0, rock, 0.48], [32, 0, 0, rock, 0.36]]);
+    fan(Array.from({ length: 13 }, (_, q) => [Math.cos(q / 12 * Math.PI) * 34, Math.sin(q / 12 * Math.PI) * 7 - 0.5, 1, grass, 0.34]));
+    tri([13, 1, 2, water, 0.2], [18, 1, 2, water, 0.2], [18.5, -38, 2, water, 0.95]); tri([13, 1, 2, water, 0.2], [18.5, -38, 2, water, 0.95], [14, -38, 2, water, 0.95]);   // waterfall
+    for (const [u, v, r] of [[-24, 8, 6], [-18, 6, 4.5], [24, 7, 5]]) disc(u, v, r, 3, bloom, 0.3);
+    const tower = (u, w, h, layer, c) => { fan([[u - w, 3, layer, wall, 0.3], [u + w, 3, layer, wall, 0.3], [u + w, h, layer, wall, 0.24], [u - w, h, layer, wall, 0.24]]);
+      tri([u - w * 1.6, h, layer + 1, c, 0.24], [u + w * 1.6, h, layer + 1, c, 0.24], [u, h + w * 3.6, layer + 1, c, 0.24]);
+      fan([[u - 0.9, h - 6, layer + 1, gold, 0.1, 1], [u + 0.9, h - 6, layer + 1, gold, 0.1, 1], [u + 0.9, h - 3, layer + 1, gold, 0.1, 1], [u, h - 2, layer + 1, gold, 0.1, 1], [u - 0.9, h - 3, layer + 1, gold, 0.1, 1]]);
+      disc(u, h + w * 3.6 + 1, 1.4, layer + 1, gold, 0.1, 1, 0.8); };
+    if (castle) { tower(-9, 3.4, 17, 2, roof2); tower(9, 3.4, 20, 2, roof2); tower(0, 4.6, 27, 4, roof); }
+    else { disc(0, 17, 10, 3, bloom, 0.28, 0.85); disc(-7, 13, 6, 4, bloom, 0.34); disc(7, 14, 6.5, 5, bloom, 0.24); fan([[-1.6, 4, 2, rock, 0.3], [1.6, 4, 2, rock, 0.3], [1, 14, 2, rock, 0.3], [-1, 14, 2, rock, 0.3]]); }
+  });
+  // thin high wisps, kept away from the sun and moon: a soft middle, edges that are exactly the sky. Vertex: offset from the middle line, -2.
+  [[0.35, 0.25, 0.75], [1.25, 0.37, 0.5], [3.45, 0.20, 0.85], [4.15, 0.33, 0.6], [5.2, 0.27, 0.7]].forEach(([wa, el, span], i) => {
+    const n = 14, row = (s, side) => { const t = s / n, az = wa + (t - 0.5) * span, thick = Math.sin(t * Math.PI) * (17 + 6 * Math.sin(t * 9 + i)), off = side * thick, y = 900 * el + Math.sin(t * 7 + i * 2.1) * 9 + t * 34 + off;
+      return [Math.cos(az) * 900, y, Math.sin(az) * 900, 1.12, 1.04, 1.08, side ? 1 : 1 - 0.85 * Math.sin(t * Math.PI), off, -2]; };
+    for (let s = 0; s < n; s++) for (const side of [-1, 1]) out.push(...row(s, 0), ...row(s + 1, 0), ...row(s + 1, side), ...row(s, 0), ...row(s + 1, side), ...row(s, side));
+  });
+  return out;
+}
+
 // ---------------------------------------------------------------- time of day
 const DAY = [ // t, top, mid, low, sun, ambient sky, ambient ground, shadow, fog, night
-  [0.00, '#6FA8FF', '#A9D4FF', '#FFE3EE', '#FFF0D6', '#B9C6F2', '#C9A9C8', 1.0, 0.0031, 0],
-  [0.45, '#6A9BFA', '#B4D0FF', '#FFDDEB', '#FFEFD2', '#BBC4F2', '#CBA9C6', 1.0, 0.0031, 0],
-  [0.62, '#7C7FE8', '#F5A6CE', '#FFC9A0', '#FFC79A', '#B4A0DC', '#C08FB4', 0.9, 0.0036, 0.12],
+  [0.00, '#779FF8', '#BCCFFF', '#FFE0F0', '#FFF0D6', '#B9C6F2', '#C9A9C8', 1.0, 0.0031, 0],
+  [0.45, '#7596F4', '#C4C9FF', '#FFD9EC', '#FFEFD2', '#BBC4F2', '#CBA9C6', 1.0, 0.0031, 0],
+  [0.62, '#7872E2', '#F99BCB', '#FFC892', '#FFC79A', '#B4A0DC', '#C08FB4', 0.9, 0.0036, 0.12],
   [0.72, '#3B3A92', '#A067C4', '#F593B4', '#B98FC4', '#8D82CC', '#8E6CAE', 0.5, 0.0036, 0.65],
   [0.80, '#1D1F5E', '#3F3C97', '#8C6CC4', '#7F86D6', '#7078C6', '#5E5298', 0.5, 0.0034, 1],
   [0.92, '#1D1F5E', '#3F3C97', '#8C6CC4', '#7F86D6', '#7078C6', '#5E5298', 0.5, 0.0034, 1],
   [0.97, '#7F8BE6', '#FFB9CC', '#FFDDB4', '#FFD2B0', '#B4A8E0', '#C49ABC', 0.8, 0.0036, 0.15],
-  [1.00, '#6FA8FF', '#A9D4FF', '#FFE3EE', '#FFF0D6', '#B9C6F2', '#C9A9C8', 1.0, 0.0031, 0],
+  [1.00, '#779FF8', '#BCCFFF', '#FFE0F0', '#FFF0D6', '#B9C6F2', '#C9A9C8', 1.0, 0.0031, 0],
 ].map((r) => r.map((v) => (typeof v === 'string' ? hex(v) : v)));
 export function environment(t, sun) {
   t = ((t % 1) + 1) % 1; let k = 0; while (k < DAY.length - 2 && DAY[k + 1][0] <= t) k++;

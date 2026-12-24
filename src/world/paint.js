@@ -51,7 +51,7 @@ export class Paint {
   flush(renderer) { const d = this.dirty; if (d[2] < 0) return; renderer.updatePaint(this.px, d[0], d[1], d[2], d[3]); this.dirty = [PS, PS, -1, -1]; }
   recount() { this.done.fill(0); for (let q = 0; q < PS * PS; q++) if (this.goal[q] >= 100 && this.reg[q] < 255) this.done[this.reg[q]]++; }
   save() { return { px: b64(this.px), who: b64(this.who) }; }
-  load(s) { const p = unb64(s.px), w = unb64(s.who); if (p.length !== this.px.length || w.length !== this.who.length) return false; this.px.set(p); this.who.set(w); for (let q = 0; q < PS * PS; q++) this.goal[q] = this.px[q * 4 + 3]; this.recount(); return true; }
+  load(s) { let p, w; try { p = unb64(s.px); w = unb64(s.who); } catch { return false; } if (p.length !== this.px.length || w.length !== this.who.length) return false; this.px.set(p); this.who.set(w); for (let q = 0; q < PS * PS; q++) this.goal[q] = this.px[q * 4 + 3]; this.recount(); return true; }
 }
 const b64 = (u) => { let s = ''; for (let k = 0; k < u.length; k += 8192) s += String.fromCharCode(...u.subarray(k, k + 8192)); return btoa(s); };
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));

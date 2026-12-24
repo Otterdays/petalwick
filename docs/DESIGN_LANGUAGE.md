@@ -1,6 +1,6 @@
 # Design language
 
-Pictures to match: [together](shots/together.png), [four apart](shots/four-apart.png), [dress-up](shots/dress-up.png).
+Pictures to match: [together](shots/together.png), [four apart](shots/four-apart.png), [dress-up](shots/dress-up.png), [farm](shots/farm.png).
 
 ## The idea: porcelain wakes into colour
 The world has two states, and the difference between them *is* the art direction.
@@ -43,6 +43,7 @@ Each player *is* an instrument: harp, music box, strings, marimba. Friends close
 - Cream card, thick ribbon border in the player's colour, very round corners, plum text, weight 700+.
 - One prompt per child at a time: button, picture, two or three words.
 - Destructive choices are *held*, not pressed.
+- Settings: four picture tabs, one row per thing, steps or a switch rather than numbers. 👯 marks what everyone shares. A change is heard, felt or seen at once.
 - The wordmark is drawn from strokes in `src/ui/wordmark.js`. Do not retype it in a font.
 
 ## Words

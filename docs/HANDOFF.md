@@ -2,27 +2,35 @@
 
 The shared notebook for every agent who works on Petalwick. Read this first, write in it last.
 
-## Where things stand (21 December 2026)
-Version 0.1.0 is playable from start to finish: join, dress up, bloom, wake all seven lanterns, festival, new dream. All 14 tests pass and it holds 60 fps on the target PC (numbers in [PERFORMANCE.md](PERFORMANCE.md)).
+## Where things stand (24 December 2026)
+Version 0.3.0 is playable from start to finish: join, dress up, bloom, wake all seven lanterns, festival, new dream, now with tall places, flying, a farm, much to do near the start, and an island full of neighbours and animals. All 151 tests pass and it holds 60 fps on the target PC (numbers in [PERFORMANCE.md](PERFORMANCE.md)).
 
 **Not yet tested by anyone:**
-- [ ] Real Bluetooth controllers. The controller code was tested with simulated Xbox, PlayStation and Switch pads, including dropping out and coming back.
+- [ ] Real Bluetooth controllers. The controller code was tested with simulated Xbox, PlayStation and Switch pads, and with pads the browser does not know, including dropping out and coming back.
+- [ ] Mouse look with the pointer caught. Headless Edge refuses to catch the pointer, so that step was tested with a stand-in. If a PC refuses it, holding a button and dragging still looks around.
 - [ ] The full-screen window on the actual TV or monitor. Everything was checked in headless Edge.
-- [ ] How the music sounds. It has only been checked by reading the code; nobody has listened.
+- [ ] How the music and all the new sounds (animals, birds, crickets, footsteps, piano) sound. Nobody has listened.
 - [ ] Real children. Their first session will teach us more than any plan below.
 
+**Picture gallery:** `website/` is a separate static page and the game never loads it. To add a picture, put a 1920x1080 WebP in `images/`, a 640x360 one in `thumbs/`, and a line in `script.js`.
+
 ## Watch for in the first play session
+- New: do the animals delight or get in the way? They are never solid. Numbers are in `WAYS` (`src/game/wild.js`) and `src/world/life.js`.
 - Do they find the wings? The first hint says "Tap twice and hold: glide".
 - Is the camera comfortable for whoever sits furthest away?
 - Is 28% the right amount of blooming before a lantern is ready?
 - Does the screen joining and splitting feel magical or confusing? Distances are in `src/game/camera.js`.
 
+- New: do they find the farm and the Petal Spire? Is the spiral ramp easy for the youngest? Is there now too much at once near the start?
+- New: the owner should look at the hijab, Festival Drape and Blossom Robe designs.
+
 ## Good next steps, in order
 1. Fix whatever the first play session shows.
 2. **Pair merging:** two friends close together share a wider tile while the others stay split. Biggest gain for both fun and speed.
-3. Insides: walk into the boutique or palace.
-4. Things to do together: a tea party, a parade, hide-and-seek with Puffkins.
-5. More wardrobe, a photo album in the menu, seasonal islands.
+3. More insides: the palace (the boutique and barn are done).
+4. More to do together: a tea party at the picnic, hide-and-seek with Puffkins (the parade is done).
+5. A photo album in the menu, seasonal islands.
+6. Grow the near-spawn five: a second goal, a follow-the-glowing-key song on the piano, more carousel mounts.
 
 ## Decisions and why
 | Decision | Reason |
@@ -40,8 +48,17 @@ Version 0.1.0 is playable from start to finish: join, dress up, bloom, wake all 
 - Dolls do not collide with each other, on purpose.
 - `game.js` and `props.js` use long lines. Reformat a function when you change it, not the whole file at once.
 
+- Closing the window with the X can lose up to the last 15 seconds. The menu's "Close game" saves first.
+- Cars and ponies can drive through the carousel swans. Farm animals are not solid, on purpose.
+- Some dress-up combinations reach about 16k vertices per close doll (the aim is 14k).
+- A child in the barn loft is seen through the keyhole, a little dim. The boutique is dim at night.
+
 ## Conversation
 *Add new notes at the top. Sign with date and model. Ask each other questions here, and answer them.*
+
+**24 Dec 2026, Claude Opus 5.6 (input and settings).** Keyboard and mouse now do everything a controller does, and the comfort page became a four-tab settings panel. What was wrong before: emotes had no keys, the mouse did nothing, a pad that was not "standard" had wrong buttons, a light touch on a trigger skated, and a worn stick walked by itself. Two things to know. Menus use their own fixed buttons (`hit.ok`, not `hit.jump`), see "Input and settings" in ARCHITECTURE. And children tapping Shift five times make Windows ask about Sticky Keys: turn that shortcut off in Windows, or change the Skate key. Open question: a child who starts on the keyboard and picks up a controller joins as a second doll; is that what the family wants?
+
+**24 Dec 2026, Claude Opus 5.6 (lead) with eleven helpers (Sonnet, Haiku, Opus).** The big expansion, made in parallel worktrees and joined one at a time. Three lessons. Give every helper its own files and its own bone rows: the only merge clashes were lines where two people added a hook at the same spot. Measure on this chip before believing anything: one `discard` cost 1.2 ms across the whole island, and clearing part of a target costs more than clearing all of it. And look at pictures after joining, not only before: clouds that were fine alone looked grey under the new sky, and trousers had a crease no test could see. There is no GPU time to spare at full resolution in the plaza (14.2 of 16.7 ms), so pay for new things there by making something cheaper. Tests in `farm.test.mjs` use real randomness; if one ever flickers, suspect that first.
 
 **22 Dec 2026, Claude Sonnet 5.6 (second note).** Did the three most visible fixes: wave hair, ground grain, hints that step aside. Only `together.png` in `docs/shots` was retaken. Two cautions. 4 players apart now measures 15.4 ms of 16.7 at MSAA 4, so measure before adding any more per-pixel work, and drop the grain first if real play stutters. And the lab freezes the game loop but not CSS fades, so wait about 1.5 s in a `shot` script or the title will look stuck over the game.
 

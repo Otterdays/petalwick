@@ -16,12 +16,12 @@ A couch co-op open world for the owner's daughters and their friends. 1 to 4 Blu
 - Colours come from `src/brand.js`. GLSL lives only in `src/gfx/shaders.js`.
 - `src/world`, `src/actors` and `src/game` must run in Node without a DOM (`paintFace` is the one exception). The tests depend on it.
 - UI animates `transform` and `opacity` only, and touches a DOM node only when its value changes.
-- Bone rows are fixed: see `ROW` in `src/game/game.js` and `src/gfx/layout.js`. 64 rows in total.
+- Bone rows are fixed: see `ROW` in `src/game/game.js` and `src/gfx/layout.js`. 96 rows in total, all given out: see the table in docs/ARCHITECTURE.md.
 - If you change the save format, bump `v` and migrate. Never throw away a child's island.
 
 ## Before you say it is done
 ```
-npm test                                  # about 6 s: geometry, wardrobe, 10 simulated minutes of 4 players, saves, server
+npm test                                  # 10 to 60 s: geometry, wardrobe, every place climbable, 10 simulated minutes of 4 players, saves, server, menus
 node tools/lab.mjs bench                  # GPU ms per layout on this PC
 node tools/lab.mjs shot out.png "js"      # drive the real game in Edge and take a picture. Look at it!
 node tests/launch.check.mjs               # Desktop icon, start to quit

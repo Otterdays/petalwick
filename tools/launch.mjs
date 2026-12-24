@@ -6,7 +6,7 @@ export async function play() {
   const srv = await serve(PORT, process.env.PETALWICK_SAVE ? { saveFile: process.env.PETALWICK_SAVE } : {}).catch((e) => { if (e.code === 'EADDRINUSE') return null; throw e; });
   spawn(edgePath(), [`--app=${url}`, '--start-fullscreen', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-background-mode', '--autoplay-policy=no-user-gesture-required', '--use-angle=d3d11', ...(process.env.PETALWICK_ARGS || '').split(' ').filter(Boolean)], { stdio: 'ignore', detached: true }).unref();
   if (!srv) { console.log('Petalwick is already running, so I opened it again.'); return; }
-  console.log('Have fun! This window closes by itself when the game is closed.\nTo leave the game: press Menu on a controller and hold "close Petalwick", or press Alt+F4.');
+  console.log('Have fun! This window closes by itself when the game is closed.\nTo leave the game: press Menu on a controller and hold "Close game", or press Alt+F4.');
   let timer = setTimeout(() => { console.log(`The game window has not opened. Try visiting ${url}`); }, 45000);
   srv.on('petalwick-open', (n) => { clearTimeout(timer); if (!n) timer = setTimeout(() => process.exit(0), 4000); }); // 4 s of grace covers a page refresh
 }

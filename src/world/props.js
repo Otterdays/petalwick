@@ -4,6 +4,9 @@
 import { TAU, noise } from '../core/math.js';
 import { hex, mix, C } from '../brand.js';
 import { heartOutline, starOutline } from '../gfx/meshbuilder.js';
+import { wishfountain } from './fountain.js';
+import { house, boutique } from './homes.js';
+import { FARM_PROPS } from './farm.js';
 
 const W = C.white, CREAM = C.cream, GOLD = C.gold;
 const pick = (arr, v) => arr[Math.min(arr.length - 1, Math.floor(v * arr.length))];
@@ -20,11 +23,21 @@ export function rbox(m, x, y, z, w, h, dd, { seg = 16, bevel = 0.25, pow = 5, ta
   m.loft(r, seg, { flat: true, wave: (_, th) => k(th), capA: false });
   return m;
 }
-const puff = (m, x, y, z, r, col, d, sq = 0.86) => {
+export const puff = (m, x, y, z, r, col, d, sq = 0.86) => {
   const hi = mix(col, W, 0.38), lo = mix(col, C.plum, 0.16);
   m.ball(x, y, z, r, r * sq, r, S(d, 11, 8, 6), S(d, 7, 5, 4), (cp) => (cp > 0 ? mix(col, hi, cp) : mix(col, lo, -cp)));
 };
-const windowPane = (m, x, y, z, w, h, d) => { // arched glowing window facing +z
+/** five-petal flower seated at p, facing the unit vector n: 23 vertices, cheaper than the ball it replaces */
+const flower = (m, [x, y, z], [a, b, c], r, col) => {
+  const l = Math.hypot(a, c), U = l > 0.01 ? [c / l, 0, -a / l] : [1, 0, 0], V = [b * U[2] - c * U[1], c * U[0] - a * U[2], a * U[1] - b * U[0]];
+  const at = (t, k, up, tone) => { const p = Math.cos(t) * k, q = Math.sin(t) * k; return m.v(x + U[0] * p + V[0] * q + a * up, y + U[1] * p + V[1] * q + b * up, z + U[2] * p + V[2] * q + c * up, a, b, c, 0, 0, tone); };
+  for (const [n, R, notch, up, mid, edge, tone] of [[15, r, 0.55, r * 0.3, r * 0.05, mix(col, W, 0.35), mix(col, C.rose, 0.3)], [6, r * 0.34, 1, r * 0.12, r * 0.4, GOLD, C.butter]]) {
+    const o = at(0, 0, mid, tone); for (let k = 0; k < n; k++) at((k / n) * TAU, k % 3 ? R : R * notch, up, edge); for (let k = 0; k < n; k++) m.tri(o, o + 1 + k, o + 1 + (k + 1) % n);
+  }
+};
+/** a flower resting on a puff: centre, radius, squash, direction (heading a, height b from -1 to 1) */
+const flowerOn = (m, x, y, z, R, sq, a, b, r, col) => { const h = Math.sqrt(1 - b * b), n = [Math.cos(a) * h, b, Math.sin(a) * h]; flower(m, [x + n[0] * R, y + b * R * sq, z + n[2] * R], n, r, col); };
+export const windowPane = (m, x, y, z, w, h, d) => { // arched glowing window facing +z
   if (d > 1) return;
   const pts = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h * 0.2]];
   const n = S(d, 6, 3, 2);
@@ -41,7 +54,7 @@ const door = (m, x, y, z, w, h, col, d) => {
   m.color(col); m.extrude(pts, 0.12, x, y, z + 0.06);
   if (d === 0) { m.color(GOLD); m.set({ gloss: 1 }); m.ball(x + w * 0.3, y + h * 0.45, z + 0.16, 0.06, 0.06, 0.06, 6, 4); m.set({ gloss: 0 }); }
 };
-const bowShape = (m, x, y, z, s, col, d) => { // the brand bow
+export const bowShape = (m, x, y, z, s, col, d) => { // the brand bow
   const g = S(d, 9, 6, 5), r = S(d, 6, 4, 3), dk = mix(col, C.plum, 0.18);
   for (const q of [-1, 1]) {
     m.color(col).ball(x + q * s * 0.55, y + s * 0.12, z, s * 0.5, s * 0.36, s * 0.24, g, r, (cp, nx) => mix(dk, col, 0.4 + 0.6 * Math.abs(nx)));
@@ -49,7 +62,7 @@ const bowShape = (m, x, y, z, s, col, d) => { // the brand bow
   }
   m.color(mix(col, W, 0.35)).ball(x, y + s * 0.08, z + s * 0.08, s * 0.2, s * 0.22, s * 0.2, g, r);
 };
-const scallops = (m, r, y, n, size, col, col2, d) => {
+export const scallops = (m, r, y, n, size, col, col2, d) => {
   if (d > 1) return;
   for (let k = 0; k < n; k++) { const a = (k / n) * TAU; m.color(k & 1 ? col : col2).ball(Math.sin(a) * r, y, Math.cos(a) * r, size, size * 0.8, size, S(d, 7, 5, 4), S(d, 5, 3, 3)); }
 };
@@ -165,69 +178,13 @@ export const PROPS = {
     build(m, d, v) {
       m.color(pick(HOUSE, v)[1]); rbox(m, 0, -0.1, 0, 1, 0.75, 1, { seg: S(d, 12, 8, 6), bevel: 0.1, foot: 0.8 });
       m.color(hex('#A9727E')).cyl(0, 0.5, 0, 0.09, 1, 5);
-      m.set({ sway: 0.2 }); puff(m, 0, 1.75, 0, 0.72, hex('#6FD6A8'), d, 1); m.set({ sway: 0 });
-      if (d === 0) for (let k = 0; k < 7; k++) { const a = k * 2.4, y = 1.45 + k * 0.1; m.color(pick(BLOSSOMS, (k * 0.37) % 1)).ball(Math.cos(a) * 0.66, y, Math.sin(a) * 0.66, 0.13, 0.13, 0.13, 6, 4); }
+      m.set({ sway: 0.2 }); const leaf = hex('#6FD6A8'); if (d) puff(m, 0, 1.75, 0, 0.72, leaf, d, 1);
+      else { m.ball(0, 1.75, 0, 0.72, 0.72, 0.72, 18, 12, (cp) => (cp > 0 ? mix(leaf, W, cp * 0.38) : mix(leaf, C.plum, -cp * 0.16))); for (let k = 0; k < 11; k++) flowerOn(m, 0, 1.75, 0, 0.715, 1, k * 2.4, -0.55 + k * 0.14, 0.17, pick(BLOSSOMS, (k * 0.37) % 1)); }
+      m.set({ sway: 0 }); if (d === 0) bowShape(m, 0, 0.92, 0.12, 0.3, C.rose, 1);
     },
   },
-  house: {
-    shadows: [{ x: 0, z: 0, r: 4.3, h: 6, solid: 1 }], solids: [{ x: 0, z: 0, hx: 3.3, hz: 2.8, y0: 0, y1: 7 }],
-    build(m, d, v) {
-      const [wall, roof] = pick(HOUSE, v), v2 = (v * 13) % 1;
-      m.ao = null;
-      m.color(CREAM); rbox(m, 0, -0.8, 0, 7, 1.15, 6, { seg: S(d, 16, 12, 8), bevel: 0.12 });
-      m.color(wall); rbox(m, 0, 0.3, 0, 6.4, 3.9, 5.4, { seg: S(d, 20, 12, 8), bevel: 0.3 });
-      // bell-curved gable roof
-      const g = S(d, 7, 4, 2), prof = [];
-      for (let k = 0; k <= g; k++) { const t = k / g; prof.push([3.9 * (1 - t), 3.7 + 3.4 * Math.pow(t, 1.35)]); }
-      const R = (side, k) => [side * prof[k][0], prof[k][1]];
-      for (const s of [-1, 1]) for (let k = 0; k < g; k++) {
-        const [x0, y0] = R(s, k), [x1, y1] = R(s, k + 1), col = k & 1 && d < 2 ? mix(roof, W, 0.16) : roof;
-        m.color(col);
-        s > 0 ? m.quad([x0, y0, 3.3], [x0, y0, -3.3], [x1, y1, -3.3], [x1, y1, 3.3]) : m.quad([x0, y0, -3.3], [x0, y0, 3.3], [x1, y1, 3.3], [x1, y1, -3.3]);
-      }
-      for (const z of [2.65, -2.65]) for (const s of [-1, 1]) for (let k = 0; k < g; k++) {
-        const [x0, y0] = R(s, k), [x1, y1] = R(s, k + 1); m.color(mix(wall, W, 0.25));
-        const A = [x0 * 0.94, y0, z], B = [x1 * 0.94, y1, z], Q = [0, 3.7, z];
-        (s > 0) === (z > 0) ? m.tri3(Q, A, B) : m.tri3(Q, B, A);
-      }
-      if (d < 2) { // icing trim
-        for (const z of [3.3, -3.3]) { m.color(W); m.tube(prof.map((q) => [q[0], q[1] + 0.04, z]), 0.15, S(d, 6, 4, 4)); m.tube(prof.map((q) => [-q[0], q[1] + 0.04, z]), 0.15, S(d, 6, 4, 4)); }
-        m.color(W).tube([[0, 7.12, 3.3], [0, 7.12, -3.3]], 0.17, 5);
-        for (let k = -3; k <= 3; k++) for (const s of [-1, 1]) m.color(k & 1 ? W : mix(roof, W, 0.5)).ball(s * 3.85, 3.62, k * 0.95, 0.3, 0.26, 0.42, S(d, 6, 4, 4), 4);
-      }
-      door(m, 0, 0.3, 2.72, 1.35, 2.3, roof, d);
-      windowPane(m, -2, 2.2, 2.72, 0.95, 1.2, d); windowPane(m, 2, 2.2, 2.72, 0.95, 1.2, d);
-      m.push(0, 0, 0, Math.PI); windowPane(m, -1.6, 2.2, 2.72, 1, 1.2, d); windowPane(m, 1.6, 2.2, 2.72, 1, 1.2, d); m.pop();
-      if (d < 2) { m.color(hex('#FFE7A6'), 0.95).extrude(heartOutline(0.55, 14), 0.1, 0, 5.1, 2.72); }
-      if (d === 0) {
-        for (const x of [-2, 2]) { m.color(roof); rbox(m, x, 1.18, 2.95, 1.35, 0.3, 0.42, { seg: 8, bevel: 0.06 }); for (let k = 0; k < 4; k++) m.color(pick(BLOSSOMS, (v2 + k * 0.23) % 1)).ball(x - 0.48 + k * 0.32, 1.58, 3, 0.19, 0.17, 0.19, 7, 5); }
-        m.color(CREAM); rbox(m, 0, -0.75, 3.5, 2, 0.95, 1.2, { seg: 12, bevel: 0.1 });
-      }
-      m.color(mix(roof, W, 0.35)); rbox(m, 1.9, 4.6, -1.4, 0.75, 2.4, 0.75, { seg: 8, bevel: 0.1 });
-      if (v2 > 0.45) { // striped awning
-        const n = 6; for (let k = 0; k < n; k++) { const x = -1.35 + k * 0.54; m.color(k & 1 ? W : roof).quad([x - 0.27, 2.95, 3.7], [x + 0.27, 2.95, 3.7], [x + 0.27, 3.4, 2.72], [x - 0.27, 3.4, 2.72], true); }
-      }
-    },
-  },
-  boutique: {
-    shadows: [{ x: 0, z: 0, r: 5.6, h: 6, solid: 1 }], solids: [{ x: 0, z: 0, hx: 4.9, hz: 3.7, y0: 0, y1: 5.2 }],
-    build(m, d) {
-      m.color(CREAM); rbox(m, 0, -0.8, 0, 10.4, 1.15, 8, { seg: 16, bevel: 0.15 });
-      m.color(hex('#FFC6DC')); rbox(m, 0, 0.3, 0, 9.6, 4.6, 7.2, { seg: S(d, 24, 14, 10), bevel: 0.5 });
-      m.color(W); rbox(m, 0, 4.6, 0, 10, 0.55, 7.6, { seg: S(d, 24, 14, 10), bevel: 0.2 });
-      bowShape(m, 0, 6.4, 1.6, 2.3, C.rose, d);
-      door(m, 0, 0.3, 3.62, 1.8, 2.9, C.rose, d);
-      for (const x of [-3, 3]) {
-        m.color(W); rbox(m, x, 0.75, 3.45, 2.6, 2.6, 0.5, { seg: 14, bevel: 0.1 });
-        m.color(hex('#FFF0C2'), 0.9); rbox(m, x, 0.95, 3.55, 2.2, 2.2, 0.5, { seg: 14, bevel: 0.1 });
-        if (d < 2) { // dress on display
-          const c = x < 0 ? C.lilac : C.sky;
-          m.color(c).lathe(x, 1.15, 3.95, [[0, 0.62], [0.2, 0.55], [0.75, 0.17], [1.15, 0.24], [1.3, 0.14]], S(d, 12, 7, 5)); m.color(W).ball(x, 2.62, 3.95, 0.16, 0.18, 0.16, 7, 5);
-        }
-        for (let k = 0; k < 5; k++) { const q = x - 1.2 + k * 0.6; m.color(k & 1 ? W : C.rose).quad([q - 0.3, 3.35, 4.7], [q + 0.3, 3.35, 4.7], [q + 0.3, 3.95, 3.6], [q - 0.3, 3.95, 3.6], true); }
-      }
-    },
-  },
+  house, boutique, // the homes round the plaza: homes.js
+  wishfountain, // the big one in the plaza
   fountain: {
     shadows: [{ x: 0, z: 0, r: 4.2, h: 2.5, solid: 1 }],
     solids: [{ x: 0, z: 0, r: 4.1, y0: 0, y1: 0.75 }, { x: 0, z: 0, r: 1.0, y0: 0, y1: 4.6 }],
@@ -248,6 +205,7 @@ export const PROPS = {
       m.color(C.lilac).lathe(0, -0.2, 0, [[0, 0.3], [0.4, 0.2], [0.55, 0.09], [3, 0.07]], S(d, 8, 5, 4));
       if (d < 2) m.tube([[0, 2.8, 0], [0.1, 2.9, 0], [0.22, 3.0, 0]], 0.05, 4);
       m.color(hex('#FFEFB8'), 1).ball(0, 3.3, 0, 0.34, 0.38, 0.34, S(d, 10, 7, 5), S(d, 7, 5, 4));
+      if (d === 0) bowShape(m, 0, 2.72, 0.1, 0.3, C.blush, 2);
       m.color(C.rose).lathe(0, 3.55, 0, [[0, 0.42], [0.1, 0.3], [0.3, 0.04]], S(d, 8, 6, 4));
     },
   },
@@ -259,6 +217,7 @@ export const PROPS = {
       m.color(c); rbox(m, 0, 0.42, 0, 2.1, 0.14, 0.7, { seg: 10, bevel: 0.05 });
       m.color(mix(c, W, 0.3)); rbox(m, 0, 0.7, -0.32, 2.1, 0.55, 0.12, { seg: 10, bevel: 0.05 });
       m.color(CREAM); for (const x of [-0.8, 0.8]) rbox(m, x, -0.1, 0, 0.16, 0.6, 0.55, { seg: 8, bevel: 0.03 });
+      if (d === 0) { m.color(CREAM).extrude(heartOutline(0.19, 16), 0.17, 0, 0.99, -0.32); for (const s of [-1, 1]) m.color(s > 0 ? C.butter : C.blush).ball(s * 0.74, 0.74, -0.17, 0.21, 0.19, 0.09, 12, 7); }
     },
   },
   fence: {
@@ -269,25 +228,7 @@ export const PROPS = {
       for (const x of [-1, 0, 1]) { m.color(W).cyl(x, -0.4, 0, 0.09, 1.4, S(d, 6, 4, 4)); if (d === 0) m.color(C.blush).ball(x, 1.05, 0, 0.13, 0.13, 0.13, 6, 5); }
     },
   },
-  barn: {
-    shadows: [{ x: 0, z: 0, r: 6.6, h: 7, solid: 1 }], solids: [{ x: 0, z: 0, hx: 5, hz: 4, y0: 0, y1: 7 }],
-    build(m, d) {
-      m.color(hex('#FF9DB8')); rbox(m, 0, -0.5, 0, 10, 4.9, 8, { seg: S(d, 20, 14, 8), bevel: 0.3 });
-      const prof = [[5.6, 4.1], [4.4, 6.1], [2.3, 7.5], [0, 8]];
-      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
-        const [x0, y0] = prof[k], [x1, y1] = prof[k + 1]; m.color(k & 1 ? hex('#B79CFF') : hex('#A486F5'));
-        s > 0 ? m.quad([x0, y0, 4.6], [x0, y0, -4.6], [x1, y1, -4.6], [x1, y1, 4.6]) : m.quad([-x0, y0, -4.6], [-x0, y0, 4.6], [-x1, y1, 4.6], [-x1, y1, -4.6]);
-      }
-      for (const z of [3.9, -3.9]) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
-        const A = [s * prof[k][0] * 0.93, prof[k][1], z], B = [s * prof[k + 1][0] * 0.93, prof[k + 1][1], z], Q = [0, 4.1, z];
-        m.color(hex('#FFB6CB')); (s > 0) === (z > 0) ? m.tri3(Q, A, B) : m.tri3(Q, B, A);
-      }
-      if (d < 2) for (const z of [4.6, -4.6]) for (const s of [-1, 1]) m.color(W).tube(prof.map((p) => [p[0] * s, p[1], z]), 0.17, 5);
-      door(m, 0, -0.1, 3.98, 3.2, 3.6, W, d);
-      m.color(C.gold).extrude(starOutline(0.75), 0.16, 0, 5.9, 4);
-      windowPane(m, -3.4, 2.3, 3.98, 1, 1.2, d); windowPane(m, 3.4, 2.3, 3.98, 1, 1.2, d);
-    },
-  },
+  ...FARM_PROPS, // the walk-in barn and the rest of the farm: farm.js
   bale: {
     shadows: [{ x: 0, z: 0, r: 0.95, h: 1 }], solids: [{ x: 0, z: 0, r: 0.9, y0: 0, y1: 1.15 }],
     build(m, d) { m.color(hex('#FFE28F')).lathe(0, -0.1, 0, [[0, 0.85], [0.2, 0.98], [1.0, 0.98], [1.2, 0.8]], S(d, 14, 8, 6)); if (d < 2) { m.color(C.rose); m.torus(0, 0.5, 0, 0.98, 0.05, 14, 4, 0, TAU, 'y'); } },
@@ -364,7 +305,7 @@ export const PROPS = {
     shadows: [{ x: 0, z: 0, r: 0.6, h: 0.5, k: 0.4 }], solids: [],
     build(m, d, v) {
       if (d === 2) return; const c = pick(['#FFC1D8', '#FFE1B8', '#D9CBFF'].map(hex), v);
-      m.set({ gloss: 0.8, sparkle: 0.3 }); const n = S(d, 7, 5, 3); for (let k = 0; k < n; k++) { const a = -1.1 + (k / (n - 1)) * 2.2; m.color(k & 1 ? c : mix(c, W, 0.5)).ball(Math.sin(a) * 0.38, 0.12 + Math.cos(a) * 0.36, -0.05, 0.13, 0.36, 0.13, 6, 5); } m.set({ gloss: 0, sparkle: 0 });
+      m.set({ gloss: 0.8, sparkle: 0.3 }); const n = S(d, 7, 5, 3); for (let k = 0; k < n; k++) { const a = -1.1 + (k / (n - 1)) * 2.2; m.color(k & 1 ? c : mix(c, W, 0.5)).ball(Math.sin(a) * 0.38, 0.12 + Math.cos(a) * 0.36, -0.05, 0.13, 0.36, 0.13, 6, 5); } if (d === 0) m.color(W, 0.15).ball(0, 0.1, 0.13, 0.1, 0.1, 0.1, 7, 5); m.set({ gloss: 0, sparkle: 0 });
     },
   },
   sandcastle: {
@@ -414,14 +355,16 @@ export const PROPS = {
   },
   rock: {
     shadows: [{ x: 0, z: 0, r: 1, h: 0.8 }], solids: [{ x: 0, z: 0, r: 0.9, y0: 0, y1: 0.85 }],
-    build(m, d, v) { const c = pick(['#CDBBEA', '#E3D3F2', '#B9C9EE'].map(hex), v); puff(m, 0, 0.3, 0, 1, c, d, 0.62); if (d < 2) puff(m, 0.75, 0.12, 0.4, 0.55, c, d, 0.7); },
+    build(m, d, v) { const c = pick(['#CDBBEA', '#E3D3F2', '#B9C9EE'].map(hex), v); const moss = hex('#A6EBC0'), dk = mix(c, C.plum, 0.16);
+      m.ball(0, 0.3, 0, 1, 0.62, 1, S(d, 11, 8, 6), S(d, 7, 5, 4), (cp, nx) => (cp > 0.55 + nx * 0.4 ? mix(c, moss, 0.75) : cp > 0 ? mix(c, W, cp * 0.38) : mix(c, dk, -cp)));
+      if (d === 0) flowerOn(m, 0, 0.3, 0, 1, 0.62, v * 9, 0.8, 0.16, pick(BLOSSOMS, v)); if (d < 2) puff(m, 0.75, 0.12, 0.4, 0.55, c, d, 0.7); },
   },
   bush: {
     shadows: [{ x: 0, z: 0, r: 1, h: 0.8, k: 0.45 }], solids: [],
     build(m, d, v) {
       if (d === 2) return; const c = pick(['#77D9AE', '#92E3A0', '#69CDB9'].map(hex), v); m.set({ sway: 0.25 });
-      puff(m, 0, 0.42, 0, 0.72, c, d); puff(m, 0.62, 0.3, 0.2, 0.5, c, d); puff(m, -0.55, 0.3, -0.1, 0.52, c, d);
-      if (d === 0) for (let k = 0; k < 6; k++) { const a = k * 1.9 + v * 9; m.color(pick(BLOSSOMS, (k * 0.29 + v) % 1)).ball(Math.cos(a) * 0.62, 0.62 + (k % 3) * 0.12, Math.sin(a) * 0.55, 0.12, 0.12, 0.12, 5, 4); }
+      if (d) puff(m, 0, 0.42, 0, 0.72, c, d); else m.ball(0, 0.42, 0, 0.72, 0.62, 0.72, 13, 8, (cp) => (cp > 0 ? mix(c, W, cp * 0.38) : mix(c, C.plum, -cp * 0.16))); puff(m, 0.62, 0.3, 0.2, 0.5, c, d); puff(m, -0.55, 0.3, -0.1, 0.52, c, d);
+      if (d === 0) for (let k = 0; k < 7; k++) { const [x, y, z, R] = [[0, 0.42, 0, 0.72], [0.62, 0.3, 0.2, 0.5], [0, 0.42, 0, 0.72], [-0.55, 0.3, -0.1, 0.52]][k % 4], s = x ? Math.sign(x) : 0; flowerOn(m, x, y, z, R, 0.86, s ? (s > 0 ? 0 : Math.PI) + (k > 3 ? 1.1 : -0.8) : k * 1.35 + v * 9, 0.45 + (k % 3) * 0.2, 0.17, pick(BLOSSOMS, (k * 0.29 + v) % 1)); }
       m.set({ sway: 0 });
     },
   },
@@ -437,10 +380,10 @@ export const PROPS = {
   cloud: { // floating garden island. y is set by the layout, solids double as platforms
     shadows: [{ x: 0, z: 0, r: 5, h: 3, k: 0.3 }], solids: [{ x: 0, z: 0, r: 5.2, y0: -1.6, y1: 0.02, platform: 1 }], air: 1,
     build(m, d, v) {
-      const cw = hex('#FFF8FF'), g = d;
+      const cw = hex('#FFF8FF'), g = d; m.ao = null; // no ground below, so no ground shade
       m.color(hex('#A6EBC0')).lathe(0, 0, 0, [[-0.7, 5.4], [-0.25, 5.5], [0, 5.1], [0.04, 0.05]], S(d, 22, 14, 9));
-      const n = S(d, 9, 7, 5); for (let k = 0; k < n; k++) { const a = (k / n) * TAU + v; m.color(cw, 0.12); puff(m, Math.cos(a) * 4.4, -1.1, Math.sin(a) * 4.4, 1.9 + noise(k, v * 9) * 0.6, cw, g + (g < 2 ? 1 : 0), 0.72); }
-      puff(m, 0, -2.1, 0, 3.4, cw, g, 0.6); m.color(cw, 0);
+      const n = S(d, 9, 7, 5); for (let k = 0; k < n; k++) { const a = (k / n) * TAU + v; m.color(cw, 0.5); puff(m, Math.cos(a) * 4.4, -1.1, Math.sin(a) * 4.4, 1.9 + noise(k, v * 9) * 0.6, k & 1 ? cw : mix(cw, C.blush, 0.3), g + (g < 2 ? 1 : 0), 0.72); }
+      m.color(cw, 0.5); puff(m, 0, -2.1, 0, 3.4, mix(cw, C.blush, 0.22), g, 0.6); m.color(cw, 0);
       m.push(2.6, 0, -2, v * 6, 0.62); PROPS.blossom.build(m, d, v); m.pop();
       if (d < 2) { m.push(-2.6, 0, 1.4, 0, 0.8); PROPS.bush.build(m, d, v); m.pop(); }
     },
@@ -457,7 +400,8 @@ export const PROPS = {
     shadows: [{ x: 0, z: 0, r: 1.2, h: 0.5, k: 0.4 }], solids: [{ x: 0, z: 0, r: 1.15, y0: 0, y1: 0.55 }],
     build(m, d, v) {
       m.color(CREAM).lathe(0, -0.2, 0, [[0, 1.05], [0.65, 1.2], [0.8, 1.15], [0.72, 1]], S(d, 16, 10, 7)); m.set({ sway: 0.15 });
-      for (let k = 0; k < S(d, 10, 6, 4); k++) { const a = k * 2.4, r = Math.sqrt(k / 10) * 0.95; puff(m, Math.cos(a) * r, 0.68, Math.sin(a) * r, 0.33, pick(BLOSSOMS, (k * 0.27 + v) % 1), d + (d < 2 ? 1 : 0), 0.9); } m.set({ sway: 0 });
+      if (d === 0) { puff(m, 0, 0.5, 0, 1.02, hex('#77D9AE'), 0, 0.42); for (let k = 0; k < 19; k++) flowerOn(m, 0, 0.5, 0, 1.02, 0.42, k * 2.4, 0.98 - k * 0.046, 0.25, pick(BLOSSOMS, (k * 0.27 + v) % 1)); }
+      else for (let k = 0; k < S(d, 10, 6, 4); k++) { const a = k * 2.4, r = Math.sqrt(k / 10) * 0.95; puff(m, Math.cos(a) * r, 0.68, Math.sin(a) * r, 0.33, pick(BLOSSOMS, (k * 0.27 + v) % 1), d + (d < 2 ? 1 : 0), 0.9); } m.set({ sway: 0 });
     },
   },
 };

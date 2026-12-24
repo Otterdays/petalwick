@@ -1,7 +1,7 @@
 // The lab: open /?lab to freeze the game loop and drive it by hand. Used by tools/lab.mjs for benchmarks and screenshots.
 import { Pad } from '../core/input.js'; import { pace } from './pace.js';
 export function lab(PW) {
-  const { game: g, gfx: G, world: W } = PW, gl = G.gl; PW.gov.locked = true;
+  const { game: g, gfx: G, world: W } = PW, gl = G.gl; PW.gov.locked = true; PW.sound.beat = () => g.time * 1.73; /* the frozen loop must carry the music with it */
   const L = {
     pace: (s) => pace(PW, L, s),
     /** seat n virtual players. spots: [[x,z,yaw],...] */

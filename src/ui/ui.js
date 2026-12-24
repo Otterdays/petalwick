@@ -1,83 +1,250 @@
-// DOM layer. One tile per child. Everything is diffed by hand: a node is only touched when its text or class changes.
-import { PLAYERS, OUTFITS, HAIRSTYLES, EXTRAS, WINGS, FABRIC, SKIN, HAIR, EYES, css } from '../brand.js';
-import { REGIONS, GT, HALF, SIZE } from '../world/terrain.js'; import { LAYOUT, SPARE } from '../game/camera.js'; import { randomLook } from '../actors/doll.js'; import { STARS_PER_GIFT } from '../game/game.js'; import { label } from '../core/input.js'; import { wordmark, STAR } from './wordmark.js';
-const el = (tag, cls = '', html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
-const set = (e, k, v) => { if (e['_' + k] !== v) { e['_' + k] = v; if (k === 'html') e.innerHTML = v; else if (k === 'text') e.textContent = v; else if (k === 'cls') e.className = v; else e.style.setProperty(k, v); } };
+// DOM layer. One tile per child. Everything is diffed by hand: a node is only touched when its value changes.
+// Screens live beside this file: title.js, menu.js, panel.js (settings), dress.js, map.js. Decisions that need no DOM are in logic.js and settings.js.
+import { PLAYERS, OUTFITS, EXTRAS, WINGS, FABRIC, css } from '../brand.js';
+import { REGIONS } from '../world/terrain.js';
+import { LAYOUT, SPARE } from '../game/camera.js';
+import { randomLook } from '../actors/doll.js';
+import { STARS_PER_GIFT } from '../game/game.js';
+import { el, set } from './dom.js';
+import { STAR } from './wordmark.js';
+import { keyHTML, mouseHTML, outfitIcon, extraIcon, wingIcon, swatch } from './icons.js';
+import { DRESS_ROWS, GO_ROW, stepOption, dressOptions, newMenu, menuStep, Toasts, placeAt } from './logic.js';
+import { loadSettings, saveSettings, newPanel, panelStep, LEVELS, GLOW, FLOWERS, BIG, RUMBLE, SPEED, FAR, PICTURE } from './settings.js';
+import { lookOf } from '../core/input.js';
+import { drawPanel } from './panel.js';
+import { Title } from './title.js';
+import { drawMenu } from './menu.js';
+import { drawDress } from './dress.js';
+import { MapPainter } from './map.js';
 
-const ROWS = [
-  { key: 'skin', icon: '🧴', dots: SKIN.map(css) }, { key: 'hair', icon: '💇‍♀️', list: HAIRSTYLES }, { key: 'hairCol', icon: '🎨', dots: HAIR.map(css) }, { key: 'eye', icon: '👁️', dots: EYES },
-  { key: 'outfit', icon: '👗', list: OUTFITS }, { key: 'fabric', icon: '🧵', dots: FABRIC.map((f) => css(f[0])) }, { key: 'extra', icon: '🎀', list: EXTRAS }, { key: 'wings', icon: '🦋', list: WINGS },
-];
+const badge = (p) => `<b class="badge" style="--c:${p.css}">${p.glyph}</b>`;
+const LOOK_TIP = { btn: 'look', icon: '👀', text: 'Click to look around' };
+const wholeScreen = () => !!document.fullscreenElement || innerHeight >= screen.height - 1;
+const store = () => { try { return window.localStorage; } catch { return null; } };
 
 export class UI {
   constructor(root, game, hooks) {
-    this.root = root; this.g = game; this.hooks = hooks; this.tiles = new Map(); this.titleEl = el('div', 'title', `<div class="mark">${wordmark()}<p style="font-size:2.7vh">Everywhere you go, something blooms.</p></div><div class="titlefoot"><div class="who">${PLAYERS.map((p) => `<b style="--c:${p.css}">${p.glyph}</b>`).join('')}</div><div class="start"><span class="key" style="--c:#17C3A2">A</span><span>Press to play</span></div></div>`); root.append(this.titleEl);
-    this.v = el('div', 'bar v off'); this.h = el('div', 'bar h off'); this.stars = el('div', 'stars'); this.joinEl = el('div', 'joinhint'); this.spare = el('div', 'tile spare'); this.spareMap = this.makeMap(); this.spare.append(this.spareMap.box); root.append(this.v, this.h, this.stars, this.joinEl, this.spare); this.place(this.spare, SPARE); this.stars.hidden = this.joinEl.hidden = this.spare.hidden = true;
-    this.baseMap(); this.mapT = 0;
+    this.root = root; this.g = game; this.hooks = hooks; this.tiles = new Map(); this.toasts = new Toasts(); this.set = loadSettings(store()); this.time = 0; this.desk = null;
+    this.title = new Title(root, hooks); this.maps = new MapPainter(game, hooks.ground);
+    this.v = el('div', 'bar v off'); this.h = el('div', 'bar h off');
+    this.stars = el('div', 'stars', `${'<i></i>'.repeat(STARS_PER_GIFT)}<b>🎁</b>`); this.pips = [...this.stars.querySelectorAll('i')]; for (const i of this.pips) i.innerHTML = STAR; this.starN = -1; this.starT = 0; this.bump = false;
+    this.joinEl = el('div', 'joinhint'); this.joinT = 0; this.spare = el('div', 'tile spare'); this.spareMap = this.maps.make(); this.spare.append(this.spareMap.box);
+    this.toastEl = this.makeToast('toast screen off');
+    this.topEl = el('div', 'topbar'); this.topEl.append(this.stars, this.joinEl); // side by side, so neither can cover the other
+    root.append(this.v, this.h, this.spare, this.topEl, this.toastEl); this.place(this.spare, SPARE); this.topEl.hidden = this.joinEl.hidden = this.spare.hidden = true;
+    this.mapT = 0; this.size(); addEventListener('resize', () => this.size());
+    // how strong is a child's own choice, so it is honoured here, where the choice lives
+    const input = game.input, buzz = input.rumble;
+    if (buzz) input.rumble = (pad, strong = 0.4, weak = 0.6, ms) => { const p = game.players.find((q) => q.pad === pad), k = p ? RUMBLE[this.set.rumble[p.slot]] : 1; if (k) buzz.call(input, pad, strong * k, weak * k, ms); };
+    this.mouse();
   }
+  /** Clicks on a panel. Everything clickable carries data-go="what:which"; go() below turns it into the same press a controller makes.
+   *  Any open panel may be clicked, so a grown-up can help a child with the mouse. */
+  mouse() {
+    const find = (e) => { const card = e.target.closest?.('.card'), t = card && [...this.tiles.values(), this.desk].find((q) => q && q.panel === card); return t ? [t, e.target.closest('[data-go]')?.dataset.go || ''] : [null, '']; };
+    this.root.addEventListener('pointerdown', (e) => { const [t, go] = find(e); if (!t) return; e.preventDefault(); if (t.sm?.listen) { t.raw = 'Mouse' + e.button; return; } if (!e.button && go) { t.go = go; t.press = go; } });
+    this.root.addEventListener('pointermove', (e) => { if (!e.movementX && !e.movementY) return; const [t, go] = find(e); if (t) t.over = go; });
+    this.root.addEventListener('wheel', (e) => { const [t] = find(e); if (t && e.deltaY) { const d = e.deltaY > 0; t.go = t.kind === 'dress' && !e.target.closest('.rail') ? (d ? 'nav:right' : 'nav:left') : d ? 'nav:down' : 'nav:up'; } }, { passive: true });
+    for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { for (const t of [...this.tiles.values(), this.desk]) if (t) t.press = null; });
+  }
+  /** the mouse's part in this frame: { nav, ok, down, no, ..., sel, set, tab, row, opt } */
+  clicks(t) {
+    const out = {}, [what, a, b] = (t.go || '').split(':'), [how, id] = (t.over || '').split(':');
+    if (how === 'sel') out.over = id; if (what === 'nav') out.nav = a; else if (what === 'btn') out[a] = true; else if (what === 'sel') { out.sel = a; out.ok = true; } else if (what === 'set') out.set = { id: a, to: +b }; else if (what) out[what] = +a;
+    if (t.press?.startsWith('sel:')) out.down = true; t.go = t.over = null; return out;
+  }
+  size() { this.W = innerWidth; this.H = innerHeight; }
   place(e, [x, y, w, h]) { set(e, 'left', x * 100 + '%'); set(e, 'top', y * 100 + '%'); set(e, 'width', w * 100 + '%'); set(e, 'height', h * 100 + '%'); }
+  makeToast(cls) { const e = el('div', cls); e.setAttribute('role', 'status'); return e; }
   tile(p) {
-    let t = this.tiles.get(p.slot); if (t) return t; const box = el('div', 'tile'); box.style.setProperty('--c', p.brand.css);
-    t = { box, hint: el('div', 'hint off'), place: el('div', 'place off'), meter: el('div', 'meter off', '<i></i>'), count: el('div', 'count'), panel: null, kind: null }; box.append(t.meter, t.place, t.hint, t.count); this.root.append(box); this.tiles.set(p.slot, t); return t;
+    let t = this.tiles.get(p.slot); if (t) return t;
+    const box = el('div', 'tile'); box.style.setProperty('--c', p.brand.css);
+    t = { box, meter: el('div', 'meter off', '<i></i>'), place: el('div', 'place off'), toast: this.makeToast('toast off'), hint: el('div', 'hint off'), count: el('div', 'count', '<b></b><i>📸</i>'), panel: null, kind: null, placeT: 0, spot: null, seen: {}, meterV: -1, meterT: 0, pop: false };
+    box.append(t.meter, t.place, t.toast, t.hint, t.count); this.root.append(box); this.tiles.set(p.slot, t); return t;
   }
 
   update(dt) {
-    const g = this.g, P = g.players, n = P.length, V = g.views; for (const e of g.events.splice(0)) this.event(e);
-    set(this.titleEl, 'cls', n ? 'title off' : 'title'); this.stars.hidden = !n; set(this.root, 'cls', V.merged ? 'merged' : ''); if (n) { const h = `${STAR}<span>${g.stars} / ${STARS_PER_GIFT}</span>`; if (this.stars._html !== h) { set(this.stars, 'html', h); this.stars.classList.remove('bump'); void this.stars.offsetWidth; this.stars.classList.add('bump'); } }
-    set(this.stars, 'top', n > 2 && !V.merged ? '50%' : '1.6vh'); set(this.stars, 'translate', n > 2 && !V.merged ? '-50% -50%' : '-50% 0');
-    set(this.v, 'cls', n > 1 && V.t < 0.92 ? 'bar v' : 'bar v off'); set(this.h, 'cls', n > 2 && V.t < 0.92 ? 'bar h' : 'bar h off'); const op = String(Math.round((1 - (V.e || 0)) * 10) / 10); set(this.v, 'opacity', V.t < 0.92 && n > 1 ? op : '0'); set(this.h, 'opacity', V.t < 0.92 && n > 2 ? op : '0');
-    const waiting = g.input.all().filter((q) => q.kind === 'pad' && q.alive && !P.some((p) => p.pad === q)); this.joinEl.hidden = !(n && n < 4 && waiting.length); if (!this.joinEl.hidden) set(this.joinEl, 'html', `<span class="key">${label(waiting[0], 'jump')}</span> Join in!`);
-    this.spare.hidden = n !== 3; if (n === 3) set(this.spare, 'opacity', V.t > 0.02 ? '0' : '1');
+    this.front(dt, this.g.players.length); // first: it may bring a child in
+    const g = this.g, P = g.players, n = P.length, V = g.views; this.time += dt;
+    for (const e of g.events.splice(0)) this.event(e);
+    this.apply();
+    this.title.update(dt, g, !n, !!this.desk);
+    set(this.root, 'cls', (V.merged ? 'merged' : '') + (this.noteEl ? ' noted' : '') + (P.some((p) => p.ui) ? ' busy' : ''));
+    this.jar(dt, n, V);
+    const split = V.t < 0.92; set(this.v, 'cls', n > 1 && split ? 'bar v' : 'bar v off'); set(this.h, 'cls', n > 2 && split ? 'bar h' : 'bar h off'); const op = String(Math.round((1 - (V.e || 0)) * 10) / 10); set(this.v, 'opacity', split && n > 1 ? op : '0'); set(this.h, 'opacity', split && n > 2 ? op : '0');
+    this.joinHint(dt, n);
+    set(this.spare, 'hidden', n !== 3); if (n === 3) set(this.spare, 'opacity', V.t > 0.02 ? '0' : '1');
     for (const [slot, t] of this.tiles) if (!P.some((p) => p.slot === slot)) { t.box.remove(); this.tiles.delete(slot); }
-    P.forEach((p, k) => {
-      const t = this.tile(p), r = V.merged ? [k / n, 0, 1 / n, 1] : LAYOUT[n][k]; this.place(t.box, r); const tall = (r[2] * innerWidth) / (r[3] * innerHeight) < 1.15; set(t.box, 'cls', tall ? 'tile tall' : 'tile');
-      const q = p.prompt; if (q && !p.ui) set(t.hint, 'html', `<span class="key">${label(p.pad, q.btn)}</span><em>${q.icon}</em><span>${q.text}</span>`); set(t.hint, 'cls', q && !p.ui ? 'hint' : 'hint off');
-      if (p.region >= 0 && !p.ui) { const v = Math.round(g.progress(p.region) * 100); set(t.meter, '--p', String(v)); set(t.meter.firstChild, 'text', REGIONS[p.region].icon); set(t.meter, 'cls', v >= 100 ? 'meter full' : 'meter'); } else set(t.meter, 'cls', 'meter off');
-      if (t.placeT > 0 && (t.placeT -= dt) <= 0) set(t.place, 'cls', 'place off');
-      this.panel(p, t, dt); if (!p.pad.alive !== !!t.gone) { if (!p.pad.alive) { t.gone = el('div', 'gone', `<span style="font-size:2em">${p.brand.glyph}</span><span>Controller is napping</span><span>Press any button to wake it</span>`); t.box.append(t.gone); } else { t.gone.remove(); t.gone = null; } }
-    });
-    if ((this.mapT -= dt) < 0) { this.mapT = 0.5; const open = [...this.tiles.values()].filter((t) => t.map).map((t) => t.map); if (n === 3 && !V.merged) open.push(this.spareMap); if (open.length) { this.paintMap(); for (const m of open) this.drawMap(m); } }
+
+    // one celebration at a time: shared across the screen when the views are one, else in each child's own tile
+    const toast = this.toasts.step(dt, n > 0 && P.every((p) => p.ui)), shared = V.merged && n > 1;
+    this.showToast(this.toastEl, shared ? toast : null, 'toast screen');
+
+    for (const [k, p] of [...P].entries()) { // a copy: a child can say goodbye from their own menu, halfway through
+      const t = this.tile(p), r = V.merged ? [k / n, 0, 1 / n, 1] : LAYOUT[n][k]; this.place(t.box, r);
+      set(t.box, 'cls', `tile${(r[2] * this.W) / (r[3] * this.H) < 1.15 ? ' tall' : ''}${r[0] > 0 && !V.merged ? ' seam' : ''}`);
+      this.showToast(t.toast, !shared && !p.ui ? toast : null, 'toast');
+      const lead = !V.merged || k === 0; // one shared view shows the region once
+      this.hint(t, p); this.meter(t, p, dt, lead); this.arrive(t, p);
+      if (t.placeT > 0) t.placeT -= dt; set(t.place, 'cls', t.placeT > 0 && lead && !p.ui && !toast ? 'place' : 'place off');
+      this.panel(p, t, dt); this.napping(t, p);
+    }
+    if ((this.mapT -= dt) < 0) {
+      this.mapT = 0.5; const open = []; for (const t of this.tiles.values()) if (t.map) open.push(t.map); if (n === 3 && !V.merged) open.push(this.spareMap);
+      if (open.length) { this.maps.paint(); for (const m of open) this.maps.draw(m); }
+    }
+  }
+
+  // ------------------------------------------------------------ the quiet things
+  jar(dt, n, V) {
+    const g = this.g; set(this.topEl, 'hidden', !n); if (!n) return;
+    if (g.stars !== this.starN) { if (this.starN >= 0) this.bump = !this.bump; this.starN = g.stars; this.starT = 6; this.pips.forEach((i, k) => set(i, 'cls', k < g.stars ? 'on' : '')); }
+    const mid = n > 2 && !V.merged, away = mid && g.players.some((p) => p.ui); // the middle of four tiles is where panels reach
+    this.starT -= dt; set(this.stars, 'cls', `stars${this.starT > 0 ? '' : ' idle'}${this.bump ? ' bump-a' : ''}`); set(this.topEl, 'cls', away ? 'topbar away' : 'topbar');
+    set(this.topEl, 'top', mid ? '50%' : '1.6vh'); set(this.topEl, 'translate', mid ? '-50% -50%' : '-50% 0');
+  }
+  joinHint(dt, n) {
+    const g = this.g; let waiting = null;
+    if (n && n < 4) for (const q of g.input.all()) if (q.kind === 'pad' && q.alive && !g.players.some((p) => p.pad === q)) { waiting = q; break; }
+    set(this.joinEl, 'hidden', !waiting); if (!waiting) { this.joinT = 0; return; }
+    const slot = [0, 1, 2, 3].find((k) => !g.players.some((p) => p.slot === k)), key = waiting.id + waiting.family + slot;
+    if (this.joinK !== key) { this.joinK = key; this.joinT = 0; set(this.joinEl, 'html', `${keyHTML(waiting, 'ok')}<i>➕</i>${badge(PLAYERS[slot])}`); }
+    this.joinT += dt; set(this.joinEl, 'cls', this.joinT > 12 ? 'joinhint idle' : 'joinhint');
+  }
+  hint(t, p) {
+    let q = p.prompt; if (q && q.btn !== 'use' && !this.set.hints[p.slot]) q = null; // tips off: only what is right here to use
+    const I = this.g.input, stray = p.pad.mouse && !I.locked && !I.noLock && !p.ui && document.body.classList.contains('mouse'); // moving the arrow about: show how to look around with it
+    if (stray && !(q && q.btn === 'use')) q = LOOK_TIP; const show = q && !p.ui;
+    if (show) { const k = q.btn + q.icon + q.text + lookOf(p.pad); if (t.hintK !== k) { t.hintK = k; set(t.hint, 'html', `${q === LOOK_TIP ? mouseHTML('Mouse0') : keyHTML(p.pad, q.btn)}<em>${q.icon}</em><span>${q.text}</span>`); } }
+    set(t.hint, 'cls', show ? 'hint' : 'hint off');
+  }
+  meter(t, p, dt, lead) {
+    const g = this.g, k = p.region; if (k < 0 || p.ui || !lead) { set(t.meter, 'cls', 'meter off'); return; }
+    const done = g.awake[k], ready = g.ready(k), v = Math.round(g.progress(k) * 100);
+    if (v !== t.meterV || k !== t.meterK) { t.meterV = v; t.meterK = k; t.meterT = 5; set(t.meter, '--p', String(v)); } else t.meterT -= dt;
+    set(t.meter.firstChild, 'text', ready ? '💖' : REGIONS[k].icon);
+    set(t.meter, 'cls', done ? 'meter done' : ready ? 'meter ready' : t.meterT > 0 ? 'meter' : 'meter idle');
+  }
+  banner(t, icon, name, secs = 2.6) { set(t.place, 'html', `<i>${icon}</i><span>${name}</span>`); t.placeT = secs; }
+  arrive(t, p) {
+    if ((t.placeCheck = (t.placeCheck || 0) + 1) % 8) return;
+    const s = p.comet ? null : placeAt(p.x, p.y, p.z, t.spot);
+    if (s && s !== t.spot && this.g.time - (t.seen[s.key] ?? -1e9) > 45) this.banner(t, s.icon, s.name, 3);
+    if (s) t.seen[s.key] = this.g.time; t.spot = s;
+  }
+  showToast(e, toast, cls) {
+    if (toast && e._toast !== toast) { e._toast = toast; e.style.setProperty('--c', toast.color); set(e, 'html', toast.html); }
+    set(e, 'cls', toast ? cls : cls + ' off');
+  }
+  napping(t, p) {
+    if (!p.pad.alive === !!t.gone) return;
+    if (!p.pad.alive) { t.gone = el('div', 'gone', `${badge(p.brand)}<i>🎮💤</i><div>${keyHTML(p.pad, 'ok')}<i>👆</i></div><span>Press any button</span>`); t.box.append(t.gone); } else { t.gone.remove(); t.gone = null; }
   }
 
   event(e) {
-    const g = this.g, toast = (html, col) => { const b = el('div', 'big', html); b.style.setProperty('--c', col || 'var(--rose)'); this.root.append(b); setTimeout(() => b.remove(), 4600); };
-    if (e.type === 'region') { const t = this.tile(e.p); set(t.place, 'text', `${REGIONS[e.k].icon} ${REGIONS[e.k].name}`); set(t.place, 'cls', 'place'); t.placeT = 2.4; }
-    if (e.type === 'awake') toast(`<h1>${REGIONS[e.k].icon} ${REGIONS[e.k].name} is awake!</h1><p>${e.all ? 'The whole island is blooming!' : 'New friends have come to play'}</p>`, css(REGIONS[e.k].color));
-    if (e.type === 'gift') { const G = e.g, name = !G ? 'A shower of stars!' : G[0] === 'fabric' ? 'New dress colours' : [...OUTFITS, ...EXTRAS, ...WINGS].find((q) => q.id === G[1]).name + (G[0] === 'wings' ? ' Wings' : ''); toast(`<h1>🎁 ${name}</h1><p>${G ? 'Now in everyone’s wardrobe' : 'You found every gift'}</p>`, '#FFCB57'); }
-    if (e.type === 'count') { const who = e.all ? [this.tiles.get(g.players[0].slot)] : [this.tiles.get(e.p.slot)]; for (const t of who) if (t) { t.count.textContent = e.n; t.count.classList.remove('pop'); void t.count.offsetWidth; t.count.classList.add('pop'); } }
+    const g = this.g, toast = (icon, title, sub, color) => this.toasts.push({ color, html: `<i>${icon}</i><div><h1>${title}</h1><p>${sub}</p></div>` });
+    if (e.type === 'region') this.banner(this.tile(e.p), REGIONS[e.k].icon, REGIONS[e.k].name);
+    if (e.type === 'awake') toast(REGIONS[e.k].icon, `${REGIONS[e.k].name} is awake!`, e.all ? '🌈 The whole island is blooming!' : '🐾 New friends have come to play', css(REGIONS[e.k].color));
+    if (e.type === 'gift') {
+      const G = e.g, item = G && G[0] !== 'fabric' ? [...OUTFITS, ...EXTRAS, ...WINGS].find((q) => q.id === G[1]) : null;
+      const picture = !G ? '🌟' : G[0] === 'fabric' ? swatch(css(FABRIC[G[1]][0])) : G[0] === 'wings' ? wingIcon(G[1]) : G[0] === 'outfit' ? outfitIcon(G[1], css(FABRIC[0][0]), css(FABRIC[0][1])) : extraIcon(G[1]);
+      toast(`🎁${picture}`, !G ? 'A shower of stars!' : G[0] === 'fabric' ? 'New dress colours' : item.name + (G[0] === 'wings' ? ' Wings' : ''), G ? 'Now in everyone’s wardrobe' : 'You found every gift', '#FFCB57');
+    }
+    if (e.type === 'count') {
+      const who = e.all ? [this.tiles.get(g.players[0].slot)] : [this.tiles.get(e.p.slot)];
+      for (const t of who) if (t) { t.count.firstChild.textContent = e.n; t.pop = !t.pop; set(t.count, 'cls', t.pop ? 'count pop-a' : 'count pop-b'); }
+    }
   }
   polaroid(url, text) { const b = el('div', 'pola'), i = el('img'); i.src = url; i.alt = 'Your photo'; const p = el('p'); p.textContent = text; b.append(i, p); this.root.append(b); setTimeout(() => { b.remove(); URL.revokeObjectURL(url); }, 3600); }
+  /** A line at the bottom of the screen with a picture: used when something needs a grown-up. Stays until the page is reloaded. */
+  notice(icon, text) { if (this.noteEl) return; this.noteEl = el('div', 'notice'); const i = el('i'), s = el('span'); i.textContent = icon; s.textContent = text; this.noteEl.append(i, s); this.root.append(this.noteEl); }
+
+  /** hand the settings to whoever acts on them. Cheap, so it simply runs every frame */
+  apply() {
+    const s = this.set, g = this.g, { gfx, input, sound } = g, loud = (k) => LEVELS[s[k]], mix = [s.mute ? 0 : loud('master'), loud('music'), loud('sound'), loud('nature')], key = mix.join();
+    if (this.mixed !== key) { this.mixed = key; const [master, music, effects, nature] = mix; sound.mix({ master, music, sound: effects, nature }); }
+    gfx.glow = GLOW[s.glow]; g.softFlash = !s.flash; g.sunny = s.sunny; this.hooks.gov?.limits({ ...PICTURE[s.picture], flowers: FLOWERS[s.flowers] }); set(this.root, '--big', String(BIG[s.big]));
+    const conf = (slot, half) => { const k = slot + half, c = (this.confs ??= {})[k]; if (c && c.rev === s.rev && c.at === s.speed[slot] && c.flip === s.flip[slot]) return c; return (this.confs[k] = { rev: s.rev, at: s.speed[slot], speed: SPEED[s.speed[slot]], flip: s.flip[slot], ...(half ? { keys: { ...s.keys[half], menu: half === 'kb1' ? 'Escape' : 'Backspace' }, mouse: s.mouse } : { bind: s.pads[slot], swap: s.swap[slot] }) }); };
+    for (const q of input.all?.() || []) { const p = g.players.find((o) => o.pad === q); q.conf = q.kind === 'keys' ? conf(p ? p.slot : 0, q.id) : p ? conf(p.slot, '') : null; }
+    for (const p of g.players) { const c = p.cam; c.calm = s.calm[p.slot]; if (c.calm) c.shake = 0; c.far = FAR[s.far[p.slot]]; const turn = p.ui ? 0 : Math.sign(p.pad.wheel); if (turn) { p.pad.wheel = 0; this.changed({ id: 'far', quiet: true }, p, Math.max(1, Math.min(5, s.far[p.slot] + turn))); } }
+    const own = input.owner?.(), who = own && g.players.find((p) => p.pad === own); if (input.free) input.free(!who || !!who.ui);
+  }
+  /** a setting was changed: keep it, and let the child hear or feel it */
+  changed({ id, quiet }, p, to) {
+    if (to !== undefined) this.set[id][p.slot] = to; saveSettings(store(), this.set); this.apply(); if (quiet) return;
+    if (['master', 'music', 'sound', 'nature'].includes(id)) this.g.sound.sample(id); else { this.g.fx('click'); if (id === 'rumble') this.g.input.rumble(p.pad, 0.4, 0.7, 220); }
+  }
+  async wholeScreen() { // Windows and the browser may say no (the game may already have been opened that way): then the panel shows F11
+    try { if (document.fullscreenElement) await document.exitFullscreen(); else if (wholeScreen()) this.stuck = true; else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); navigator.keyboard?.lock?.(['Escape']).catch(() => { }); } } catch { this.stuck = true; }
+  }
+
+  // ------------------------------------------------------------ settings, from the pause menu or the title
+  /** p: a player, or the title's stand-in. Returns 'back' or 'close' when it is time to go */
+  settings(t, p, dt) {
+    const g = this.g, pad = p.pad, h = pad.hit, m = t.sm, c = this.clicks(t), I = g.input, far = pad.id === 'kb1' ? I.kb2 : I.kb1;
+    const dev = pad.kind === 'pad' ? { pad: true } : { half: pad.id, mouse: pad.mouse || !I.owner?.(), otherPlaying: g.players.some((q) => q.pad === far) };
+    let raws = pad.raws; if (t.raw) { if (dev.pad) m.listen.t = 0; else raws = [t.raw]; t.raw = null; }
+    if (!m.listen) { if (c.over && c.over !== m.sel) { m.sel = c.over; m.hold.reset(); } if (c.sel) { m.sel = c.sel; m.hold.reset(); m.hold.armed = true; } if (c.tab !== undefined) { m.tab = c.tab; m.sel = 'tabs'; m.note = null; g.fx('click'); } }
+    const did = panelStep(m, { dt, nav: pad.navigate(dt) || c.nav, ok: h.ok || c.ok, down: pad.on.ok || c.down, no: h.no || c.no, menu: h.menu, prev: h.prev || c.prev, next: h.next || c.next, raws, set: c.set }, this.set, p.slot, dev);
+    if (did === 'full') { this.wholeScreen(); g.fx('click'); } else if (did && did.id) this.changed(did, p);
+    else if (['bound', 'swapped', 'same', 'reset'].includes(did)) { this.changed({ id: 'keys', quiet: true }, p); pad.swallow(); g.fx('pop'); } else if (did === 'move' || did === 'tab' || did === 'cancel') g.fx('click'); else if (did === 'listen') g.fx('open');
+    if (did === 'back' || did === 'close') return did;
+    drawPanel(t, p, this.set, dev, { full: wholeScreen(), many: g.players.length > 1, stuck: this.stuck }); return null;
+  }
+  /** the title's own panel: whoever opened it is not in the game yet, so it speaks for the first seat */
+  front(dt, n) {
+    const g = this.g, all = g.input.all?.() || [], T = this.title;
+    if (n) { if (this.desk) { this.desk.box.remove(); this.desk = null; } return; }
+    if (!this.desk) {
+      if (T.pressed === 'play') { T.pressed = null; const p = g.join(g.input.kb1); if (p) g.input.kb1.seat = p.slot; return; }
+      const pad = T.pressed === 'gear' ? g.input.kb1 : all.find((q) => q.hit.gear); T.pressed = null; if (!pad) return;
+      const box = el('div', 'tile front'); box.style.setProperty('--c', PLAYERS[0].css); const panel = el('div', 'card settings'); box.append(panel); this.root.append(box); pad.swallow();
+      this.desk = { box, panel, sm: newPanel(), sig: '', p: { slot: 0, pad, brand: PLAYERS[0] } }; g.fx('open');
+    }
+    const t = this.desk; T.pressed = null; if (!t.p.pad.alive || this.settings(t, t.p, dt)) { t.p.pad.swallow(); t.box.remove(); this.desk = null; g.fx('close'); }
+  }
+  /** is this pad busy with the title's settings? Then its buttons do not join the game */
+  holds(pad) { return this.desk?.p.pad === pad; }
 
   // ------------------------------------------------------------ panels
   panel(p, t, dt) {
-    if (t.kind !== p.ui) { if (t.panel) t.panel.remove(); t.panel = null; t.map = null; t.kind = p.ui; t.sig = ''; if (p.ui) { t.panel = el('div', `card ${p.ui === 'dress' ? 'dress' : p.ui === 'map' ? 'mapcard' : 'menu'}`); t.box.append(t.panel); } if (p.ui === 'map') { t.map = this.makeMap(); t.panel.append(t.map.box); this.mapT = 0; } p.sel = 0; }
+    if (t.kind !== p.ui) {
+      if (t.panel) t.panel.remove(); const from = t.kind; t.panel = null; t.map = null; t.ring = null; t.kind = p.ui; t.sig = ''; t.go = t.over = t.press = t.raw = null; t.menu = p.ui === 'menu' ? newMenu(from === 'settings' ? 'settings' : 'play') : null; t.sm = p.ui === 'settings' ? newPanel() : null;
+      if (p.ui) { t.panel = el('div', `card ${{ dress: 'dress', map: 'mapcard', settings: 'settings' }[p.ui] || 'menu'}`); t.box.append(t.panel); }
+      if (p.ui === 'map') { t.map = this.maps.make(p.slot); t.panel.append(t.map.box, el('div', 'tips', `<span data-go="btn:no">${keyHTML(p.pad, 'no')}<i>✔️</i></span>`)); this.mapT = 0; }
+    }
     const pad = p.pad, h = pad.hit, g = this.g;
     if (!p.ui) { if (!p.comet && h.menu) { p.ui = 'menu'; g.fx('open'); h.menu = false; } else if (h.map && !p.comet) { p.ui = 'map'; g.fx('open'); h.map = false; } return; }
-    const nav = pad.navigate(dt), close = () => { p.ui = null; g.fx('close'); pad.swallow(); g.dirtySave = true; };
-    if (p.ui === 'map') { if (h.back || h.jump || h.menu || h.map) close(); return; }
-    if (p.ui === 'dress') {
-      if (nav === 'up' || nav === 'down') { p.dressRow = (p.dressRow + (nav === 'down' ? 1 : -1) + ROWS.length + 1) % (ROWS.length + 1); g.fx('click'); }
-      if ((nav === 'left' || nav === 'right') && p.dressRow < ROWS.length) { this.change(p, ROWS[p.dressRow], nav === 'right' ? 1 : -1); }
-      if (h.dance) { let q; do { q = randomLook(Math.random); } while (!g.unlocked('outfit', q.outfit) || !g.unlocked('fabric', q.fabric) || !g.unlocked('extra', q.extra) || !g.unlocked('wings', q.wings)); q.skin = p.look.skin; p.look = q; g.dress('doll' + p.slot, p); g.fx('gift'); g.burst(p.x, p.y + 1, p.z, p.brand.color, 20, 3); }
-      if (h.jump) { if (p.dressRow === ROWS.length) { p.dressRow = 4; close(); p.emote = 'cheer'; p.emoteT = 1.2; } else { p.dressRow++; g.fx('click'); } } else if (h.back || h.menu) close();
-      const sig = JSON.stringify(p.look) + p.dressRow + g.gifts; if (p.ui && t.sig !== sig) { t.sig = sig; t.panel.innerHTML = ROWS.map((r, k) => { const on = k === p.dressRow, v = p.look[r.key]; return `<div class="row${on ? ' on' : ''}"><i>${r.icon}</i>${r.dots ? `<div class="dots">${r.dots.map((c, q) => (r.key !== 'fabric' || g.unlocked('fabric', q) ? `<b class="${q === v ? 'on' : ''}" style="--k:${c}"></b>` : '')).join('')}</div>` : `<div class="pick"><u>◀</u><span>${r.list.find((q) => q.id === v).name}</span><u>▶</u></div>`}</div>`; }).join('') + `<div class="go${p.dressRow === ROWS.length ? ' on' : ''}">Go play! ✨</div><div class="tips"><span><span class="key">${label(pad, 'dance')}</span> Surprise me</span><span><span class="key">${label(pad, 'back')}</span> Done</span></div>`; }
-      return;
-    }
-    const items = [['▶️', 'Keep playing', close], ['👗', 'Dress up', () => { if (p.mode !== 'foot') g.unride(p); p.dance = -1; p.ui = 'dress'; p.dressRow = 4; g.fx('open'); pad.swallow(); }], ['🗺️', 'Map', () => { p.ui = 'map'; pad.swallow(); }], [g.sound.musicOn ? '🎵' : '🔇', g.sound.musicOn ? 'Music is on' : 'Music is off', () => { g.sound.musicOn = !g.sound.musicOn; }]];
-    if (g.awake.every(Boolean)) items.push(['🌙', 'Hold: a new dream', () => { g.newDream(); close(); }, true]); items.push(['👋', 'Hold: stop playing', () => { g.leave(p); }, true], ['🏠', 'Hold: close Petalwick', () => this.hooks.quit(), true]);
-    if (nav === 'up' || nav === 'down') { p.sel = (p.sel + (nav === 'down' ? 1 : -1) + items.length) % items.length; p.holdT = 0; g.fx('click'); }
-    if (h.back || h.menu) { close(); return; } const it = items[p.sel]; if (it[3]) { p.holdT = pad.on.jump && p.armed ? (p.holdT || 0) + dt : 0; if (!pad.on.jump) p.armed = true; } else p.armed = false;
-    const sig = p.sel + items.map((i) => i[0] + i[1]).join(); if (t.sig !== sig) { t.sig = sig; t.panel.innerHTML = `<h2 style="color:var(--c)">${p.brand.glyph}</h2>` + items.map((i, k) => `<div class="row${k === p.sel ? ' on' : ''}"><s></s><i>${i[0]}</i><span>${i[1]}</span></div>`).join(''); }
-    if (it[3]) { const s = t.panel.querySelector('.row.on s'); if (s) s.style.transform = `scaleX(${Math.min(1, p.holdT / 1.2)})`; if (p.holdT > 1.2) { p.holdT = 0; p.armed = false; it[2](); } } else if (h.jump) { pad.hit.jump = false; it[2](); }
+    const close = () => { p.ui = null; g.fx('close'); pad.swallow(); g.dirtySave = true; };
+    if (p.ui === 'settings') { const did = this.settings(t, p, dt); if (did === 'close') close(); else if (did) { p.ui = 'menu'; g.fx('close'); pad.swallow(); } return; }
+    const c = this.clicks(t), nav = pad.navigate(dt) || c.nav;
+    if (p.ui === 'map') { if (h.no || h.ok || h.menu || h.map || c.no) close(); return; }
+    if (p.ui === 'dress') { this.dressInput(p, nav, close, c); if (p.ui === 'dress') drawDress(t, p, g); return; }
+
+    if (c.over && c.over !== t.menu.sel) { t.menu.sel = c.over; t.menu.hold.reset(); } if (c.sel) { t.menu.sel = c.sel; t.menu.hold.reset(); t.menu.hold.armed = true; } // a fresh click may hold at once
+    const did = menuStep(t.menu, { dt, nav, hit: h.ok || c.ok, down: pad.on.ok || c.down, back: h.no || c.no, menu: h.menu }, { allAwake: g.awake.every(Boolean) });
+    if (did === 'move') g.fx('click');
+    else if (did === 'page') { g.fx('open'); pad.hit.ok = false; }
+    else if (did === 'close') { close(); return; }
+    else if (did === 'dress') { if (p.mode !== 'foot') g.unride(p); p.dance = -1; p.ui = 'dress'; p.dressRow = 4; g.fx('open'); pad.swallow(); return; }
+    else if (did === 'map' || did === 'settings') { p.ui = did; g.fx('open'); pad.swallow(); return; }
+    else if (did === 'leave') { pad.swallow(); g.fx('close'); g.leave(p); return; }
+    else if (did === 'dodream') { g.newDream(); close(); return; }
+    else if (did === 'doquit') { pad.swallow(); this.hooks.quit(); }
+    drawMenu(t, p, g);
   }
-  change(p, r, d) {
-    const g = this.g, v = p.look[r.key], kind = r.key; let list = r.list ? r.list.map((q) => q.id) : r.dots.map((_, k) => k); list = list.filter((id) => g.unlocked(kind, id)); const k = (list.indexOf(v) + d + list.length) % list.length; p.look = { ...p.look, [r.key]: list[k] };
+  dressInput(p, nav, close, c = {}) {
+    const g = this.g, h = p.pad.hit, rows = GO_ROW + 1;
+    if (c.row !== undefined) { p.dressRow = c.row; g.fx('click'); }
+    if (c.opt !== undefined && p.dressRow < GO_ROW) { const row = DRESS_ROWS[p.dressRow], o = dressOptions(row, (k, id) => g.unlocked(k, id))[c.opt]; if (o && !o.locked) this.wear(p, row.key, o.id); }
+    if (nav === 'up' || nav === 'down') { p.dressRow = (p.dressRow + (nav === 'down' ? 1 : -1) + rows) % rows; g.fx('click'); }
+    if ((nav === 'left' || nav === 'right') && p.dressRow < GO_ROW) this.change(p, DRESS_ROWS[p.dressRow], nav === 'right' ? 1 : -1);
+    if (h.dice || c.dice) { let q; do { q = randomLook(Math.random); } while (!g.unlocked('outfit', q.outfit) || !g.unlocked('fabric', q.fabric) || !g.unlocked('extra', q.extra) || !g.unlocked('wings', q.wings)); q.skin = p.look.skin; p.look = q; g.dress('doll' + p.slot, p); g.fx('gift'); g.burst(p.x, p.y + 1, p.z, p.brand.color, 20, 3); }
+    if (h.ok || c.ok) { if (p.dressRow === GO_ROW) { p.dressRow = 4; close(); p.emote = 'cheer'; p.emoteT = 1.2; } else { p.dressRow++; g.fx('click'); } } else if (h.no || h.menu || c.no) close();
+  }
+  change(p, row, d) { this.wear(p, row.key, stepOption(row, p.look[row.key], d, (k, id) => this.g.unlocked(k, id))); }
+  wear(p, kind, id) {
+    const g = this.g; p.look = { ...p.look, [kind]: id };
     g.dress('doll' + p.slot, p); g.fx('pop'); g.dirtySave = true; if (kind === 'outfit' || kind === 'fabric') { p.hairV[2] += 3; g.burst(p.x, p.y + 0.7, p.z, p.brand.color, 8, 1.8); }
   }
-
-  // ------------------------------------------------------------ the map paints itself as you play
-  baseMap() { const n = 256, s = GT / n, src = this.hooks.ground, out = new Uint8ClampedArray(n * n * 4), W = this.g.world; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const o = (j * n + i) * 4, q = (Math.floor(j * s) * GT + Math.floor(i * s)) * 4, h = W.height((i + 0.5) * 2 - HALF, (j + 0.5) * 2 - HALF), k = 0.82 + 0.18 * src[q + 3] / 255; if (h < -0.1) { const d = Math.min(1, -h / 5); out[o] = 158 - 60 * d; out[o + 1] = 232 - 40 * d; out[o + 2] = 236; } else for (let c = 0; c < 3; c++) out[o + c] = src[q + c] * k; out[o + 3] = 255; } this.base = out; this.mapImg = new ImageData(n, n); this.mapSrc = el('canvas'); this.mapSrc.width = this.mapSrc.height = n; }
-  paintMap() { const o = this.mapImg.data, b = this.base, p = this.g.paint.px; for (let k = 0; k < o.length; k += 4) { const a = Math.min(1, p[k + 3] / 130), l = (b[k] * 0.3 + b[k + 1] * 0.55 + b[k + 2] * 0.15), sea = b[k + 2] === 236 && b[k + 1] > 190; for (let c = 0; c < 3; c++) { const s = sea ? b[k + c] : 62 + l * [0.70, 0.66, 0.76][c]; o[k + c] = sea ? b[k + c] : s + (b[k + c] * 0.62 + p[k + c] * 0.38 - s) * a; } o[k + 3] = 255; } this.mapSrc.getContext('2d').putImageData(this.mapImg, 0, 0); }
-  makeMap() { const box = el('div', 'map'), c = el('canvas'); c.width = c.height = 512; box.append(c); const at = (x, z) => `left:${(x + HALF) / SIZE * 100}%;top:${(z + HALF) / SIZE * 100}%`; const icons = REGIONS.map((r) => { const i = el('i', '', r.icon); i.style.cssText = at(...r.lantern); box.append(i); return i; }), who = PLAYERS.map((p) => { const b = el('b', '', p.glyph); b.style.setProperty('--c', p.css); b.hidden = true; box.append(b); return b; }); return { box, c, icons, who }; }
-  drawMap(m) { const x = m.c.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(this.mapSrc, 0, 0, 512, 512); m.icons.forEach((i, k) => set(i, 'cls', this.g.awake[k] || this.g.ready(k) ? 'lit' : '')); m.who.forEach((b, k) => { const p = this.g.players.find((q) => q.slot === k); b.style.display = p ? '' : 'none'; b.hidden = !p; if (p) { b.style.left = (p.x + HALF) / SIZE * 100 + '%'; b.style.top = (p.z + HALF) / SIZE * 100 + '%'; } }); }
 }

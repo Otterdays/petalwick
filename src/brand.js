@@ -39,7 +39,7 @@ export const FABRIC = [
   ['#FF5FA2', '#FFD3E4', '#FFF6EC'], ['#B79CFF', '#EDE4FF', '#FFE08A'], ['#7CCBFF', '#E1F4FF', '#FF9CC6'],
   ['#4FD1B0', '#DDFBF1', '#FFE08A'], ['#FFC94D', '#FFF4CF', '#FF7FB4'], ['#FF8E72', '#FFE5DA', '#8FE3C8'],
   ['#FFF1F7', '#FFB6D3', '#B79CFF'], ['#C03A82', '#FF9CC6', '#FFCB57'], ['#4B5BD6', '#BFD0FF', '#FFE9A8'],
-  ['#2E1F4D', '#B79CFF', '#FFCB57'],
+  ['#2E1F4D', '#B79CFF', '#FFCB57'], ['#E8456B', '#FFD0DA', '#FFE08A'], ['#63B84E', '#E3F7CF', '#FFCB57'], ['#4F7CB8', '#FFF4CF', '#FF8E72'],
 ].map((r) => r.map(hex));
 
 export const OUTFITS = [
@@ -49,6 +49,14 @@ export const OUTFITS = [
   { id: 'explore', name: 'Explorer' },
   { id: 'gown',    name: 'Starlight Gown' },
   { id: 'tide',    name: 'Tide Gown' },
+  { id: 'dungarees', name: 'Dungarees' },
+  { id: 'football',  name: 'Football Kit' },
+  { id: 'space',     name: 'Space Suit' },
+  { id: 'rain',      name: 'Puddle Coat' },
+  { id: 'knight',    name: 'Brave Knight' },
+  { id: 'festive',   name: 'Festival Drape' },
+  { id: 'kimono',    name: 'Blossom Robe' },
+  { id: 'coat',      name: 'Snuggle Coat' },
 ];
 export const HAIRSTYLES = [
   { id: 'waves',  name: 'Long Waves' },
@@ -57,6 +65,13 @@ export const HAIRSTYLES = [
   { id: 'curls',  name: 'Big Curls' },
   { id: 'braids', name: 'Twin Braids' },
   { id: 'bob',    name: 'Neat Bob' },
+  { id: 'straight', name: 'Long and Straight' },
+  { id: 'afro',     name: 'Round Afro' },
+  { id: 'locs',     name: 'Locs' },
+  { id: 'bantu',    name: 'Bantu Knots' },
+  { id: 'cornrows', name: 'Cornrows' },
+  { id: 'crop',     name: 'Short Crop' },
+  { id: 'hijab',    name: 'Hijab' },
 ];
 export const EXTRAS = [
   { id: 'none',   name: 'Nothing' },
@@ -65,14 +80,62 @@ export const EXTRAS = [
   { id: 'ears',   name: 'Kitty Ears' },
   { id: 'tiara',  name: 'Tiara' },
   { id: 'horn',   name: 'Unicorn Horn' },
+  { id: 'crown',  name: 'Royal Crown' },
+  { id: 'beanie', name: 'Bobble Hat' },
+  { id: 'sunhat', name: 'Sun Hat' },
+  { id: 'phones', name: 'Headphones' },
+  { id: 'clips',  name: 'Star Clips' },
+  { id: 'backpack', name: 'Backpack' },
 ];
 export const WINGS = [
   { id: 'fairy',     name: 'Fairy' },
   { id: 'butterfly', name: 'Butterfly' },
   { id: 'feather',   name: 'Feather' },
+  { id: 'dragonfly', name: 'Dragonfly' },
+  { id: 'petal',     name: 'Petal' },
 ];
+// Looks added after the first release. The FIRST entry of each list is what a saved look without the field shows.
+export const EYE_SHAPES = [{ id: 'round', name: 'Round' }, { id: 'almond', name: 'Almond' }, { id: 'sparkle', name: 'Sparkly' }, { id: 'gentle', name: 'Gentle' }];
+export const CHEEKS = [{ id: 'rosy', name: 'Rosy' }, { id: 'freckles', name: 'Freckles' }, { id: 'hearts', name: 'Hearts' }, { id: 'stars', name: 'Stars' }, { id: 'rainbow', name: 'Rainbows' }, { id: 'natural', name: 'Just Me' }];
+export const SHOES = [{ id: 'match', name: 'Matching' }, { id: 'sneakers', name: 'Trainers' }, { id: 'boots', name: 'Boots' }, { id: 'sandals', name: 'Sandals' }, { id: 'bunny', name: 'Bunny Slippers' }];
+export const PRINTS = [{ id: 'plain', name: 'Plain' }, { id: 'dots', name: 'Spots' }, { id: 'stars', name: 'Stars' }, { id: 'flowers', name: 'Flowers' }, { id: 'rainbow', name: 'Rainbow Spots' }];
+export const SPECS = [{ id: 'none', name: 'No Glasses' }, { id: 'round', name: 'Round' }, { id: 'square', name: 'Square' }, { id: 'heart', name: 'Heart' }, { id: 'star', name: 'Star' }];
+export const AIDS = [{ id: 'none', name: 'None' }, { id: 'sky', name: 'Blue Hearing Aids' }, { id: 'rose', name: 'Pink Hearing Aids' }, { id: 'star', name: 'Star Hearing Aids' }];
+export const HEIGHTS = [{ id: 1, name: 'Middle' }, { id: 0.93, name: 'Little' }, { id: 1.06, name: 'Tall' }];
+// Places off the beaten path. None of them has a lantern; they are just worth finding.
+export const PLACES = {
+  petalspire: 'Petal Spire', cloudgarden: 'Cloud Garden', treehouses: 'Nestling Treehouses', fairyspire: 'Fairy Spires',
+  falls: 'Rainbow Falls', turtle: 'Dozy Turtle Isle', teaparty: 'Tea Picnic', wishwell: 'Wishing Well',
+  fairyring: 'Fairy Ring', balloons: 'Balloon Post', farm: 'Clover Farm',
+};
+
 // Gifts, in the order they are unwrapped. Everything else is available from the first minute.
 export const GIFTS = [
   ['extra', 'tiara'], ['wings', 'butterfly'], ['outfit', 'gown'], ['fabric', 7], ['extra', 'horn'],
   ['outfit', 'tide'], ['wings', 'feather'], ['fabric', 8], ['fabric', 9],
+  ['extra', 'crown'], ['wings', 'dragonfly'],
 ];
+
+// A little friend that flies along with each child. Chosen in dress-up; 'none' for old islands.
+export const BUDDIES = [
+  { id: 'none', name: 'Just me' }, { id: 'fairy', name: 'Twinkle light' }, { id: 'butterflies', name: 'Butterfly pair' },
+  { id: 'cloud', name: 'Puff cloud' }, { id: 'kite', name: 'Ribbon kite' }, { id: 'star', name: 'Star sprite' },
+];
+
+// Wild critters, and what they are tinted.
+export const CRITTER = {
+  fur: ['#FFF4EC', '#F3D3B8', '#D9B8CF', '#C9BFEA', '#FFD3E4'].map(hex), cat: ['#FFD9B0', '#FFF4EC', '#B9A6D8', '#F7B58C', '#8E7FA8'].map(hex), deer: ['#F0BE98', '#E8AE9C', '#F6D2B0'].map(hex),
+  bird: ['#7CCBFF', '#FFA8CB', '#FFE08A', '#8FE3C8', '#B79CFF', '#FFB199'].map(hex), frog: ['#7FDDB0', '#A7E58A', '#6FD3C8'].map(hex), crab: ['#FF8E72', '#FF7BAC', '#FFB36B'].map(hex),
+  spine: hex('#A9808F'), spine2: hex('#C79FA6'), face: hex('#FFE9D6'), coat: hex('#5D5FA8'), whale: hex('#A9C4FF'), dolphin: hex('#8FB8F2'), belly: hex('#FFF6FA'), beak: hex('#FFB04D'), duck: hex('#FFE46E'), nose: hex('#FF7FA0'), iris: hex('#A9714F'), ink: hex('#3A1F33'), glow: hex('#FFF0A0'), hoof: hex('#8A5F6E'),
+};
+
+// The farm by Pony Meadow's barn: coats, straw, soil and water.
+export const FARM = {
+  barn: hex('#FF9DB8'), barnIn: hex('#FFE4EC'), roof: hex('#B79CFF'), roof2: hex('#A486F5'),
+  wood: hex('#D9A58C'), plank: hex('#FFD9C0'), plank2: hex('#F6BFAE'),
+  straw: hex('#FFD877'), straw2: hex('#FFE8A6'), mud: hex('#BE8E7E'), mud2: hex('#D2A591'), soil: hex('#C99A86'),
+  water: hex('#8FE0F5'), leaf: hex('#7FDDB0'), stone: hex('#CDBBEA'), stone2: hex('#B9A0E0'),
+  wool: hex('#FFF4FA'), sheepFace: hex('#D9B8CF'), pig: hex('#FFB7CE'), pig2: hex('#FF93B6'),
+  cow: hex('#FFF8F2'), cowPatch: hex('#C9A8E8'), muzzle: hex('#FFC0CF'), goat: hex('#F3E6D8'),
+  hen: hex('#FFE3AE'), chick: hex('#FFE46E'), beak: hex('#FFA64D'), orange: hex('#FF9A52'), ink: hex('#3A1F33'),
+};

@@ -19,6 +19,14 @@ export const REGIONS = [
   { id: 'lake',   name: 'Mirror Lake',      icon: '🪷', x: -112, z: -82,  r: 46, lantern: [-112, -82],  color: hex('#8FC4FF') },
 ];
 
+// Little islands offshore, inside the boundary: swim, glide or float over. They only raise the sea
+// floor, so nothing on the mainland moves (children have saved islands).
+export const ISLETS = [
+  { id: 'turtle', x: 2,    z: 212, r: 14, top: 2.4 },
+  { id: 'falls',  x: -207, z: 16,  r: 16, top: 2.4 },
+];
+export const onIslet = (x, z) => ISLETS.some((i) => Math.hypot(x - i.x, z - i.z) < i.r + 3);
+
 const R = Object.fromEntries(REGIONS.map((r) => [r.id, r]));
 
 // Spokes from the plaza plus one ring road: you can always cruise a full loop in a car.
@@ -78,6 +86,7 @@ function rawHeight(x, z) {
     const bowl = q < 9 ? lerp(1.3, -2.2, smooth(5, 9, q)) : lerp(-2.2, 2.6, smooth(22, 33, q));
     h = lerp(bowl, h, smooth(33, 56, q));
   }
+  for (const i of ISLETS) h = Math.max(h, lerp(-9, i.top, 1 - smooth(i.r - 4, i.r + 8, Math.hypot(x - i.x, z - i.z))));
   return h;
 }
 

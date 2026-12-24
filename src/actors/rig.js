@@ -7,6 +7,7 @@ export class Skeleton {
   constructor(bones) { this.n = bones.length; this.names = bones.map((b) => b[0]); this.parent = bones.map((b) => b[1]); this.pivot = bones.map((b) => [b[2], b[3], b[4]]); this.id = Object.fromEntries(this.names.map((n, k) => [n, k])); }
 }
 const L = new Float32Array(12);
+const STEP = 1 / 120;  // the longest spring step: the same feel at 20 and at 60 fps
 
 export class Rig {
   constructor(skel, row) {
@@ -14,6 +15,9 @@ export class Rig {
     this.rx = new Float32Array(n); this.ry = new Float32Array(n); this.rz = new Float32Array(n); this.sc = new Float32Array(n).fill(1); // current
     this.tx = new Float32Array(n); this.ty = new Float32Array(n); this.tz = new Float32Array(n);                                     // target
     this.J = new Float32Array(n * 12); this.off = [0, 0, 0]; this.toff = [0, 0, 0];
+    this.wx = new Float32Array(n); this.wy = new Float32Array(n); this.wz = new Float32Array(n); this.woff = [0, 0, 0]; // spring speeds
+    this.give = new Float32Array(n).fill(1); // per-bone stiffness: below 1 a joint drags behind (follow-through)
+    this.kx = new Float32Array(n); this.ky = new Float32Array(n); this.kz = new Float32Array(n); this.koff = [0, 0, 0];  // a kept pose, for blending
     this.tint = [1, 1, 1, 0]; this.par = [0, 0, 0, 0];
   }
   reset() { this.tx.fill(0); this.ty.fill(0); this.tz.fill(0); this.toff[0] = this.toff[1] = this.toff[2] = 0; return this; }
@@ -23,6 +27,27 @@ export class Rig {
     const k = 1 - Math.exp(-rate * dt);
     for (let b = 0; b < this.s.n; b++) { this.rx[b] += (this.tx[b] - this.rx[b]) * k; this.ry[b] += (this.ty[b] - this.ry[b]) * k; this.rz[b] += (this.tz[b] - this.rz[b]) * k; }
     for (let a = 0; a < 3; a++) this.off[a] += (this.toff[a] - this.off[a]) * k;
+  }
+  /** like ease, but with weight: joints gather speed, overshoot a little and settle. zeta 1 = no overshoot */
+  spring(w, dt, zeta = 0.85) {
+    const n = Math.max(1, Math.ceil(dt / STEP - 0.01)), h = dt / n;
+    for (let b = 0; b < this.s.n; b++) {
+      const k = w * this.give[b], a = h * k * k, d = 1 / (1 + 2 * zeta * k * h + h * a);
+      for (let i = 0; i < n; i++) {
+        this.wx[b] = (this.wx[b] + a * (this.tx[b] - this.rx[b])) * d; this.rx[b] += h * this.wx[b];
+        this.wy[b] = (this.wy[b] + a * (this.ty[b] - this.ry[b])) * d; this.ry[b] += h * this.wy[b];
+        this.wz[b] = (this.wz[b] + a * (this.tz[b] - this.rz[b])) * d; this.rz[b] += h * this.wz[b];
+      }
+    }
+    const a = h * w * w, d = 1 / (1 + 2 * zeta * w * h + h * a);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { this.woff[j] = (this.woff[j] + a * (this.toff[j] - this.off[j])) * d; this.off[j] += h * this.woff[j]; }
+  }
+  /** keep the current targets, then start afresh: aim a second pose and mix() the two */
+  keep() { this.kx.set(this.tx); this.ky.set(this.ty); this.kz.set(this.tz); for (let j = 0; j < 3; j++) this.koff[j] = this.toff[j]; return this.reset(); }
+  /** 0 = the kept pose, 1 = the newest one */
+  mix(k) {
+    for (let b = 0; b < this.s.n; b++) { this.tx[b] = this.kx[b] + (this.tx[b] - this.kx[b]) * k; this.ty[b] = this.ky[b] + (this.ty[b] - this.ky[b]) * k; this.tz[b] = this.kz[b] + (this.tz[b] - this.kz[b]) * k; }
+    for (let j = 0; j < 3; j++) this.toff[j] = this.koff[j] + (this.toff[j] - this.koff[j]) * k;
   }
   /** write skinning matrices for this frame */
   write(out, x, y, z, yaw, pitch = 0, roll = 0, scale = 1) {

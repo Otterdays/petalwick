@@ -28,3 +28,46 @@ test('a lone child can wake every region, and it survives a save', () => {
 test('Together View: tiles line up into one picture', () => {
   for (const n of [2, 4]) { const g = make(); for (let k = 0; k < n; k++) g.join(new Pad('p' + k, 'pad')).ui = null; for (let t = 0; t < 3; t += 0.033) step(g, 0.033); assert.ok(g.views.merged, 'friends side by side share a view'); g.views.t = 0.99999; g.views.e = 1; const v = g.views.build(g.players, 16 / 9); assert.equal(v.length, n); for (const q of v) { assert.ok(Math.abs(q.yaw - v[0].yaw) < 1e-6 && q.eye.every((e, i) => Math.abs(e - v[0].eye[i]) < 1e-6)); } assert.ok(Math.abs(v[0].fr[1] - v[1].fr[0]) < 1e-6, 'seam'); }
 });
+
+const run = (g, sec, each) => { for (let t = 0; t < sec; t += 1 / 30) { step(g, 1 / 30); each?.(); } }; // step first, so a tap is seen once
+const tap = (pad, n) => { pad.press(n, false, 0.03); pad.press(n, true, 0.03); };
+const hold = (pad, n, v = true) => pad.press(n, v, 0.03);
+const place = (p, x, z) => { p.x = x; p.z = z; p.y = Math.max(-0.6, world.surface(x, z, 99)); p.vx = p.vy = p.vz = 0; Object.assign(p.cam, { tx: x, ty: p.y, tz: z }); };
+const solo = () => { const g = make(), pad = new Pad('s', 'pad'), p = g.join(pad); p.ui = null; return { g, p, pad }; };
+
+test('parade: neighbours follow a dancer who walks, and go home when it ends', () => {
+  const { g, p, pad } = solo(), n = g.npcs[0], mine = g.puffs[0], theirs = g.puffs[1]; theirs.pal = 3; place(p, n.x + 2, n.z); place2(mine, p); place2(theirs, p);
+  tap(pad, 'dance'); run(g, 0.2, () => hold(pad, 'dance')); hold(pad, 'dance', false); assert.equal(p.march, undefined, 'a moment of dancing first'); run(g, 1.5);
+  assert.ok(p.march, 'the parade forms'); assert.equal(n.lead, p); assert.equal(mine.lead, p); assert.equal(theirs.lead, undefined, 'another child keeps their Puffkin');
+  const from = [p.x, p.z]; run(g, 2, () => { pad.x = 1; }); pad.x = 0; assert.ok(Math.hypot(p.x - from[0], p.z - from[1]) > 6); run(g, 2);
+  assert.ok(Math.hypot(n.x - n.hx, n.z - n.hz) > 3, 'the neighbour came along'); assert.ok(Math.hypot(n.x - p.x, n.z - p.z) < 14);
+  tap(pad, 'back'); step(g, 1 / 30); hold(pad, 'back', false); assert.equal(p.march, null); assert.equal(n.lead, null); run(g, 16); assert.ok(Math.hypot(n.x - n.hx, n.z - n.hz) < 0.3, 'home again');
+});
+function place2(c, p) { c.x = c.hx = c.gx = p.x + 1.5; c.z = c.hz = c.gz = p.z + 1; c.y = p.y; c.t = 99; }
+
+test('leaving the game never strands a follower', () => {
+  const { g, p, pad } = solo(), n = g.npcs[0]; place(p, n.x + 2, n.z); tap(pad, 'dance'); run(g, 1.6, () => hold(pad, 'dance')); assert.equal(n.lead, p); g.leave(p); assert.equal(n.lead, null);
+});
+
+test('two friends dancing together tie a ribbon of bloom between them', () => {
+  const g = make(), pads = [new Pad('a', 'pad'), new Pad('b', 'pad')], [a, b] = pads.map((q) => { const p = g.join(q); p.ui = null; return p; }); place(a, 40, 40); place(b, 45, 40);
+  for (const q of pads) tap(q, 'dance'); run(g, 3, () => pads.forEach((q) => hold(q, 'dance'))); assert.equal(g.together.links, 1); assert.ok(g.paint.amount(42.5, 40) > 0);
+  place(b, 70, 40); run(g, 1.5); assert.equal(g.together.links, 0);
+});
+
+test('a jump is forgiving, lands with a bend, and wings catch a fall gently', () => {
+  const { g, p, pad } = solo(); place(p, 40, 40); run(g, 0.3);
+  tap(pad, 'jump'); step(g, 1 / 30); assert.ok(p.vy > 5); hold(pad, 'jump', false);
+  let bent = 0; for (let k = 0; k < 60; k++) { step(g, 1 / 30); bent = Math.max(bent, p.squash || 0); } assert.ok(p.grounded && bent > 0.2, 'knees bend on landing');
+  p.y += 12; p.grounded = false; p.coyote = 0; p.vy = -14; tap(pad, 'jump'); step(g, 1 / 30); run(g, 1, () => hold(pad, 'jump')); assert.ok(p.gliding && p.vy > -2.4 && p.vy < -1, `gliding at ${p.vy}`);
+});
+
+test('hopping into a saddle and off again is a small arc, not a jump cut', () => {
+  const { g, p, pad } = solo(), o = g.ponies[0]; place(p, o.x + 2, o.z); run(g, 0.2); tap(pad, 'use'); step(g, 1 / 30); assert.equal(p.mode, 'pony'); assert.ok(Math.hypot(p.x - o.x, p.z - o.z) > 0.5, 'still on the way up'); hold(pad, 'use', false); run(g, 0.5); assert.ok(Math.hypot(p.x - o.x, p.z - o.z) < 1e-6);
+  tap(pad, 'back'); step(g, 1 / 30); assert.equal(p.mode, 'foot'); assert.ok(p.vy > 2);
+});
+
+test('a car nosed into a wall backs out by itself', () => {
+  const { g, p, pad } = solo(), o = g.cars[0]; o.x = 0; o.z = 24; o.y = world.height(0, 24); o.yaw = Math.PI; place(p, 2, 24); run(g, 0.2); tap(pad, 'use'); run(g, 0.5, () => hold(pad, 'use', false)); assert.equal(p.mode, 'car');
+  let back = false; run(g, 6, () => { p.cam.yaw = Math.PI; p.cam.manual = 1; pad.y = -1; back ||= o.speed < -2; }); assert.ok(back, `never reversed, at ${o.x.toFixed(1)},${o.z.toFixed(1)}`);
+});

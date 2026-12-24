@@ -1,9 +1,37 @@
 // Tiny local server. Listens on this computer only (127.0.0.1): nothing here is reachable from the network or internet.
-import http from 'node:http'; import fs from 'node:fs/promises'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import http from 'node:http'; import fs from 'node:fs/promises'; import { randomUUID } from 'node:crypto'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
 const PUBLIC = [/^\/index\.html$/, /^\/src\/[\w\-/]+\.(js|css)$/, /^\/assets\/[\w\-/]+\.(svg|png)$/, /^\/tools\/[\w-]+\.html$/];
 const SAVE = path.join(ROOT, 'saves', 'island.json'), MAX = 12e6;
-const body = (req) => new Promise((ok, no) => { const c = []; let n = 0; req.on('data', (d) => { n += d.length; if (n > MAX) { no(new Error('too big')); req.destroy(); } else c.push(d); }); req.on('end', () => ok(Buffer.concat(c))); req.on('error', no); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const body = (req) => new Promise((ok, no) => { const c = []; let n = 0; req.on('data', (d) => { n += d.length; if (n > MAX) { const e = new Error('too big'); e.status = 413; no(e); req.destroy(); } else c.push(d); }); req.on('end', () => ok(Buffer.concat(c))); req.on('error', no); });
+const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+const parseSave = (text) => { try { const o = JSON.parse(text); return isObj(o) ? o : null; } catch { return null; } };
+
+/** The save the game may open: the island, else its backup. state 'none' = never saved; 'damaged' = files exist but none can be read. */
+export async function readSave(saveFile) {
+  let found = false, islandBad = false;
+  for (const f of [saveFile, saveFile + '.bak']) {
+    let text; try { text = await fs.readFile(f, 'utf8'); } catch (e) { if (e.code === 'ENOENT') continue; throw e; }
+    found = true; const obj = parseSave(text); if (obj) return { state: 'ok', fromIsland: f === saveFile, islandBad, text, obj };
+    if (f === saveFile) islandBad = true;
+  }
+  return { state: found ? 'damaged' : 'none', islandBad };
+}
+
+let tmpSeq = 0;
+/** Write a side file, flush it to disk, then swap it in. A crash or power cut leaves the old file or the new one, never half of each. */
+async function writeAtomic(file, text) {
+  await fs.mkdir(path.dirname(file), { recursive: true }); const tmp = `${file}.${process.pid}-${++tmpSeq}.tmp`, fh = await fs.open(tmp, 'w');
+  try { await fh.writeFile(text); await fh.sync(); } finally { await fh.close(); }
+  for (let k = 0; ; k++) { // Windows refuses the swap while antivirus or a sync tool holds the old file: wait and try again
+    try { return await fs.rename(tmp, file); } catch (e) { if (k >= 5 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) { await fs.rm(tmp, { force: true }).catch(() => { }); throw e; } await sleep(120 * (k + 1)); }
+  }
+}
+
+/** Saves and photos take turns, so two windows (or a double-click) can never interleave their writes. */
+let queue = Promise.resolve();
+const turn = (job) => { const r = queue.then(job); queue = r.catch(() => { }); return r; };
 
 /** Browser processes re-parent themselves on Windows, so "is the game still open?" is answered by a held-open connection. */
 export function serve(port = 5317, { quiet = false, saveFile = SAVE, photoDir = path.join(ROOT, 'photos') } = {}) {
@@ -15,16 +43,31 @@ export function serve(port = 5317, { quiet = false, saveFile = SAVE, photoDir = 
       if (req.method === 'POST') { // only our own page may write
         if (!here.some((h) => req.headers.origin === `http://${h}`)) return send(403, 'text/plain', 'no');
         const data = await body(req);
-        if (p === '/save') { JSON.parse(data); await fs.mkdir(path.dirname(saveFile), { recursive: true }); await fs.writeFile(saveFile + '.tmp', data); try { await fs.copyFile(saveFile, saveFile + '.bak'); } catch { } await fs.rename(saveFile + '.tmp', saveFile); return send(200, 'text/plain', 'ok'); }
-        if (p === '/photo') { if (data.readUInt32BE(0) !== 0x89504e47) return send(400, 'text/plain', 'png only'); const d = photoDir; await fs.mkdir(d, { recursive: true }); const n = `petalwick-${new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)}-${Math.floor(Math.random() * 900 + 100)}.png`; await fs.writeFile(path.join(d, n), data); return send(200, 'text/plain', n); }
+        if (p === '/save') return await turn(async () => {
+          const obj = parseSave(data.toString('utf8')); if (!obj || !Number.isInteger(obj.v) || obj.v < 1) return send(400, 'text/plain', 'not a save');
+          const cur = await readSave(saveFile); if (cur.state === 'damaged') return send(409, 'text/plain', 'damaged');
+          const base = req.headers['x-save-base']; if (base === undefined) return send(400, 'text/plain', 'say which save you are changing');
+          // the window must have the newest save; an older window is refused rather than overwriting newer progress
+          const have = cur.state === 'ok' ? cur.obj.rev ?? null : null, want = base === 'none' ? null : base; if (want !== have) return send(409, 'text/plain', 'conflict');
+          if (cur.fromIsland) await writeAtomic(saveFile + '.bak', cur.text); // only a readable island becomes the backup
+          else if (cur.islandBad) await fs.rename(saveFile, `${saveFile}.damaged-${Date.now()}`); // keep the unreadable island beside the backup
+          obj.rev = randomUUID(); await writeAtomic(saveFile, JSON.stringify(obj)); return send(200, 'application/json', JSON.stringify({ rev: obj.rev }));
+        });
+        if (p === '/photo') { if (data.length < 8 || data.readUInt32BE(0) !== 0x89504e47) return send(400, 'text/plain', 'png only'); return await turn(async () => {
+          await fs.mkdir(photoDir, { recursive: true }); const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19), rnd = Math.floor(Math.random() * 900 + 100);
+          for (let k = 0; k < 50; k++) { const n = `petalwick-${stamp}-${rnd}${k ? '-' + k : ''}.png`; try { await fs.writeFile(path.join(photoDir, n), data, { flag: 'wx' }); return send(200, 'text/plain', n); } catch (e) { if (e.code !== 'EEXIST') throw e; } }
+          return send(500, 'text/plain', 'no free name');
+        }); }
         if (p === '/quit') { send(200, 'text/plain', 'bye'); srv.emit('petalwick-quit'); return; }
         return send(404, 'text/plain', 'no');
       }
+      if (req.method !== 'GET' && req.method !== 'HEAD') return send(405, 'text/plain', 'no');
       if (p === '/alive') { res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' }); res.write(': hello\n\n'); open++; srv.emit('petalwick-open', open); res.on('close', () => { open--; srv.emit('petalwick-open', open); }); return; }
-      if (p === '/save') { for (const f of [saveFile, saveFile + '.bak']) { try { const s = await fs.readFile(f, 'utf8'); JSON.parse(s); return send(200, 'application/json', s); } catch { } } return send(200, 'application/json', 'null'); }
+      if (p === '/save') return await turn(async () => { const cur = await readSave(saveFile); if (cur.state === 'none') return send(200, 'application/json', 'null'); if (cur.state === 'damaged') return send(500, 'application/json', '{"error":"damaged"}'); return send(200, 'application/json', cur.text); }); // read between writes, never during one
       if (!PUBLIC.some((r) => r.test(p))) return send(404, 'text/plain', 'not found');
-      send(200, TYPES[path.extname(p)] || 'application/octet-stream', await fs.readFile(path.join(ROOT, p)));
-    } catch (e) { if (!res.headersSent) send(e.code === 'ENOENT' ? 404 : 500, 'text/plain', 'oops'); }
+      let file; try { file = await fs.readFile(path.join(ROOT, p)); } catch (e) { if (e.code === 'ENOENT') return send(404, 'text/plain', 'not found'); throw e; }
+      send(200, TYPES[path.extname(p)] || 'application/octet-stream', file);
+    } catch (e) { if (!res.headersSent) send(e.status || 500, 'text/plain', e.status ? e.message : 'oops'); }
   });
   return new Promise((ok, no) => { srv.once('error', no); srv.listen(port, '127.0.0.1', () => { if (!quiet) console.log(`Petalwick is blooming at http://localhost:${srv.address().port}`); ok(srv); }); });
 }

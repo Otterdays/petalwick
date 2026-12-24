@@ -2,8 +2,13 @@
 // Then cuts it all into chunks with three levels of detail for the renderer.
 import { rng, noise, clamp, TAU } from '../core/math.js';
 import { MeshBuilder } from '../gfx/meshbuilder.js';
-import { buildTerrain, bakeGround, REGIONS, N, CELL, HALF, ROAD_HALF } from './terrain.js';
+import { buildTerrain, bakeGround, onIslet, REGIONS, N, CELL, HALF, ROAD_HALF } from './terrain.js';
 import { PROPS } from './props.js';
+import { CLEARINGS, cleared, layoutPlaces } from './places.js';
+import { layoutPlayground } from './playground.js';
+import { layoutFlight } from './flight.js';
+import { homeStars } from './homes.js';
+import { layoutFarm, farmClear } from './farm.js';
 
 export const CHUNK = 32, CN = 16;
 const HC = 8, HN = 64;
@@ -23,7 +28,7 @@ export class World {
     const p = { type, x, y: Y, z, ry, s, v };
     this.props.push(p);
     const tf = (a, b) => [x + (a * c + b * sn) * s, z + (-a * sn + b * c) * s];
-    for (const q of def.solids) {
+    for (const q of def.solidsFor?.(v) ?? def.solids) {
       const [wx, wz] = tf(q.x, q.z);
       this.addSolid({ x: wx, z: wz, r: q.r ? q.r * s : 0, hx: (q.hx || 0) * s, hz: (q.hz || 0) * s, ry: ry + (q.ry || 0), y0: Y + q.y0 * s, y1: Y + q.y1 * s, bounce: q.bounce || 0, platform: q.platform || 0 });
     }
@@ -55,7 +60,7 @@ export class World {
     for (const g of REGIONS) reserve(g.lantern[0], g.lantern[1], 5);
 
     // --- Ribbon Plaza
-    place('fountain', 0, 10, 6);
+    this.fountain = place('wishfountain', 0, 10, 6);
     place('boutique', -24, 30, 8, { ry: face(-24, 30, 0, 10) });
     for (let k = 0; k < 14; k++) {
       const a = (k / 14) * TAU + 0.22, x = Math.cos(a) * 36, z = 10 + Math.sin(a) * 36;
@@ -117,7 +122,7 @@ export class World {
     later(); let made = 0;
     for (let k = 0; k < 9000 && made < 760; k++) {
       const a = r() * TAU, d = Math.sqrt(r()) * 212, x = Math.cos(a) * d, z = Math.sin(a) * d, h = this.height(x, z);
-      if (h < 1.1 || T.roadDist(x, z) < 6.2 || Math.hypot(x, z - 10) < 28 || Math.hypot(x, z + 140) < 29) continue;
+      if (h < 1.1 || onIslet(x, z) || T.roadDist(x, z) < 6.2 || Math.hypot(x, z - 10) < 28 || Math.hypot(x, z + 140) < 29) continue;
       const q = (g) => Math.hypot(x - g.x, z - g.z), R = REGIONS, v = r(), t = r();
       const slope = 1 - T.normal(x, z)[1];
       let type, rad = 2.4, s = 0.85 + r() * 0.4;
@@ -131,7 +136,10 @@ export class World {
         type = t < 0.56 ? 'blossom' : t < 0.78 ? 'swirl' : t < 0.92 ? 'bush' : t < 0.98 ? 'rock' : 'bouncer';
       }
       if (!free(x, z, rad * 0.75)) continue;
-      place(type, x, z, rad * 0.75, { v, s, ry: r() * TAU }); made++;
+      // the newer places clear their own ground. Dice and space are used up as before,
+      // so every tree elsewhere stays exactly where children know it.
+      const ry = r() * TAU; made++; reserve(x, z, rad * 0.75);
+      if (!cleared(x, z) && !farmClear(x, z)) this.put(type, x, z, { v, s, ry });
     }
 
     // --- wish stars
@@ -140,7 +148,12 @@ export class World {
     for (const road of T.roads) for (let k = 16; k < road.length; k += 30) star(road[k][0], road[k][1]);
     for (const g of REGIONS) for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + g.x, d = 13 + (k % 3) * 7; star(g.x + Math.cos(a) * d, g.z + Math.sin(a) * d); }
     for (let k = 0; k < 5; k++) star(px + Math.sin(out) * (6 + k * 6), pz + Math.cos(out) * (6 + k * 6));
+    homeStars(this, star); // one over every roof
 
+    layoutPlaces(this, star); // after the old stars, with its own dice
+    layoutPlayground(this, star); // the playthings by spawn: placed last, with no dice, so nothing else moves
+    layoutFlight(this); // sky rings and updraft flowers: nothing solid, no dice
+    layoutFarm(this, star); // the farm by the barn: after that, also with no dice
   }
 
   // ---------------------------------------------------------------- physics queries
@@ -199,6 +212,7 @@ export class World {
         for (let d = 0; d < 3; d++) {
           const m = new MeshBuilder();
           if (hi >= -4.5) this.meshTerrain(m, cx, cz, 1 << d);
+          const ground = m.i.length; // ground first, then props: the keyhole only ever cuts props
           m.set({ ground: 0 });
           for (const p of list) {
             m.set({ glow: this.glowAt(p.x, p.z) * 0.8, sway: 0, gloss: 0, sparkle: 0, emissive: 0 });
@@ -207,7 +221,7 @@ export class World {
           }
           for (let k = 1; k < m.p.length; k += 3) if (m.p[k] > top) top = m.p[k];
           const P = m.packStatic(); for (let k = 0; k < P.index.length; k++) P.index[k] += vtx;
-          parts.push(P); lods.push({ first: idx, count: P.index.length, verts: P.count }); vtx += P.count; idx += P.index.length;
+          parts.push(P); lods.push({ first: idx, count: P.index.length, ground, verts: P.count }); vtx += P.count; idx += P.index.length;
         }
         for (const p of list) rad = Math.max(rad, Math.hypot(p.x - x0 - 16, p.z - z0 - 16) + ({ palace: 28, pier: 40, wheelbase: 12 }[p.type] || 7));
         const y = (lo + top) / 2; chunks.push({ x: x0 + 16, y, z: z0 + 16, r: Math.hypot(rad, (top - lo) / 2), lods });

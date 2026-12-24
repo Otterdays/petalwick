@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petalwick picture gallery</title>
+<meta name="description" content="Twenty pictures from Petalwick, a couch co-op open world for one to four players.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Petalwick</h1>
+  <p>Everywhere you go, something blooms.</p>
+</header>
+<main id="grid" class="grid"></main>
+<noscript>This gallery needs JavaScript. The pictures are in the images folder.</noscript>
+
+<dialog id="viewer" aria-label="Picture viewer">
+  <img id="big" alt="">
+  <p id="caption" aria-live="polite"></p>
+  <button id="prev" type="button" aria-label="Previous picture">&#8249;</button>
+  <button id="next" type="button" aria-label="Next picture">&#8250;</button>
+  <button id="close" type="button" aria-label="Close">&times;</button>
+</dialog>
+<script src="script.js"></script>
+</body>
+</html>

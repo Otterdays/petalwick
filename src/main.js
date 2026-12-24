@@ -1,20 +1,28 @@
-import { World } from './world/world.js'; import { Paint, PS } from './world/paint.js'; import { Renderer } from './gfx/renderer.js'; import { Input } from './core/input.js'; import { Sound } from './core/audio.js'; import { Governor } from './core/governor.js'; import { Game } from './game/game.js'; import { UI } from './ui/ui.js'; import { wordmark } from './ui/wordmark.js'; import { REGIONS } from './world/terrain.js'; import { PLAYERS } from './brand.js';
+import { World } from './world/world.js'; import { Paint, PS } from './world/paint.js'; import { Renderer } from './gfx/renderer.js'; import { Input } from './core/input.js'; import { Sound } from './core/audio.js'; import { Governor } from './core/governor.js'; import { Game } from './game/game.js'; import { UI } from './ui/ui.js'; import { wordmark } from './ui/wordmark.js'; import { SaveBox } from './ui/save.js'; import { REGIONS } from './world/terrain.js'; import { PLAYERS } from './brand.js';
+const NOTE = { unreadable: ['🧺', 'Your saved island could not be opened, so it will not be changed. Ask a grown-up to look in the saves folder.'], conflict: ['👯', 'Petalwick is open in another window, so this one will not save. Close this window and open Petalwick again.'] };
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), fresh = Q.has('fresh') || Q.has('lab'), canvas = $('view'); $('mark').innerHTML = wordmark();
 const prog = {}, bar = (k, v) => { prog[k] = v; $('bar').style.transform = `scaleX(${Math.max(0.03, (prog.mesh || 0) * 0.55 + (prog.bake || 0) * 0.15 + (prog.make || 0) * 0.3)})`; };
 const work = (job) => new Promise((ok, no) => { const w = new Worker(new URL('./world/worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { if (data.done) { bar(job, 1); ok(data.done); w.terminate(); } else bar(job, data.p); }; w.onerror = (e) => no(new Error(`${job}: ${e.message}`)); w.postMessage(job); });
 const nextFrame = () => new Promise((r) => setTimeout(r, 0));
 
 async function boot() {
-  const T0 = performance.now(), jobs = Promise.all([work('mesh'), work('bake'), fetch('/save').then((r) => r.json()).catch(() => null)]); await nextFrame();
+  const T0 = performance.now(), box = new SaveBox(), jobs = Promise.all([work('mesh'), work('bake'), box.read()]); await nextFrame();
   const size = () => { const k = Math.min(devicePixelRatio || 1, 1920 / innerWidth, 1080 / innerHeight); return [Math.max(320, Math.round(innerWidth * k)), Math.max(180, Math.round(innerHeight * k))]; };
   [canvas.width, canvas.height] = size(); const gfx = new Renderer(canvas); if (Q.has('msaa')) { gfx.msaa = +Q.get('msaa'); gfx.targets(); } await nextFrame();
   const world = new World(), paint = new Paint((x, z) => world.height(x, z)), sound = new Sound(), input = new Input(), game = new Game({ world, paint, gfx, sound, input }); await nextFrame();
-  let k = 0; for (const _ of game.build()) { bar('make', Math.min(0.95, ++k / 15)); await nextFrame(); }
-  const [mesh, ground, save] = await jobs; gfx.setWorld(mesh, ground.px, ground.mask, world.T.H); if (fresh || !game.load(save)) paint.invite(PLAYERS.map((p) => p.color)); gfx.setPaint(paint.px, PS); paint.dirty = [PS, PS, -1, -1];
-  const saveNow = async () => { if (fresh) return; game.dirtySave = false; try { await fetch('/save', { method: 'POST', body: JSON.stringify(game.save()) }); } catch { game.dirtySave = true; } };
+  let k = 0; for (const _ of game.build()) { bar('make', Math.min(0.95, ++k / 46)); await nextFrame(); }
+  const [mesh, ground, read] = await jobs; gfx.setWorld(mesh, ground.px, ground.mask, world.T.H);
+  // A save we cannot open is never written over: the game plays a fresh island, shows why, and saves nothing.
+  let opened = false; if (fresh) box.block(null); // ?fresh and ?lab never touch the save
+  else if (!read.ok) box.block('unreadable');
+  else if (read.data === null) box.allow(null); // no save yet: the first one starts it
+  else { try { opened = game.load(read.data); } catch { opened = false; } if (opened) box.allow(read.base); else box.block('unreadable'); }
+  if (!opened) paint.invite(PLAYERS.map((p) => p.color)); gfx.setPaint(paint.px, PS); paint.dirty = [PS, PS, -1, -1];
+  const saveNow = async () => { game.dirtySave = false; if ((await box.save(() => game.save())) === 'retry') game.dirtySave = true; };
   const alive = new EventSource('/alive'); // tells the launcher the game is open; when it drops, the launcher tidies up
   const quit = async () => { await saveNow(); window.PWclosing = true; document.body.insertAdjacentHTML('beforeend', '<div id="cover"><div class="mark">' + wordmark() + '</div><p>Everything is saved. Bye bye! 👋</p></div>'); await new Promise((r) => setTimeout(r, 900)); await fetch('/quit', { method: 'POST' }).catch(() => { }); alive.close(); window.close(); };
-  const ui = new UI($('ui'), game, { ground: ground.px, quit }), gov = new Governor(gfx); addEventListener('resize', () => gfx.resize(...size()));
+  const gov = new Governor(gfx), ui = new UI($('ui'), game, { ground: ground.px, quit, gov }); addEventListener('resize', () => gfx.resize(...size()));
+  box.onBlock = (why) => ui.notice(...NOTE[why]); if (box.blocked) box.onBlock(box.blocked); // a block found at boot is shown now
   for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => sound.start()); sound.start(); let mt; addEventListener('mousemove', () => { document.body.classList.add('mouse'); clearTimeout(mt); mt = setTimeout(() => document.body.classList.remove('mouse'), 1500); });
   // controllers do not count as "activity" for Windows, so ask it not to dim the screen
   const awake = () => navigator.wakeLock && document.visibilityState === 'visible' && navigator.wakeLock.request('screen').catch(() => { }); awake(); document.addEventListener('visibilitychange', () => { awake(); if (document.hidden) saveNow(); });
@@ -23,8 +31,9 @@ async function boot() {
   const step = (dt) => {
     const c0 = performance.now(); input.poll(dt);
     for (const p of input.all()) {
-      const mine = game.players.find((q) => q.pad === p); if (mine) continue; if (!Object.values(p.hit).some(Boolean)) continue; sound.start();
-      const lost = game.players.find((q) => !q.pad.alive && p.kind === 'pad'); if (lost) { lost.pad = p; p.swallow(); sound.fx('join'); } else if (p.hit.jump || p.hit.menu) game.join(p);
+      const mine = game.players.find((q) => q.pad === p); p.seat = mine ? mine.slot : -1; if (mine || ui.holds(p) || !Object.values(p.hit).some(Boolean)) continue; sound.start();
+      const naps = game.players.filter((q) => !q.pad.alive), lost = (p.kind === 'pad' || game.players.length === 4) && (naps.find((q) => q.pad.hw === p.hw) || naps[0]); // the same controller first; with four playing, a keyboard may take over too
+      if (lost) { lost.pad = p; p.seat = lost.slot; p.swallow(); sound.fx('join'); } else if (p.hit.ok || p.hit.jump || (p.hit.menu && p.kind === 'pad')) { if (game.join(p)) p.seat = game.players.find((q) => q.pad === p).slot; }
     }
     game.update(dt); ui.update(dt); paint.flush(gfx); const f = game.frame(canvas.width / canvas.height); gfx.render(f); if (game.wantShot) shoot(f);
     const key = `${f.views.length}${game.views.merged ? 'm' : ''}`; gov.update(dt, key); cpu += (performance.now() - c0 - cpu) * 0.05;

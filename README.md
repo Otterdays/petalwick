@@ -14,14 +14,43 @@ Double-click **Play Petalwick** on the Desktop. Turn on a controller and press *
 | **A** | Jump. Tap again in the air and hold: wings! On a pony, hold to fly |
 | **X** | Do the thing on screen: ride, drive, wake a lantern, make friends |
 | **B** | Hop off |
-| **Y** | Dance (press again for the next dance) |
+| **Y** | Dance (press again for the next dance). In the air: twirl! |
 | **RT** | Roller-skates / go faster |
 | **LB** | Fly to a friend |
 | **RB** | 3-2-1 photo, saved in the `photos` folder |
 | **D-pad** | Wave, cheer, sit, blow hearts |
-| **Menu ☰** | Dress up, map, music, stop playing, close the game |
+| **View ⧉** | Map |
+| **Menu ☰** | Dress up, map, settings, bye bye, close the game |
 
-No controller handy? Player one: `WASD`, `Space` jump, `E` use, `Q` back, `F` dance, `Shift` skate, `R` friend, `T` photo, `Esc` menu. Player two: arrows, `/` jump, `L` use, `K` back, `P` dance, `Backspace` menu.
+The pictures on screen follow the controller in each child's hands: Xbox letters, PlayStation shapes, Switch letters, or numbers for pads the browser does not know.
+
+No controller handy? One keyboard plays two children, and player one also has the mouse.
+
+| | Player one | Player two |
+|---|---|---|
+| Walk | `W A S D` | arrows |
+| Look | mouse, or `Z` `X` | `,` `.` |
+| Jump (twice and hold: glide) | `Space`, right mouse button | `/` |
+| Use | `E`, left mouse button | `L` |
+| Hop off / back | `Q` | `K` |
+| Dance | `F`, middle mouse button | `P` |
+| Skate | left `Shift` | right `Shift` |
+| Friend, photo, map | `R` `T` `Tab` | `O` `I` `\` |
+| Wave, cheer, sit, hearts | `1 2 3 4` | `7 8 9 0` |
+| Menu (never changes) | `Esc` | `Backspace` |
+
+**Mouse:** click the game to look around with it, wheel to move the camera nearer or further, `Esc` to get the arrow back. Every menu can be clicked. Playing alone at the keyboard, the arrows and `Enter` work in menus too.
+
+## Settings
+
+Open them from the title screen (X on Xbox, `E`, or click) or from the pause menu. LB and RB (`R` and `T`) change tab. Things marked 👯 are for everyone; the rest belong to that child.
+
+- **Visuals:** picture (Auto keeps the game smooth by itself), flowers, glow, bright flashes, word size, full screen.
+- **Audio:** everything, music, sounds, birds and crickets, quiet.
+- **Game:** look speed, camera distance, flip up and down, calm camera, rumble, button tips, always sunny.
+- **Controls:** every button in pictures. Choose one, then press the new one. If it was in use, the two swap. Also: swap sticks.
+
+Hold **Back to normal** to undo a page. Settings are kept on this PC, apart from the island's save.
 
 ## Pairing Bluetooth controllers
 
@@ -29,7 +58,7 @@ Windows **Settings → Bluetooth & devices → Add device → Bluetooth**. Hold 
 
 ## Good to know
 
-- Progress saves by itself every 15 seconds, in `saves/`. The previous save is kept beside it as a backup.
+- Progress saves by itself every 15 seconds, in `saves/`. The previous save is kept beside it as a backup. If a save cannot be opened, the game says so and leaves the file alone. Leave with the menu's **Close game**: closing the window can lose the last few seconds.
 - Everything stays on this PC. The game never uses the internet.
 - It needs Node.js and Microsoft Edge (or Chrome). Both are already on this PC.
 - Start over: close the game and rename the `saves` folder.
