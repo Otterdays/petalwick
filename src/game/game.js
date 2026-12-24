@@ -1,6 +1,6 @@
 // The rules of the island. Nothing here ever punishes: no timers, no losing, no score between friends.
 import { clamp, damp, dampAngle, wrapPi, rng, TAU } from '../core/math.js';
-import { GIFTS, C, mix, hex } from '../brand.js';
+import { GIFTS, WINGS, C, mix, hex } from '../brand.js';
 import { REGIONS } from '../world/terrain.js'; import { Rig } from '../actors/rig.js';
 import { DOLL, B, buildDoll, buildWings, paintFace, randomLook, stride } from '../actors/doll.js';
 import { PONY, CAR, PUFF, LANTERN, WHEEL, CABINS, SEATS, buildPony, buildCar, buildPuffkin, buildLantern, buildWheel } from '../actors/friends.js';
@@ -32,7 +32,7 @@ export class Game {
   }
   *build() { // meshes, a few per frame so the loading picture keeps moving
     const G = this.gfx; for (const [n, f] of [['pony', buildPony], ['car', buildCar], ['puff', buildPuffkin], ['lantern', buildLantern], ['wheel', buildWheel]]) { G.setMesh(n, f(1)); G.setMesh(n + 'L', f(0.5)); yield; }
-    this.acts.build(G); this.farm.build(G); for (const w of ['fairy', 'butterfly', 'feather']) G.setMesh('wing' + w, buildWings(w)); for (const [k, n] of this.npcs.entries()) { this.dress('npc' + k, n); yield; } yield* this.wild.build(G); yield* this.folk.build(G);
+    this.acts.build(G); this.farm.build(G); for (const { id } of WINGS) G.setMesh('wing' + id, buildWings(id)); for (const [k, n] of this.npcs.entries()) { this.dress('npc' + k, n); yield; } yield* this.wild.build(G); yield* this.folk.build(G);
   }
   dress(name, who) { this.gfx.setMesh(name, buildDoll(who.look, 1)); this.gfx.setMesh(name + 'L', buildDoll(who.look, 0.45)); who.faceTex = this.gfx.faceTexture(paintFace(who.look), who.faceTex); }
 
@@ -206,7 +206,7 @@ export class Game {
     this.acts.draw(D, blob); this.buddies.draw(D); this.homes.draws(D, blob); this.farm.draw(D, blob); this.folk.draw(D, blob); const critters = this.wild.frame(blob);
     for (const o of this.ponies) blob(o.x, o.y, o.z, 1.0, 0.5); for (const o of this.cars) { blob(o.x + Math.sin(o.yaw) * 0.8, o.y, o.z + Math.cos(o.yaw) * 0.8, 1.6, 0.6); blob(o.x - Math.sin(o.yaw) * 0.8, o.y, o.z - Math.cos(o.yaw) * 0.8, 1.6, 0.6); } for (const c of this.puffs) blob(c.x, c.y, c.z, 0.34, 0.5);
     const beams = []; this.lanterns.forEach((l, k) => { if (this.ready(k)) beams.push({ x: l.x, y: l.y + 2.4, z: l.z, r: 0.9, col: mix(l.col, C.white, 0.25), a: 0.62 + 0.2 * Math.sin(this.time * 4) }); });
-    for (const v of views) { const q = this.players[v.who]; v.solo = q && q.ui === 'dress' ? q.slot : -1; } // the mirror shows only you
+    for (const v of views) { const q = this.players[v.who]; v.solo = q && q.ui === 'dress' ? q.slot : -1; v.clear = v.solo >= 0 ? q.cam.dist + 0.8 : 0; } // the mirror shows only you
     for (const v of views) v.ui = v.solo >= 0 ? [] : this.players.length > 1 || v.who < 0 ? this.markers(v) : []; const lit = this.awake.filter(Boolean).length;
     return { time: this.time, env: this.env, beat: Math.pow(Math.max(0, Math.cos(this.sound.beat() * TAU)), 3) * (0.3 + this.party * 0.7), festival: this.festival, views, draws: D, critters, beams, bow: this.players.length ? (0.12 + lit / 7 * 0.75) * (1 - this.env.night * 0.6) : 0.8, who: this.players.map((p) => [p.x, p.footY, p.z, p.mode === 'car' ? 2.4 : p.mode === 'pony' ? 1.5 : p.mode === 'foot' ? 0.9 : 0]), flash: this.softFlash ? 0 : this.flash };
   }

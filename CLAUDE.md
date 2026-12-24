@@ -3,6 +3,8 @@
 A couch co-op open world for the owner's daughters and their friends. 1 to 4 Bluetooth controllers, one PC, one screen.
 **Read [docs/HANDOFF.md](docs/HANDOFF.md) first.** When you finish, add a note there and a line in [UPDATES.md](UPDATES.md).
 
+**Asked for more features, content, items, clothes, animals, people, places or assets?** [docs/FEATURELIST.md](docs/FEATURELIST.md) is the central list of everything in the game, with a final count. Read it before you plan. Adding, changing or removing content is not done until that file and its counts are updated in the same piece of work; `npm test` checks them.
+
 ## The promises (do not break these)
 1. **Kind.** No losing, timers, scores between players, damage, ads, purchases, chat or scares. Nothing a child does can ruin another child's fun.
 2. **Readable without reading.** Every prompt has a button and a picture. Every player is a colour *and* a shape.
@@ -21,7 +23,7 @@ A couch co-op open world for the owner's daughters and their friends. 1 to 4 Blu
 
 ## Before you say it is done
 ```
-npm test                                  # 10 to 60 s: geometry, wardrobe, every place climbable, 10 simulated minutes of 4 players, saves, server, menus
+npm test                                  # 10 to 60 s: geometry, wardrobe, every place climbable, the feature list's counts, 10 simulated minutes of 4 players, saves, server, menus
 node tools/lab.mjs bench                  # GPU ms per layout on this PC
 node tools/lab.mjs shot out.png "js"      # drive the real game in Edge and take a picture. Look at it!
 node tests/launch.check.mjs               # Desktop icon, start to quit

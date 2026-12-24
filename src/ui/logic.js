@@ -1,46 +1,80 @@
 // Everything the UI decides that needs no DOM, so tests/ui.test.mjs can walk it.
 import { FARM_MID } from '../world/farm.js';
-import { OUTFITS, HAIRSTYLES, EXTRAS, WINGS, FABRIC, SKIN, HAIR, EYES, PLACES, EYE_SHAPES, CHEEKS, SHOES, PRINTS, SPECS, AIDS, HEIGHTS, css } from '../brand.js';
+import { OUTFITS, HAIRSTYLES, EXTRAS, WINGS, FABRIC, SKIN, HAIR, EYES, PLACES, EYE_SHAPES, CHEEKS, SHOES, PRINTS, SPECS, AIDS, HEIGHTS, STREAKS, PAINTS, NECKS, STYLES, css } from '../brand.js';
 import * as brand from '../brand.js';
 import { SITES } from '../world/places.js';
 
 // ---------------------------------------------------------------- dress-up
 // The flying friends belong to the motion code; this list stands in until brand.js has it.
 const BUDDIES = brand.BUDDIES || [{ id: 'none', name: 'Just me' }, { id: 'fairy', name: 'Twinkle light' }, { id: 'butterflies', name: 'Butterfly pair' }, { id: 'cloud', name: 'Puff cloud' }, { id: 'kite', name: 'Ribbon kite' }, { id: 'star', name: 'Star sprite' }];
-/** how many choices, and how many rail pictures, are on screen at once */
-export const PAGE = { list: 6, colors: 16 }, RAIL = 8;
-/** the slice of the rail that keeps the chosen row in view */
-export const railStart = (row, total) => Math.max(0, Math.min(total - RAIL, row - (RAIL >> 1)));
-// The row order is shared with the camera and the doll: p.dressRow is an index into this list, plus one for "Go play".
+/** the most choices, and the most rows in a tab, that fit without paging or scrolling (tested) */
+export const FIT = { list: 20, colors: 20, rail: 8 };
+/** few choices: big pictures. Many: smaller, but every one of them in sight */
+export const sizeOf = (n) => (n <= 6 ? 'big' : n <= 12 ? 'mid' : 'small');
+const byLight = SKIN.map((c, k) => k).sort((a, b) => SKIN[b][0] * 0.3 + SKIN[b][1] * 0.6 + SKIN[b][2] * 0.1 - (SKIN[a][0] * 0.3 + SKIN[a][1] * 0.6 + SKIN[a][2] * 0.1));
+// p.dressRow is an index into this list, plus one for "Go play". The doll counts on the first eight places, so add at the end.
+// What a child sees, and in which order, is DRESS_TABS. view: where the mirror looks (face | feet | wide; otherwise all of her).
 export const DRESS_ROWS = [
-  { key: 'skin', icon: '🧴', name: 'Skin', colors: SKIN.map(css) },
-  { key: 'hair', icon: '💇‍♀️', name: 'Hair', list: HAIRSTYLES },
-  { key: 'hairCol', icon: '🎨', name: 'Hair colour', colors: HAIR.map(css) },
-  { key: 'eye', icon: '👁️', name: 'Eyes', colors: EYES },
+  { key: 'skin', icon: '🧴', name: 'Skin', colors: SKIN.map(css), order: byLight, view: 'face' },
+  { key: 'hair', icon: '💇‍♀️', name: 'Hair', list: HAIRSTYLES, view: 'head' },
+  { key: 'hairCol', icon: '🎨', name: 'Hair colour', colors: HAIR.map(css), view: 'head' },
+  { key: 'eye', icon: '👁️', name: 'Eyes', colors: EYES, view: 'face' },
   { key: 'outfit', icon: '👗', name: 'Outfit', list: OUTFITS },
   { key: 'fabric', icon: '🧵', name: 'Colours', colors: FABRIC.map((f) => css(f[0])) },
-  { key: 'extra', icon: '🎀', name: 'Extra', list: EXTRAS },
-  { key: 'wings', icon: '🦋', name: 'Wings', list: WINGS },
-  // newer rows go after these eight: the camera counts on their places. view: where the mirror should look
+  { key: 'extra', icon: '🎀', name: 'Extra', list: EXTRAS, view: 'head' },
+  { key: 'wings', icon: '🦋', name: 'Wings', list: WINGS, view: 'wide' },
   { key: 'eyes', icon: '👀', name: 'Eye shape', list: EYE_SHAPES, view: 'face' },
   { key: 'cheeks', icon: '😊', name: 'Cheeks', list: CHEEKS, view: 'face' },
   { key: 'specs', icon: '👓', name: 'Glasses', list: SPECS, view: 'face' },
   { key: 'aid', icon: '🦻', name: 'Hearing aids', list: AIDS, view: 'face' },
-  { key: 'shoes', icon: '👟', name: 'Shoes', list: SHOES },
-  { key: 'print', icon: '✨', name: 'Pattern', list: PRINTS },
+  { key: 'shoes', icon: '👟', name: 'Shoes', list: SHOES, view: 'feet' },
+  { key: 'print', icon: '🌸', name: 'Pattern', list: PRINTS },
   { key: 'height', icon: '📏', name: 'Height', list: HEIGHTS },
   { key: 'buddy', icon: '🧚', name: 'Flying friend', list: BUDDIES, view: 'wide' },
+  { key: 'style', icon: '🌟', name: 'Looks', list: STYLES },
+  { key: 'streak', icon: '🌈', name: 'Hair streaks', list: STREAKS, view: 'head' },
+  { key: 'paint', icon: '🖌️', name: 'Face paint', list: PAINTS, view: 'face' },
+  { key: 'neck', icon: '📿', name: 'Neck', list: NECKS, view: 'head' },
 ];
 export const GO_ROW = DRESS_ROWS.length;
+const at = (...keys) => keys.map((key) => DRESS_ROWS.findIndex((r) => r.key === key));
+/** the big pictures along the top, and the rows behind each */
+export const DRESS_TABS = [
+  { id: 'looks', icon: '🌟', name: 'Looks', rows: at('style') },
+  { id: 'me', icon: '😊', name: 'Me', rows: at('skin', 'eye', 'eyes', 'cheeks', 'paint', 'specs', 'aid', 'height') },
+  { id: 'hair', icon: '💇‍♀️', name: 'Hair', rows: at('hair', 'hairCol', 'streak') },
+  { id: 'clothes', icon: '👗', name: 'Clothes', rows: at('outfit', 'fabric', 'print', 'shoes') },
+  { id: 'sparkle', icon: '✨', name: 'Sparkle', rows: at('extra', 'neck', 'wings', 'buddy') },
+  { id: 'go', icon: '▶️', name: 'Go play', rows: [GO_ROW] },
+];
+export const LOOKS_ROW = DRESS_TABS[0].rows[0];
+const WALK = DRESS_TABS.flatMap((t) => t.rows);
+export const tabOf = (row) => Math.max(0, DRESS_TABS.findIndex((t) => t.rows.includes(row)));
+/** up and down walk through every row of every tab, so one direction is always enough */
+export const stepRow = (row, dir) => WALK[(Math.max(0, WALK.indexOf(row)) + dir + WALK.length) % WALK.length];
+/** the shoulder buttons jump a whole tab */
+export const stepTab = (row, dir) => DRESS_TABS[(tabOf(row) + dir + DRESS_TABS.length) % DRESS_TABS.length].rows[0];
+
+const same = (look, s) => Object.entries(s.look).every(([k, v]) => (look[k] ?? DRESS_ROWS.find((r) => r.key === k).list?.[0].id) === v);
+/** what a row shows as chosen. A ready-made look is chosen while every piece of it is worn; null when none is */
+export const chosen = (row, look) => (row.key === 'style' ? STYLES.find((s) => same(look, s))?.id ?? null : look[row.key] ?? (row.list ? row.list[0].id : 0));
+/** the look after choosing id in this row */
+export const dressed = (look, key, id) => (key === 'style' ? { ...look, ...STYLES.find((s) => s.id === id).look } : { ...look, [key]: id });
+/** a surprise: new clothes, hair and sparkle, but skin, height and hearing aids are who a child is, so those stay */
+export function surprise(look, random, unlocked) {
+  let q; do q = random(); while (!['outfit', 'fabric', 'extra', 'wings'].every((k) => unlocked(k, q[k])));
+  return { ...q, skin: look.skin, height: look.height ?? 1, aid: look.aid ?? 'none' };
+}
 
 /** every choice in a row, wrapped or not. unlocked(kind, id) is the game's own rule */
 export function dressOptions(row, unlocked) {
-  const ids = row.list ? row.list.map((q) => q.id) : row.colors.map((_, k) => k);
+  const ids = row.list ? row.list.map((q) => q.id) : row.order ?? row.colors.map((_, k) => k);
   return ids.map((id, k) => ({ id, name: row.list ? row.list[k].name : '', color: row.colors ? row.colors[id] : null, locked: !unlocked(row.key, id) }));
 }
 /** left or right: the next choice that is unwrapped */
 export function stepOption(row, current, dir, unlocked) {
   const open = dressOptions(row, unlocked).filter((o) => !o.locked).map((o) => o.id);
+  if (current === null) return dir > 0 ? open[0] : open.at(-1); // nothing chosen yet
   const at = Math.max(0, open.indexOf(current ?? open[0])); // a look without this field shows the first choice
   return open[(at + dir + open.length) % open.length];
 }

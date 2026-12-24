@@ -42,7 +42,19 @@ Object.assign(HAIRS, {
   crop: (h, s) => face(s) + shape('M12.500 22C10 8 22 8 26 9Q33 5 34 10Q38 14 35.500 22C32 14 17 14 12.500 22Z', h),
   hijab: (h, s) => shape('M24 5C9 5 9 22 11 30Q9 38 5 43Q24 48 43 43Q39 38 37 30C39 22 39 5 24 5Z', ROSE) + dot(24, 24, 11.500, s) + dot(20, 24, 1.700, PLUM, false) + dot(28, 24, 1.700, PLUM, false) + `<path d="M20.500 29q3.500 2.800 7 0" fill="none" stroke="${PLUM}" stroke-width="1.600"/>`,
 });
-export const hairIcon = (id, hair, skin) => svg(HAIRS[id] ? HAIRS[id](hair, skin) : unknown());
+const curl = (x, y, r, h) => dot(x, y, r, h) + `<path d="M${x - r * 0.5} ${y}a${r * 0.5} ${r * 0.5} 0 1 1 ${r * 0.6} ${r * 0.5}" fill="none" stroke="${PLUM}" stroke-width="1.200"/>`;
+Object.assign(HAIRS, {
+  spacebuns: (h, s) => curl(13, 9.500, 7, h) + curl(35, 9.500, 7, h) + face(s) + fringe(h),
+  halfup: (h, s) => shape('M11 24C10 6 38 6 37 24C42 28 36 32 41 38C38 45 31 43 31 37H17C17 43 10 45 7 38C12 32 6 28 11 24Z', h) + curl(24, 7, 6, h) + face(s) + fringe(h),
+  boxbraids: (h, s) => [8, 12, 16, 32, 36, 40].map((x, k) => `<path d="M${x} 18V41" stroke="${PLUM}" stroke-width="4.800" fill="none"/><path d="M${x} 18V41" stroke="${h}" stroke-width="2.800" stroke-dasharray="3 1.600" fill="none"/>` + dot(x, 43, 2.200, k & 1 ? ROSE : GOLD)).join('') + shape('M9 24C8 4 40 4 39 24C32 14 16 14 9 24Z', h) + face(s) + fringe(h),
+  mermaid: (h, s) => face(s) + fringe(h) + [[35, 27, 5.500], [37, 33, 5], [36, 38.500, 4.300], [34, 43, 3.500]].map(([x, y, r]) => dot(x, y, r, h)).join('') + dot(38, 31, 2.400, ROSE) + dot(35, 40, 2.200, GOLD),
+  crownbraid: (h, s) => face(s) + fringe(h) + [[11, 20], [13, 14], [18, 10], [24, 8.500], [30, 10], [35, 14], [37, 20]].map(([x, y], k) => dot(x, y, 4, h) + (k & 1 ? dot(x, y - 1, 1.800, k === 3 ? GOLD : ROSE) : '')).join(''),
+});
+/** eyes and a smile must show on every skin: light ones on the deepest tones */
+const isDeep = (skin) => { const c = /^rgb/.test(skin) ? skin.match(/\d+/g).map(Number) : null; return !!c && c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 < 100; };
+const FEATURES = [`r="1.7" fill="${PLUM}"`, `fill="none" stroke="${PLUM}" stroke-width="1.600"/>`, `r="2" fill="${PLUM}"`, `fill="none" stroke="${PLUM}" stroke-width="1.800"/>`, `stroke="${PLUM}" stroke-width="1.500"/>`];
+const seen = (html, skin) => (isDeep(skin) ? FEATURES.reduce((h, f) => h.replaceAll(f, f.replace(PLUM, CREAM)), html).replaceAll(`fill="none" stroke="${PLUM}" stroke-width="2.400"`, `fill="none" stroke="${GOLD}" stroke-width="2.400"`) : html);
+export const hairIcon = (id, hair, skin) => svg(HAIRS[id] ? seen(HAIRS[id](hair, skin), skin) : unknown());
 
 const legs = (fill) => shape('M18 30h4.500v15h-4.500zM25.500 30H30v15h-4.500z', fill);
 const bodice = (main) => dot(15.500, 12, 3.600, main) + dot(32.500, 12, 3.600, main) + shape('M17 8Q24 12 31 8L30 22H18Z', main);
@@ -67,6 +79,15 @@ Object.assign(FITS, {
   kimono: (m, t) => shape('M16 7Q24 11 32 7L44 14V28H33V45H15V28H4V14Z', m) + `<path d="M19 8.500L27 21M29 8.500L22 17" fill="none" stroke="${t}" stroke-width="2.800"/>` + shape('M15 21h18v7H15z', GOLD),
   coat: (m) => legs(PLUM) + shape(coatShape, m) + buttons(GOLD) + [12, 18, 24, 30, 36].map((x) => dot(x, 42, 3.200, CREAM)).join('') + [19, 24, 29].map((x) => dot(x, 9, 3, CREAM)).join(''),
 });
+const JEAN = '#6F93C9';
+Object.assign(FITS, {
+  hoodie: (m, t) => legs(PLUM) + shape('M14 9Q24 -1 34 9L31 14H17Z', m) + shape('M16 9Q24 15 32 9L43 27L37 31L33 22V37H15V22L11 31L5 27Z', m) + shape('M18 27h12l2 7H16z', t) + `<path d="M21 13v7M27 13v7" stroke="${CREAM}" stroke-width="2" fill="none"/>`,
+  varsity: (m, t) => legs(JEAN) + shape('M16 8L5 27L11 31L16 22Z', CREAM) + shape('M32 8L43 27L37 31L32 22Z', CREAM) + shape('M16 7Q24 12 32 7L33 36H15Z', m) + `<path d="M24 11v24M15.500 34h17" stroke="${t}" stroke-width="2.400" fill="none"/>` + star(29, 18, 4.500, GOLD),
+  denim: (m, t) => legs(CREAM) + shape('M16 26H32L39 40Q24 45 9 40Z', m) + shape('M16 7Q24 11 32 7L42 25L36 28L32 20V27H16V20L12 28L6 25Z', JEAN) + shape('M21 9h6v18h-6z', t) + dot(18.500, 17, 1.500, GOLD, false) + dot(29.500, 17, 1.500, GOLD, false),
+  track: (m, t) => shape(topT, m) + shape(trews, m) + `<path d="M24 10v15M10 13l4 5M38 13l-4 5M17 27l-1.500 17M31 27l1.500 17" stroke="${t}" stroke-width="2.600" fill="none"/>`,
+  street: (m, t) => shape('M15 27H33L36 45H27L24 34L21 45H12Z', '#7A6A8E') + shape('M15 7Q24 12 33 7L44 17L38 24L34 20V34H14V20L10 24L4 17Z', m) + star(24, 21, 7, t),
+  disco: (m, t) => bodice(m) + shape('M18 21H30L38 45H26L24 32L22 45H10Z', m) + shape('M12.500 38L22.500 40L22 45H10ZM35.500 38L25.500 40L26 45H38Z', t) + `<path d="M17.500 22h13" stroke="${GOLD}" stroke-width="3" fill="none"/>` + [[21, 14], [27, 17], [20, 29], [28, 32]].map(([x, y]) => dot(x, y, 1.300, CREAM, false)).join(''),
+});
 export const outfitIcon = (id, main, trim) => svg(FITS[id] ? FITS[id](main, trim) : unknown());
 
 const star = (x, y, r, fill) => shape(`M${x} ${y - r}L${x + r * 0.3} ${y - r * 0.3}L${x + r} ${y}L${x + r * 0.3} ${y + r * 0.3}L${x} ${y + r}L${x - r * 0.3} ${y + r * 0.3}L${x - r} ${y}L${x - r * 0.3} ${y - r * 0.3}Z`, fill);
@@ -85,6 +106,13 @@ Object.assign(EXTRA, {
   phones: () => `<path d="M10 30C9 4 39 4 38 30" fill="none" stroke="${PLUM}" stroke-width="4"/>` + shape('M6 25h9v17H6z', ROSE) + shape('M33 25h9v17h-9z', ROSE),
   clips: () => star(16, 14, 9, GOLD) + star(27, 25, 9, ROSE) + star(36, 37, 8, SKY),
   backpack: () => shape('M18 10q6-8 12 0', 'none') + shape('M12 16Q24 4 36 16L38 43H10Z', SKY) + shape('M15 29h18v11H15z', LILAC) + star(24, 34.500, 5, GOLD),
+});
+Object.assign(EXTRA, {
+  cap: () => shape('M10 30C10 8 38 8 38 30Z', SKY) + shape('M8 30Q26 24 46 34Q42 40 30 36Q18 33 8 34Z', ROSE) + star(24, 20, 6, GOLD),
+  bucket: () => shape('M14 25L17 10Q24 7 31 10L34 25Z', MINT) + shape('M14 23Q24 27 34 23L43 37Q24 44 5 37Z', MINT) + `<path d="M13.500 24q10.500 4 21 0" stroke="${ROSE}" stroke-width="2.800" fill="none"/>` + dot(30, 17, 3, CREAM),
+  catphones: () => shape('M11 17L10 4L21 10Z', LILAC) + shape('M37 17L38 4L27 10Z', LILAC) + `<path d="M10 31C9 5 39 5 38 31" fill="none" stroke="${PLUM}" stroke-width="4.500"/>` + shape('M6 26h9v16H6z', LILAC) + shape('M33 26h9v16h-9z', LILAC),
+  bunny: () => shape('M20 34C10 26 9 5 15 4S24 20 23 34Z', CREAM) + shape('M28 34C38 26 41 13 35 6S25 20 25 34Z', CREAM) + shape('M19 28C14 22 13 11 15.500 10S20 20 20 28Z', '#FFA8CB') + shape('M29 28C34 23 36 14 34 12S28 20 28 28Z', '#FFA8CB') + `<path d="M6 41Q24 27 42 41" fill="none" stroke="${ROSE}" stroke-width="4"/>`,
+  daisy: () => Array.from({ length: 9 }, (_, k) => dot(+(24 + Math.cos(k * 0.698) * 12).toFixed(1), +(24 + Math.sin(k * 0.698) * 12).toFixed(1), 6, CREAM)).join('') + dot(24, 24, 7.500, GOLD),
 });
 export const extraIcon = (id) => svg(EXTRA[id] ? EXTRA[id]() : unknown());
 
@@ -119,6 +147,32 @@ const CHEEK = {
 };
 const lens = { round: (x) => `<circle cx="${x}" cy="23" r="6.500"/>`, square: (x) => `<rect x="${x - 6.500}" y="17.500" width="13" height="11" rx="2.500"/>`,
   heart: (x) => `<path d="M${x} 31L${x - 7} 23Q${x - 7} 16 ${x} 20Q${x + 7} 16 ${x + 7} 23Z"/>`, star: (x) => `<path d="M${x} 14l2.600 6h6l-4.800 4.200 1.800 6.800-5.600-3.800-5.600 3.800 1.800-6.800-4.800-4.200h6z"/>` };
+Object.assign(lens, { cateye: (x) => { const o = x < 24 ? -1 : 1; return `<path d="M${x - o * 6.500} 20Q${x} 17 ${x + o * 9} 14Q${x + o * 8} 28 ${x} 28.500T${x - o * 6.500} 20Z"/>`; }, shades: (x) => `<rect x="${x - 7}" y="17" width="14" height="11" rx="4" fill="${PLUM}"/><path d="M${x - 3} 21l3-1.500" stroke="#fff"/>`,
+  flower: (x) => [0, 1, 2, 3, 4].map((k) => `<circle cx="${(x + Math.sin(k * 1.257) * 4.4).toFixed(1)}" cy="${(23 - Math.cos(k * 1.257) * 4.4).toFixed(1)}" r="3.400" fill="${MINT}"/>`).join('') + `<circle cx="${x}" cy="23" r="3.200" fill="${CREAM}"/>` });
+const bit = (x, y, c, r = 1.6) => dot(x, y, r, c, false), petals = (x, y, c, r = 3) => [0, 1, 2, 3, 4].map((k) => bit(+(x + Math.cos(k * 1.257) * r).toFixed(1), +(y + Math.sin(k * 1.257) * r).toFixed(1), c, r * 0.7)).join('') + bit(x, y, CREAM, r * 0.5);
+const PAINT = {
+  none: () => '',
+  butterfly: () => [-1, 1].map((s) => `<g transform="translate(24 24) scale(${s} 1)"><ellipse cx="9" cy="-4.500" rx="7.500" ry="5.500" transform="rotate(-25 9 -4.500)" fill="${LILAC}"/><ellipse cx="9" cy="4.500" rx="5.500" ry="4" transform="rotate(25 9 4.500)" fill="${ROSE}"/></g>`).join(''),
+  cat: () => shape('M21.500 25h5L24 28.500Z', ROSE) + [-1, 1].map((s) => `<path d="M${24 + s * 7} 27l${s * 8}-2.500M${24 + s * 7} 29.500h${s * 8.500}M${24 + s * 7} 32l${s * 8} 2.500" stroke="${PLUM}" stroke-width="1.500"/>`).join(''),
+  tiger: () => [-1, 1].map((s) => bit(24 + s * 10, 28, '#FF9A3D', 5.500) + `<path d="M${24 + s * 16} 24l${-s * 5} 1.500M${24 + s * 16} 29l${-s * 6} 0M${24 + s * 14} 34l${-s * 5}-1" stroke="${PLUM}" stroke-width="2"/>`).join('') + `<path d="M24 8v6M19 9.500l1.500 4.500M29 9.500l-1.500 4.500" stroke="${PLUM}" stroke-width="2.200"/>`,
+  flowers: () => petals(36, 17, ROSE, 3.500) + petals(38, 26, SKY, 2.800) + petals(33, 32, GOLD, 3) + petals(12, 31, LILAC, 3.300),
+  glitter: () => [[10, 24, ROSE], [12, 29, GOLD], [16, 31, SKY], [9, 19, MINT], [20, 30, LILAC], [38, 24, ROSE], [36, 29, GOLD], [32, 31, SKY], [39, 19, MINT], [28, 30, LILAC]].map(([x, y, c]) => bit(x, y, c, 1.900)).join('') + star(12, 26, 3.500, GOLD) + star(36, 26, 3.500, GOLD),
+  mask: () => shape('M24 18Q14 12 7.500 17Q8 28 16 28Q21 28 24 24Q27 28 32 28Q40 28 40.500 17Q34 12 24 18Z', '#8E6BFF') + dot(17, 22, 3, CREAM) + dot(31, 22, 3, CREAM),
+};
+const STREAK = { none: [], pink: [ROSE], blue: ['#4FA8FF'], purple: ['#9A6BFF'], mint: ['#4FE0B8'], gold: [GOLD], rainbow: [ROSE, GOLD, MINT, SKY, LILAC] };
+const cord = (c, w = 2.4) => `<path d="M8 8Q10 32 24 33T40 8" fill="none" stroke="${PLUM}" stroke-width="${w + 2}"/><path d="M8 8Q10 32 24 33T40 8" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+const onLoop = (n, draw) => Array.from({ length: n }, (_, k) => { const t = k / (n - 1), a = Math.PI * (1 - t); return draw(+(24 + Math.cos(a) * 16).toFixed(1), +(10 + Math.sin(a) * 23).toFixed(1), k); }).join('');
+const HEART = (x, y, r, c) => shape(`M${x} ${y + r}L${x - r} ${y}Q${x - r} ${y - r} ${x} ${y - r * 0.4}Q${x + r} ${y - r} ${x + r} ${y}Z`, c);
+const NECK = {
+  none: () => '',
+  beads: () => onLoop(9, (x, y, k) => dot(x, y, 4, [ROSE, '#FFB199', '#FFE08A', MINT, SKY, LILAC][k % 6])),
+  locket: () => cord(GOLD, 1.4) + HEART(24, 36, 8, ROSE),
+  scarf: () => shape('M28 22L37 24L36 45H27Z', SKY) + shape('M7 12Q24 25 41 12Q45 20 38 26Q24 34 10 26Q3 20 7 12Z', SKY) + `<path d="M27.500 38h8M14 19l-2 8M34 19l2 7" stroke="${CREAM}" stroke-width="2.600" fill="none"/>`,
+  bandana: () => shape('M6 13Q24 23 42 13L24 43Z', ROSE) + [[18, 23], [30, 23], [24, 32], [24, 21]].map(([x, y]) => bit(x, y, CREAM, 2)).join(''),
+  garland: () => onLoop(6, (x, y, k) => petals(x, y, [ROSE, GOLD, LILAC, SKY, ROSE, GOLD][k], 4.600)),
+  bowtie: () => shape('M23 24L6 13V35Z', ROSE) + shape('M25 24L42 13V35Z', ROSE) + dot(24, 24, 5, GOLD),
+  medal: () => shape('M12 4h8l6 20h-7z', ROSE) + shape('M36 4h-8l-6 20h7z', SKY) + dot(24, 33, 11, GOLD) + star(24, 33, 7.500, CREAM),
+};
 const AID_COL = { sky: SKY, rose: ROSE, star: GOLD };
 const SHOE = {
   match: (m) => shape('M8 30Q10 20 20 20L24 28L38 30Q44 36 40 40H8Z', m) + star(34, 14, 7, GOLD),
@@ -127,6 +181,11 @@ const SHOE = {
   sandals: (m, s) => shape('M7 33Q12 25 22 27L40 32Q44 36 40 39H9Z', s) + shape('M7 37h35v5H7z', '#8A5A44') + `<path d="M16 37Q18 24 24 37M29 37Q32 27 36 37" fill="none" stroke="${m}" stroke-width="3.500"/>`,
   bunny: () => shape('M14 24Q8 6 15 6T21 24ZM25 24Q29 6 35 8T31 25Z', '#FFD3E4') + shape('M7 30Q12 19 27 21T42 33Q40 42 24 42T7 30Z', '#FFD3E4') + dot(30, 30, 2, PLUM, false) + dot(38, 34, 2.200, ROSE, false),
 };
+Object.assign(SHOE, {
+  hightops: (m) => shape('M9 7H24V22L39 29Q45 35 41 39H9Z', m) + shape('M8 36h34v7H8z', CREAM) + star(16.500, 19, 5, CREAM) + `<path d="M22 24l6-2M26 27l6-2" stroke="${CREAM}" stroke-width="2.200" fill="none"/>`,
+  platforms: (m) => shape('M8 22Q10 13 20 13L25 21L39 24Q44 28 41 31H8Z', m) + [ROSE, '#FFE08A', MINT, SKY].map((c, k) => `<rect x="8" y="${31 + k * 3.4}" width="34" height="3.400" fill="${c}"/>`).join('') + `<rect x="8" y="31" width="34" height="13.600" rx="2" fill="none" stroke="${PLUM}" stroke-width="1.600"/>`,
+  glitter: (m) => shape('M8 30Q10 20 20 20L24 28L38 30Q44 36 40 40H8Z', m) + [[14, 27], [18, 33], [26, 35], [34, 35], [12, 35]].map(([x, y]) => bit(x, y, CREAM, 1.500)).join('') + star(36, 14, 6, GOLD) + star(26, 9, 4, ROSE) + star(43, 23, 3.500, GOLD),
+});
 const card = (m) => shape('M8 8h32v32H8z', m);
 const PRINT = {
   plain: () => '',
@@ -135,6 +194,11 @@ const PRINT = {
   flowers: () => [[17, 18], [31, 31]].map(([x, y]) => [0, 1, 2, 3, 4].map((k) => dot(+(x + Math.cos(k * 1.257) * 4.4).toFixed(1), +(y + Math.sin(k * 1.257) * 4.4).toFixed(1), 3.200, CREAM, false)).join('') + dot(x, y, 2.600, GOLD, false)).join(''),
   rainbow: () => [ROSE, '#FFB199', '#FFE08A', MINT, SKY, LILAC].map((c, k) => dot(14 + (k % 3) * 10, 18 + Math.floor(k / 3) * 12, 3.600, c)).join(''),
 };
+Object.assign(PRINT, {
+  hearts: () => HEART(17, 18, 5.500, ROSE) + HEART(31, 21, 5, CREAM) + HEART(23, 32, 5.500, CREAM),
+  clouds: () => [[17, 18], [30, 31]].map(([x, y]) => bit(x, y - 1.500, CREAM, 4.500) + bit(x - 5, y + 1, CREAM, 3.400) + bit(x + 5, y + 1, CREAM, 3.400)).join(''),
+  butterflies: () => [[17, 18, GOLD], [31, 31, CREAM]].map(([x, y, c]) => bit(x - 3.500, y - 2, c, 3.600) + bit(x + 3.500, y - 2, c, 3.600) + bit(x - 2.800, y + 3, c, 2.700) + bit(x + 2.800, y + 3, c, 2.700) + `<path d="M${x} ${y - 4}v9" stroke="${PLUM}" stroke-width="1.600"/>`).join(''),
+});
 const kid = (x, top, m) => dot(x, top + 6, 6, CREAM) + shape(`M${x - 6} ${top + 13}H${x + 6}L${x + 8} 44H${x - 8}Z`, m);
 const HEIGHT = { 1: 12, 0.93: 19, 1.06: 5 };
 const BUDDY = {
@@ -154,11 +218,19 @@ const CHOICE = {
     if (id === 'none') return ear;
     return AID_COL[id] && ear + shape('M34 10q9 4 7 17t-8 9q-3-4 0-9t1-17Z', AID_COL[id]) + `<path d="M34 11Q24 8 23 26" fill="none" stroke="${AID_COL[id]}" stroke-width="2.600"/>` + dot(23, 27, 3.600, AID_COL[id]) + (id === 'star' ? star(37.500, 24, 5, ROSE) : '');
   },
+  paint: (id, skin) => PAINT[id] && head(skin) + (id === 'mask' ? PAINT[id]() : PAINT[id]() + plainEyes) + mouth,
+  streak: (id, skin, hair) => STREAK[id] && shape('M8 6Q24 0 40 6V38Q36 46 32 38Q28 47 24 38Q20 47 16 38Q12 46 8 38Z', hair) + STREAK[id].map((c, k, l) => `<path d="M${l.length > 1 ? 12 + k * 6 : 16} 8V38" stroke="${c}" stroke-width="4"/>` + (l.length > 1 ? '' : `<path d="M32 8V38" stroke="${c}" stroke-width="4"/>`)).join(''),
+  neck: (id) => (id === 'none' ? unknown() : NECK[id]?.()),
   shoes: (id, skin, main) => SHOE[id]?.(main, skin),
   print: (id, skin, main) => PRINT[id] && card(main) + PRINT[id](),
   height: (id, skin, main) => HEIGHT[id] && kid(24, HEIGHT[id], main) + `<path d="M7 5v39M4 5h6M4 24h6M4 44h6" fill="none" stroke="${PLUM}" stroke-width="2"/>`,
   buddy: (id, skin) => BUDDY[id]?.(skin),
 };
 /** pictures for every row added after the first eight */
-export const choiceIcon = (key, id, skin, main) => svg(CHOICE[key]?.(id, skin, main) || (key === 'print' && id === 'plain' ? card(main) : unknown()));
+export const choiceIcon = (key, id, skin, main) => svg((['cheeks', 'specs', 'paint', 'eyes'].includes(key) && CHOICE[key]?.(id, skin, main) && seen(CHOICE[key](id, skin, main), skin)) || CHOICE[key]?.(id, skin, main) || (key === 'print' && id === 'plain' ? card(main) : unknown()));
+/** a whole ready-made outfit: the clothes, with its hat and its necklace tucked in the corners */
+export const styleIcon = (o, main, trim) => {
+  const inner = (s) => s.replace(/^<svg[^>]*>|<\/svg>$/g, ''), corner = (s, x, y) => `<g transform="translate(${x} ${y}) scale(.42)">${inner(s)}</g>`;
+  return svg(`<g transform="translate(4 8) scale(.84)">${inner(outfitIcon(o.outfit, main, trim))}</g>` + (o.extra === 'none' ? '' : corner(extraIcon(o.extra), 0, 0)) + (o.neck === 'none' ? '' : corner(choiceIcon('neck', o.neck), 28, 0)));
+};
 export const swatch = (color) => `<span class="swatch" style="--k:${color}"></span>`;

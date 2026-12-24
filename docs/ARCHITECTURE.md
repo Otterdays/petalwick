@@ -56,13 +56,18 @@ A row holds about 30 bones, so one row can move many small rigid things (see `bo
 - **Clicks:** anything clickable in a panel carries `data-go="what:which"`; `UI.clicks()` turns it into the press a controller would make.
 - **Settings** (`src/ui/settings.js`): one line in `SETTINGS` gives a row, its limits, keeping and reset. Then use the value in `UI.apply()`. They are kept in the browser (`petalwick.settings`), never in the island's save. `Governor.limits()` holds the Visuals choices; Auto is the full range.
 
+## Dress-up
+`DRESS_ROWS` (`src/ui/logic.js`) says what can be chosen; its order is fixed, add at the end. `DRESS_TABS` says where a child finds it. A row's `view` aims the mirror (`MIRROR` in `camera.js`). `STYLES` in `brand.js` are ready-made outfits: clothes only, nothing still wrapped as a gift. `p.past` is the undo list and is not saved. In a mirror view, moving things between camera and doll are not drawn (`v.clear`).
+
 ## Saving
 `src/ui/save.js` reads the island once and writes it back only if it could open it. The server gives every save a `rev`; a window holding an older one is refused, so two windows cannot overwrite each other. Unreadable files are kept as `island.json.damaged-<time>`, never deleted. The format is still `v: 1`; `rev` and new look fields are optional.
 
 ## Recipes
+After any of these, update [FEATURELIST.md](FEATURELIST.md): the item, its count and TOTAL. `tests/featurelist.test.mjs` checks.
+
 - **New prop:** add to `PROPS` (`build(m, d, v)` for detail 0, 1, 2, plus `shadows` and `solids`), then place it in `World.layout()`. Tests check winding and that detail gets cheaper.
 - **New critter:** a shape in `CRITTERS` (`src/actors/critters.js`), a home in `src/world/life.js`, a line in `WAYS` (`src/game/wild.js`) if it walks.
-- **New outfit / hair / extra:** add to the list in `brand.js` a branch in `buildDoll()`, and a picture in `src/ui/icons.js`. A new look field must be optional (`NEWER` in `doll.js`). Add it to `GIFTS` to make it a present.
+- **New outfit / hair / extra:** add to the list in `brand.js` a branch in `buildDoll()` (or `paintFace()`), and a picture in `src/ui/icons.js`. Add colours at the end of their list: saves store the place. A row fits 20 choices (`FIT`). A new look field must be optional (`NEWER` in `doll.js`). Add it to `GIFTS` to make it a present.
 - **New dance:** a branch in `POSES.dance`, and change the `% 4` in `game.js`, `player.js` and `poses.js`.
 - **New thing to do with X:** one `put(...)` in `Game.nearest()`.
 - **New sound:** one entry in `Sound.fx`.

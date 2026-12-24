@@ -6,7 +6,8 @@ import { clamp, damp, dampAngle, wrapPi, lerp, ease } from '../core/math.js';
 export const LAYOUT = { 1: [[0, 0, 1, 1]], 2: [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]], 3: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5]], 4: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] };
 export const SPARE = [0.5, 0.5, 0.5, 0.5]; // with 3 players the last tile is the live map
 
-const faceRow = (k) => k <= 3 || k === 6 || (k >= 8 && k <= 11); // dress-up rows that need a close look at the face
+const MIRROR = { all: [2.5, 0.98], face: [1.6, 1.24], head: [1.95, 1.16], feet: [1.55, 0.42], wide: [3.1, 0.98] }; // dress-up: how far back, how high. Which row wants which: DRESS_ROWS in src/ui/logic.js
+const SPIN = 3.2, FACE_ME = 3;     // the look stick turns the doll round; this long after letting go she turns back
 const KIND = { foot: [4.7, 1.25, -0.20], skate: [5.3, 1.2, -0.17], glide: [6.2, 1.1, -0.26], pony: [6.6, 1.9, -0.20], car: [8.2, 1.5, -0.22], wheel: [7.5, 1.0, -0.10], dress: [2.35, 0.98, -0.03], dance: [4.6, 1.05, -0.12], merry: [10, 1.7, -0.27] }; // distance, look height, pitch
 
 const SKY = { from: 8, full: 34, back: 1.6, down: 0.07 }; // gliding high up, the camera eases back to show the way
@@ -16,7 +17,8 @@ export class Cam {
   constructor(p) { this.yaw = p.yaw; this.pitch = -0.2; this.dist = 5; this.h = 1.2; this.tx = p.x; this.ty = p.y; this.tz = p.z; this.manual = 0; this.lift = 0; this.ax = 0; this.az = 0; this.tilt = 0; this.look = this.pitch; this.eye = [p.x, p.y + 2, p.z - 5]; this.clear = 1; }
   update(p, world, dt, aspect) {
     const pad = p.pad, K = KIND[p.camKind()] || KIND.foot; let [d, h, pitch] = K; if (p.ui !== 'dress') d *= this.far || 1; if (aspect < 1 && p.camKind() !== 'dress') d *= 1.12;
-    if (p.ui === 'dress') { this.yaw = dampAngle(this.yaw, p.yaw + Math.PI + 0.0, 7, dt); this.lift = damp(this.lift, 0, 6, dt); h = faceRow(p.dressRow) ? 1.18 : 0.98; d = faceRow(p.dressRow) ? 1.75 : p.dressRow === 7 ? 3.1 : 2.5; if (aspect < 1) { d *= 1.32; if (d > 2.6) h = 0.86; } }
+    if (p.ui === 'dress') { if (Math.abs(pad.cx || 0) > 0.15) { this.turn = wrapPi((this.turn || 0) + pad.cx * SPIN * dt); this.turnT = FACE_ME; } else if ((this.turnT = (this.turnT || 0) - dt) < 0) this.turn = dampAngle(this.turn || 0, 0, 4, dt);
+      this.yaw = dampAngle(this.yaw, p.yaw + Math.PI + (this.turn || 0), this.turn ? 14 : 7, dt); this.lift = damp(this.lift, 0, 6, dt); [d, h] = MIRROR[p.view] || MIRROR.all; if (aspect < 1) { d *= 1.32; if (d > 2.6) h = 0.86; } }
     else {
       const rx = p.ui ? 0 : pad.cx, ry = p.ui ? 0 : pad.cy; const mx = p.ui ? 0 : pad.mx || 0, my = p.ui ? 0 : pad.my || 0; if (Math.abs(rx) + Math.abs(ry) > 0.05 || mx || my) this.manual = 1.6; this.manual -= dt;
       this.yaw = wrapPi(this.yaw - rx * 2.7 * dt - mx); this.lift = clamp(this.lift - ry * 1.5 * dt - my, -0.55, 0.45);
@@ -34,7 +36,7 @@ export class Cam {
     const cp = Math.cos(this.look), dx = -Math.sin(this.yaw) * cp, dy = -Math.sin(this.look), dz = -Math.cos(this.yaw) * cp;
     this.clear = damp(this.clear, ok, ok < this.clear ? 14 : 2.2, dt); const D = this.dist * this.clear;
     this.eye[0] = this.tx + dx * D; this.eye[1] = y + dy * D; this.eye[2] = this.tz + dz * D; const g = Math.max(world.height(this.eye[0], this.eye[2]), 0) + 0.35; if (this.eye[1] < g) this.eye[1] = g;
-    if (p.ui === 'dress') { const side = aspect < 1 ? 0 : 0.34 * this.dist / 2.35; this.eye[0] += Math.cos(this.yaw) * side; this.eye[2] -= Math.sin(this.yaw) * side; }
+    if (p.ui === 'dress') { const side = aspect < 1 ? 0 : 0.40 * this.dist / 2.35; this.eye[0] += Math.cos(this.yaw) * side; this.eye[2] -= Math.sin(this.yaw) * side; }
     this.shift = damp(this.shift || 0, p.ui === 'dress' && aspect < 1 ? 0.50 : 0, 8, dt); // tall tiles: slide the picture up above the wardrobe panel
     if (this.shake > 0) { this.shake -= dt; this.eye[1] += Math.sin(this.shake * 60) * this.shake * 0.08; }
   }

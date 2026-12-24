@@ -71,12 +71,31 @@ test('every wardrobe choice has a picture, and every button prompt shows the con
   for (const e of B.EXTRAS) assert.match(I.extraIcon(e.id), /^<svg/);
   for (const w of B.WINGS) assert.match(I.wingIcon(w.id), /^<svg/);
   const ring = 'stroke-dasharray="4 6"'; // the stand-in picture: nothing real should fall back to it
-  for (const row of L.DRESS_ROWS.slice(8)) for (const o of row.list) if (o.id !== 'none') assert.ok(!I.choiceIcon(row.key, o.id, '#fff', '#000').includes(ring), `${row.key} ${o.id}`);
+  for (const row of L.DRESS_ROWS.slice(8)) for (const o of row.list) if (o.id !== 'none' && row.key !== 'style') assert.ok(!I.choiceIcon(row.key, o.id, '#fff', '#000').includes(ring), `${row.key} ${o.id}`);
   for (const h of B.HAIRSTYLES) assert.ok(!I.hairIcon(h.id, '#000', '#fff').includes(ring), h.id); for (const o of B.OUTFITS) assert.ok(!I.outfitIcon(o.id, '#000', '#fff').includes(ring), o.id);
   for (const e of B.EXTRAS) assert.ok(e.id === 'none' || !I.extraIcon(e.id).includes(ring), e.id);
   assert.match(I.hairIcon('nope', '#000', '#fff'), /^<svg/); assert.match(I.extraIcon('nope'), /^<svg/); assert.match(I.choiceIcon('nope', 'x', '#fff', '#000'), /^<svg/);
-  for (let r = 0; r <= L.GO_ROW; r++) { const from = L.railStart(r, L.GO_ROW + 1); assert.ok(from >= 0 && r >= from && r < from + L.RAIL, 'the chosen row is always on the rail'); }
   const pad = new Pad('pad0', 'pad'); for (const [family, letter] of [['xbox', 'A'], ['ps', '✕'], ['switch', 'B']]) { pad.family = family; const h = I.keyHTML(pad, 'jump'); assert.ok(h.includes('at-s') && h.includes(`<b>${letter}</b>`), family); }
   assert.ok(I.keyHTML(pad, 'back').includes('at-e')); assert.ok(I.keyHTML(pad, 'use').includes('at-w')); assert.ok(I.keyHTML(pad, 'dance').includes('at-n')); assert.ok(I.keyHTML(pad, 'find').includes('cap top'));
   assert.ok(I.keyHTML(new Pad('kb1', 'keys'), 'jump').includes('Space'));
+});
+test('dress-up: every row is in one tab, everything fits without scrolling, and one direction reaches it all', () => {
+  assert.deepEqual(L.DRESS_TABS.flatMap((t) => t.rows).sort((a, b) => a - b), Array.from({ length: L.GO_ROW + 1 }, (_, k) => k));
+  for (const t of L.DRESS_TABS) assert.ok(t.icon && t.rows.length <= L.FIT.rail, t.id);
+  for (const r of L.DRESS_ROWS) assert.ok((r.list ?? r.colors).length <= (r.list ? L.FIT.list : L.FIT.colors), `${r.key} has more than fit: give it pages, or a second row`);
+  for (const dir of [1, -1]) { let row = 4; const seen = new Set(); for (let k = 0; k <= L.GO_ROW; k++) seen.add((row = L.stepRow(row, dir))); assert.equal(seen.size, L.GO_ROW + 1); }
+  let row = L.LOOKS_ROW; for (let k = 0; k < L.DRESS_TABS.length; k++) { assert.equal(L.tabOf(row), k); row = L.stepTab(row, 1); } assert.equal(row, L.LOOKS_ROW);
+});
+test('dress-up: ready-made looks change clothes only, use nothing still wrapped, and show as chosen', () => {
+  const locked = (kind, id) => B.GIFTS.some((g) => g[0] === kind && g[1] === id), row = L.DRESS_ROWS[L.LOOKS_ROW], me = { skin: 3, hair: 'afro', hairCol: 2, eye: 1, outfit: 'twirl', fabric: 0, extra: 'bow', wings: 'petal', specs: 'round', aid: 'sky' };
+  assert.equal(L.chosen(row, me), null); assert.equal(L.stepOption(row, null, 1, () => true), B.STYLES[0].id); assert.equal(L.stepOption(row, null, -1, () => true), B.STYLES.at(-1).id);
+  const lists = { outfit: B.OUTFITS, extra: B.EXTRAS, shoes: B.SHOES, print: B.PRINTS, neck: B.NECKS };
+  for (const s of B.STYLES) {
+    for (const [k, v] of Object.entries(s.look)) { assert.ok(!locked(k, v), `${s.id}: ${k} ${v} is a gift`); assert.ok(k === 'fabric' ? B.FABRIC[v] : lists[k].some((q) => q.id === v), `${s.id}: ${k} ${v}`); }
+    const q = L.dressed(me, 'style', s.id); assert.equal(L.chosen(row, q), s.id); for (const k of ['skin', 'hair', 'hairCol', 'eye', 'wings', 'specs', 'aid']) assert.equal(q[k], me[k]); assert.match(I.styleIcon(s.look, '#000', '#fff'), /^<svg/);
+  }
+});
+test('dress-up: a surprise keeps who the child is, and never wears what is still wrapped', () => {
+  let n = 0; const me = { skin: 7, height: 0.93, aid: 'rose', outfit: 'twirl' }, q = L.surprise(me, () => ({ skin: 1, height: 1, aid: 'none', outfit: n++ ? 'rain' : 'gown', fabric: 1, extra: 'bow', wings: 'fairy' }), (k, id) => id !== 'gown');
+  assert.deepEqual([q.skin, q.height, q.aid, q.outfit], [7, 0.93, 'rose', 'rain']);
 });

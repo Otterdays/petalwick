@@ -355,7 +355,8 @@ export class Renderer {
       if (v.solo >= 0 && d.slot !== undefined && d.slot !== v.solo) return; const hi = [], lo = [], far = [];
       for (let q = 0; q < d.rows.length; q++) {
         const s = d.spots[q], r = d.r || 2; if (!s || !vis(s[0], s[1] + r * 0.4, s[2], r)) continue;
-        const l = Math.hypot(s[0] - E[0], s[1] - E[1], s[2] - E[2]) / zoom * B; if (l > (d.far || 260)) continue;
+        const near = Math.hypot(s[0] - E[0], s[1] - E[1], s[2] - E[2]); if (v.solo >= 0 && d.slot === undefined && near < v.clear + r) continue; // nothing rolls or walks in front of the mirror
+        const l = near / zoom * B; if (l > (d.far || 260)) continue;
         const s2 = l * v.small; (d.low && s2 > FIGURE ? far : d.low && l > (d.near || 9) ? lo : hi).push(d.rows[q]);
       }
       run(d.mesh, hi, d); if (d.low) { run(d.low, lo, d); run(d.mesh + 'T', far, d); }

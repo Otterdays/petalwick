@@ -41,6 +41,10 @@ No controller handy? One keyboard plays two children, and player one also has th
 
 **Mouse:** click the game to look around with it, wheel to move the camera nearer or further, `Esc` to get the arrow back. Every menu can be clicked. Playing alone at the keyboard, the arrows and `Enter` work in menus too.
 
+## Dressing up
+
+Up and down change the row, left and right change the choice. **LB / RB** (`R` `T`) jump between the picture tabs: looks, me, hair, clothes, sparkle, go. **Y** (`F`) is a surprise, **X** (`E`) undoes, the look stick (`Z` `X`) turns the doll. Everything can be clicked too.
+
 ## Settings
 
 Open them from the title screen (X on Xbox, `E`, or click) or from the pause menu. LB and RB (`R` and `T`) change tab. Things marked 👯 are for everyone; the rest belong to that child.
@@ -63,4 +67,4 @@ Windows **Settings → Bluetooth & devices → Add device → Bluetooth**. Hold 
 - It needs Node.js and Microsoft Edge (or Chrome). Both are already on this PC.
 - Start over: close the game and rename the `saves` folder.
 
-Working on the game? Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+Everything in the game, counted: [docs/FEATURELIST.md](docs/FEATURELIST.md). Working on the game? Start with [docs/HANDOFF.md](docs/HANDOFF.md).

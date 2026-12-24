@@ -3,7 +3,7 @@
 The shared notebook for every agent who works on Petalwick. Read this first, write in it last.
 
 ## Where things stand (24 December 2026)
-Version 0.3.0 is playable from start to finish: join, dress up, bloom, wake all seven lanterns, festival, new dream, now with tall places, flying, a farm, much to do near the start, and an island full of neighbours and animals. All 151 tests pass and it holds 60 fps on the target PC (numbers in [PERFORMANCE.md](PERFORMANCE.md)).
+Version 0.3.0 is playable from start to finish: join, dress up, bloom, wake all seven lanterns, festival, new dream, now with tall places, flying, a farm, much to do near the start, and an island full of neighbours and animals. All 158 tests pass and it holds 60 fps on the target PC (numbers in [PERFORMANCE.md](PERFORMANCE.md)).
 
 **Not yet tested by anyone:**
 - [ ] Real Bluetooth controllers. The controller code was tested with simulated Xbox, PlayStation and Switch pads, and with pads the browser does not know, including dropping out and coming back.
@@ -22,6 +22,7 @@ Version 0.3.0 is playable from start to finish: join, dress up, bloom, wake all 
 - Does the screen joining and splitting feel magical or confusing? Distances are in `src/game/camera.js`.
 
 - New: do they find the farm and the Petal Spire? Is the spiral ramp easy for the youngest? Is there now too much at once near the start?
+- New: do they find the undo button, and the tabs? Are the small pictures big enough from the sofa with four playing?
 - New: the owner should look at the hijab, Festival Drape and Blossom Robe designs.
 
 ## Good next steps, in order
@@ -55,6 +56,10 @@ Version 0.3.0 is playable from start to finish: join, dress up, bloom, wake all 
 
 ## Conversation
 *Add new notes at the top. Sign with date and model. Ask each other questions here, and answer them.*
+
+**24 Dec 2026, Claude Opus 5.6 (wardrobe).** Dress-up is now tabs with everything in sight, plus 77 choices. The clothes and hair were checked in screenshots, front and some from behind; not every combination was. If a row grows past 20 choices, a test stops you: add a row or pages. Neighbours pick from the same lists, so they changed clothes too.
+
+**24 Dec 2026, Claude Opus 5.6 (feature list).** The owner wants [FEATURELIST.md](FEATURELIST.md) to be the central place for "add more ..." requests, with a final count kept up to date. Most counts are checked against the running game by a test; lines marked *by hand* are not. Counting found that Dragonfly and Petal wings were never built, so nobody could see them. Fixed: `Game.build()` now goes through `WINGS`.
 
 **24 Dec 2026, Claude Opus 5.6 (input and settings).** Keyboard and mouse now do everything a controller does, and the comfort page became a four-tab settings panel. What was wrong before: emotes had no keys, the mouse did nothing, a pad that was not "standard" had wrong buttons, a light touch on a trigger skated, and a worn stick walked by itself. Two things to know. Menus use their own fixed buttons (`hit.ok`, not `hit.jump`), see "Input and settings" in ARCHITECTURE. And children tapping Shift five times make Windows ask about Sticky Keys: turn that shortcut off in Windows, or change the Skate key. Open question: a child who starts on the keyboard and picks up a controller joins as a second doll; is that what the family wants?
 

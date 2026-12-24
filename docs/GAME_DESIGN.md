@@ -1,5 +1,7 @@
 # Game design
 
+How it should feel and work. For what is in the game, counted, see [FEATURELIST.md](FEATURELIST.md).
+
 **For** kids sharing a sofa, including ones who cannot read yet. **Feeling:** "look what we made".
 
 ## The loop
@@ -55,6 +57,9 @@ Nobody is hungry, hurt or afraid. Everyone is curious about children, dances alo
 When everyone is close, the split lines melt and the tiles become one shared picture. Wander off and it splits again. It rewards being together without ever forcing it, and it is also the cheapest view to draw.
 
 With three players, the fourth tile is a live map that colours itself in.
+
+## Dress-up
+A child who cannot read should have a doll she loves within ten seconds, and still find new things after an hour. So: whole looks first, one press each; every choice in sight as a picture; up and down alone reach everything, shoulder buttons are a shortcut; the dice surprises but never changes skin, height or hearing aids; and anything can be undone.
 
 ## Tuning numbers
 | What | Where |

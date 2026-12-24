@@ -8,7 +8,7 @@ import { STARS_PER_GIFT } from '../game/game.js';
 import { el, set } from './dom.js';
 import { STAR } from './wordmark.js';
 import { keyHTML, mouseHTML, outfitIcon, extraIcon, wingIcon, swatch } from './icons.js';
-import { DRESS_ROWS, GO_ROW, stepOption, dressOptions, newMenu, menuStep, Toasts, placeAt } from './logic.js';
+import { DRESS_ROWS, DRESS_TABS, GO_ROW, LOOKS_ROW, stepOption, stepRow, stepTab, chosen, dressed, surprise, dressOptions, newMenu, menuStep, Toasts, placeAt } from './logic.js';
 import { loadSettings, saveSettings, newPanel, panelStep, LEVELS, GLOW, FLOWERS, BIG, RUMBLE, SPEED, FAR, PICTURE } from './settings.js';
 import { lookOf } from '../core/input.js';
 import { drawPanel } from './panel.js';
@@ -209,7 +209,7 @@ export class UI {
   // ------------------------------------------------------------ panels
   panel(p, t, dt) {
     if (t.kind !== p.ui) {
-      if (t.panel) t.panel.remove(); const from = t.kind; t.panel = null; t.map = null; t.ring = null; t.kind = p.ui; t.sig = ''; t.go = t.over = t.press = t.raw = null; t.menu = p.ui === 'menu' ? newMenu(from === 'settings' ? 'settings' : 'play') : null; t.sm = p.ui === 'settings' ? newPanel() : null;
+      if (t.panel) t.panel.remove(); const from = t.kind; t.panel = null; t.map = null; t.ring = null; t.kind = p.ui; t.sig = ''; t.go = t.over = t.press = t.raw = null; t.menu = p.ui === 'menu' ? newMenu(from === 'settings' ? 'settings' : 'play') : null; t.sm = p.ui === 'settings' ? newPanel() : null; if (p.ui === 'dress') { p.past = []; if (p.fresh && !this.g.savedLooks[p.slot]) p.dressRow = LOOKS_ROW; p.fresh = false; } // a brand new doll starts with the ready-made looks
       if (p.ui) { t.panel = el('div', `card ${{ dress: 'dress', map: 'mapcard', settings: 'settings' }[p.ui] || 'menu'}`); t.box.append(t.panel); }
       if (p.ui === 'map') { t.map = this.maps.make(p.slot); t.panel.append(t.map.box, el('div', 'tips', `<span data-go="btn:no">${keyHTML(p.pad, 'no')}<i>✔️</i></span>`)); this.mapT = 0; }
     }
@@ -234,17 +234,20 @@ export class UI {
     drawMenu(t, p, g);
   }
   dressInput(p, nav, close, c = {}) {
-    const g = this.g, h = p.pad.hit, rows = GO_ROW + 1;
-    if (c.row !== undefined) { p.dressRow = c.row; g.fx('click'); }
-    if (c.opt !== undefined && p.dressRow < GO_ROW) { const row = DRESS_ROWS[p.dressRow], o = dressOptions(row, (k, id) => g.unlocked(k, id))[c.opt]; if (o && !o.locked) this.wear(p, row.key, o.id); }
-    if (nav === 'up' || nav === 'down') { p.dressRow = (p.dressRow + (nav === 'down' ? 1 : -1) + rows) % rows; g.fx('click'); }
+    const g = this.g, h = p.pad.hit, unlocked = (k, id) => g.unlocked(k, id), go = (row) => { p.dressRow = row; g.fx('click'); };
+    if (c.row !== undefined) go(c.row); if (c.tab !== undefined) go(DRESS_TABS[c.tab].rows[0]); if (h.prev) go(stepTab(p.dressRow, -1)); if (h.next) go(stepTab(p.dressRow, 1));
+    if (c.opt !== undefined && p.dressRow < GO_ROW) { const row = DRESS_ROWS[p.dressRow], o = dressOptions(row, unlocked)[c.opt]; if (o && !o.locked) this.wear(p, row.key, o.id); }
+    if (nav === 'up' || nav === 'down') go(stepRow(p.dressRow, nav === 'down' ? 1 : -1));
     if ((nav === 'left' || nav === 'right') && p.dressRow < GO_ROW) this.change(p, DRESS_ROWS[p.dressRow], nav === 'right' ? 1 : -1);
-    if (h.dice || c.dice) { let q; do { q = randomLook(Math.random); } while (!g.unlocked('outfit', q.outfit) || !g.unlocked('fabric', q.fabric) || !g.unlocked('extra', q.extra) || !g.unlocked('wings', q.wings)); q.skin = p.look.skin; p.look = q; g.dress('doll' + p.slot, p); g.fx('gift'); g.burst(p.x, p.y + 1, p.z, p.brand.color, 20, 3); }
-    if (h.ok || c.ok) { if (p.dressRow === GO_ROW) { p.dressRow = 4; close(); p.emote = 'cheer'; p.emoteT = 1.2; } else { p.dressRow++; g.fx('click'); } } else if (h.no || h.menu || c.no) close();
+    if (h.dice || c.dice) { this.keep(p); p.look = surprise(p.look, () => randomLook(Math.random), unlocked); g.dress('doll' + p.slot, p); g.fx('gift'); g.burst(p.x, p.y + 1, p.z, p.brand.color, 20, 3); g.dirtySave = true; }
+    if ((h.gear || c.undo) && p.past?.length) { p.look = p.past.pop(); g.dress('doll' + p.slot, p); g.fx('whoosh'); g.dirtySave = true; } // nothing a child tries is ever lost
+    if (h.ok || c.ok) { if (p.dressRow === GO_ROW) { p.dressRow = 4; close(); p.emote = 'cheer'; p.emoteT = 1.2; } else go(stepRow(p.dressRow, 1)); } else if (h.no || h.menu || c.no) close();
+    p.view = p.ui === 'dress' ? DRESS_ROWS[p.dressRow]?.view || 'all' : null; // where the mirror looks
   }
-  change(p, row, d) { this.wear(p, row.key, stepOption(row, p.look[row.key], d, (k, id) => this.g.unlocked(k, id))); }
+  keep(p) { (p.past ||= []).push(p.look); if (p.past.length > 40) p.past.shift(); }
+  change(p, row, d) { this.wear(p, row.key, stepOption(row, chosen(row, p.look), d, (k, id) => this.g.unlocked(k, id))); }
   wear(p, kind, id) {
-    const g = this.g; p.look = { ...p.look, [kind]: id };
-    g.dress('doll' + p.slot, p); g.fx('pop'); g.dirtySave = true; if (kind === 'outfit' || kind === 'fabric') { p.hairV[2] += 3; g.burst(p.x, p.y + 0.7, p.z, p.brand.color, 8, 1.8); }
+    const g = this.g; if (chosen(DRESS_ROWS.find((r) => r.key === kind), p.look) === id) return; this.keep(p); p.look = dressed(p.look, kind, id);
+    g.dress('doll' + p.slot, p); g.fx('pop'); g.dirtySave = true; if (kind === 'outfit' || kind === 'fabric' || kind === 'style') { p.hairV[2] += 3; g.burst(p.x, p.y + 0.7, p.z, p.brand.color, 8, 1.8); }
   }
 }

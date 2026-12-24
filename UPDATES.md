@@ -2,6 +2,25 @@
 
 Newest first. One entry per working session: what changed for players, then what changed for builders.
 
+## 24 December 2026 · A bigger, friendlier wardrobe
+**For players**
+- **Ready-made looks:** 12 whole outfits, one press each, from Pop Star to Puddle Jumper.
+- **77 new choices**, 194 in all: hoodie, varsity jacket, denim, tracksuit, street and disco outfits; space buns, box braids and more hair; coloured streaks; face paint; necklaces and scarves; caps, bucket hats, kitty headphones; shades, high tops, platforms; more skin tones, hair, eye and dress colours.
+- **Everything in sight:** picture tabs, and no more scrolling to find things.
+- **Undo**, and turn the doll round with the look stick. The dice no longer changes height or hearing aids.
+- Nothing rolls or walks in front of the mirror any more.
+
+**For builders**
+- `DRESS_TABS`, `STYLES`, `STREAKS`, `PAINTS`, `NECKS`. See "Dress-up" in docs/ARCHITECTURE.md. Saves stay `v: 1`: the new look fields are optional and old dolls look the same. 158 tests.
+
+## 24 December 2026 · The feature list, and two lost wings
+**For players**
+- Dragonfly and Petal wings now show. They could be chosen before, but nothing appeared.
+
+**For builders**
+- New `docs/FEATURELIST.md`: everything in the game in one place, with a final count (303 kinds of things that day, 1,696 on the island). Start and finish there when adding content. `tests/featurelist.test.mjs` keeps the counts true.
+- `Game.build()` makes every wing in `WINGS`, and a test checks it.
+
 ## 0.3.0 · 24 December 2026 · The island comes alive
 **For players**
 - **32 new neighbours** stroll, chat, dance, play ring-a-roses and give high fives.

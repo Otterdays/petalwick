@@ -29,10 +29,12 @@ export const PLAYERS = [
   { id: 3, emblem: 'clover', name: 'Clover', glyph: '♣', color: hex('#17C3A2'), css: '#17C3A2' },
 ];
 
-export const SKIN = ['#FFE3D1', '#FAD1B5', '#EDB98F', '#D99A6C', '#BD7A4E', '#97592F', '#70401F', '#4E2A17'].map(hex);
+// Saved looks keep a colour's place in its list: only ever add at the END. The wardrobe sorts skin tones for the eye.
+export const SKIN = ['#FFE3D1', '#FAD1B5', '#EDB98F', '#D99A6C', '#BD7A4E', '#97592F', '#70401F', '#4E2A17',
+  '#C98A5E', '#A8683D', '#835030', '#3A1F12'].map(hex);
 export const HAIR = ['#2B1B1E', '#5A3221', '#8E5330', '#C98545', '#F2C76B', '#FBE7B2', '#D9543A', '#FF7FB4',
-  '#B98BFF', '#6EC6FF', '#5FDDBE', '#F4F0FF'].map(hex);
-export const EYES = ['#5B3A29', '#3E8E5A', '#3C86D8', '#8A5BE0', '#D9822B', '#D94F8C'];
+  '#B98BFF', '#6EC6FF', '#5FDDBE', '#F4F0FF', '#8A1F3D', '#3D6FE0', '#2FA36B', '#C4BFD0', '#FF9A3D', '#6A3FC4'].map(hex);
+export const EYES = ['#5B3A29', '#3E8E5A', '#3C86D8', '#8A5BE0', '#D9822B', '#D94F8C', '#7F8FA6', '#9A7B3E', '#2FB5B0', '#33222E'];
 
 // [main, trim, accent]
 export const FABRIC = [
@@ -40,6 +42,8 @@ export const FABRIC = [
   ['#4FD1B0', '#DDFBF1', '#FFE08A'], ['#FFC94D', '#FFF4CF', '#FF7FB4'], ['#FF8E72', '#FFE5DA', '#8FE3C8'],
   ['#FFF1F7', '#FFB6D3', '#B79CFF'], ['#C03A82', '#FF9CC6', '#FFCB57'], ['#4B5BD6', '#BFD0FF', '#FFE9A8'],
   ['#2E1F4D', '#B79CFF', '#FFCB57'], ['#E8456B', '#FFD0DA', '#FFE08A'], ['#63B84E', '#E3F7CF', '#FFCB57'], ['#4F7CB8', '#FFF4CF', '#FF8E72'],
+  ['#1E9BA8', '#CFF5F2', '#FFCB57'], ['#D7263D', '#FFF6EC', '#4A2355'], ['#A8D93A', '#F4FFD6', '#FF5FA2'], ['#8A5A44', '#FFE3C9', '#8FE3C8'],
+  ['#C9C4DA', '#FFFFFF', '#B79CFF'], ['#FF7A3D', '#FFF0D6', '#7CCBFF'], ['#3A2A3F', '#FF9CC6', '#8FE3C8'],
 ].map((r) => r.map(hex));
 
 export const OUTFITS = [
@@ -57,6 +61,12 @@ export const OUTFITS = [
   { id: 'festive',   name: 'Festival Drape' },
   { id: 'kimono',    name: 'Blossom Robe' },
   { id: 'coat',      name: 'Snuggle Coat' },
+  { id: 'hoodie',    name: 'Comfy Hoodie' },
+  { id: 'varsity',   name: 'Varsity Jacket' },
+  { id: 'denim',     name: 'Denim Day' },
+  { id: 'track',     name: 'Sporty Stripes' },
+  { id: 'street',    name: 'Street Dancer' },
+  { id: 'disco',     name: 'Disco Jumpsuit' },
 ];
 export const HAIRSTYLES = [
   { id: 'waves',  name: 'Long Waves' },
@@ -72,6 +82,11 @@ export const HAIRSTYLES = [
   { id: 'cornrows', name: 'Cornrows' },
   { id: 'crop',     name: 'Short Crop' },
   { id: 'hijab',    name: 'Hijab' },
+  { id: 'spacebuns', name: 'Space Buns' },
+  { id: 'halfup',    name: 'Waves and Topknot' },
+  { id: 'boxbraids', name: 'Box Braids' },
+  { id: 'mermaid',   name: 'Mermaid Braid' },
+  { id: 'crownbraid', name: 'Braid Crown' },
 ];
 export const EXTRAS = [
   { id: 'none',   name: 'Nothing' },
@@ -86,6 +101,11 @@ export const EXTRAS = [
   { id: 'phones', name: 'Headphones' },
   { id: 'clips',  name: 'Star Clips' },
   { id: 'backpack', name: 'Backpack' },
+  { id: 'cap',      name: 'Star Cap' },
+  { id: 'bucket',   name: 'Bucket Hat' },
+  { id: 'catphones', name: 'Kitty Headphones' },
+  { id: 'bunny',    name: 'Bunny Ears' },
+  { id: 'daisy',    name: 'Big Daisy' },
 ];
 export const WINGS = [
   { id: 'fairy',     name: 'Fairy' },
@@ -97,11 +117,32 @@ export const WINGS = [
 // Looks added after the first release. The FIRST entry of each list is what a saved look without the field shows.
 export const EYE_SHAPES = [{ id: 'round', name: 'Round' }, { id: 'almond', name: 'Almond' }, { id: 'sparkle', name: 'Sparkly' }, { id: 'gentle', name: 'Gentle' }];
 export const CHEEKS = [{ id: 'rosy', name: 'Rosy' }, { id: 'freckles', name: 'Freckles' }, { id: 'hearts', name: 'Hearts' }, { id: 'stars', name: 'Stars' }, { id: 'rainbow', name: 'Rainbows' }, { id: 'natural', name: 'Just Me' }];
-export const SHOES = [{ id: 'match', name: 'Matching' }, { id: 'sneakers', name: 'Trainers' }, { id: 'boots', name: 'Boots' }, { id: 'sandals', name: 'Sandals' }, { id: 'bunny', name: 'Bunny Slippers' }];
-export const PRINTS = [{ id: 'plain', name: 'Plain' }, { id: 'dots', name: 'Spots' }, { id: 'stars', name: 'Stars' }, { id: 'flowers', name: 'Flowers' }, { id: 'rainbow', name: 'Rainbow Spots' }];
-export const SPECS = [{ id: 'none', name: 'No Glasses' }, { id: 'round', name: 'Round' }, { id: 'square', name: 'Square' }, { id: 'heart', name: 'Heart' }, { id: 'star', name: 'Star' }];
+export const SHOES = [{ id: 'match', name: 'Matching' }, { id: 'sneakers', name: 'Trainers' }, { id: 'boots', name: 'Boots' }, { id: 'sandals', name: 'Sandals' }, { id: 'bunny', name: 'Bunny Slippers' }, { id: 'hightops', name: 'High Tops' }, { id: 'platforms', name: 'Rainbow Platforms' }, { id: 'glitter', name: 'Sparkle Shoes' }];
+export const PRINTS = [{ id: 'plain', name: 'Plain' }, { id: 'dots', name: 'Spots' }, { id: 'stars', name: 'Stars' }, { id: 'flowers', name: 'Flowers' }, { id: 'rainbow', name: 'Rainbow Spots' }, { id: 'hearts', name: 'Little Hearts' }, { id: 'clouds', name: 'Clouds' }, { id: 'butterflies', name: 'Butterflies' }];
+export const SPECS = [{ id: 'none', name: 'No Glasses' }, { id: 'round', name: 'Round' }, { id: 'square', name: 'Square' }, { id: 'heart', name: 'Heart' }, { id: 'star', name: 'Star' }, { id: 'shades', name: 'Cool Shades' }, { id: 'cateye', name: 'Cat Eye' }, { id: 'flower', name: 'Flower' }];
 export const AIDS = [{ id: 'none', name: 'None' }, { id: 'sky', name: 'Blue Hearing Aids' }, { id: 'rose', name: 'Pink Hearing Aids' }, { id: 'star', name: 'Star Hearing Aids' }];
 export const HEIGHTS = [{ id: 1, name: 'Middle' }, { id: 0.93, name: 'Little' }, { id: 1.06, name: 'Tall' }];
+export const STREAKS = [{ id: 'none', name: 'No Streaks' }, { id: 'pink', name: 'Pink Streaks', color: '#FF5FA2' }, { id: 'blue', name: 'Blue Streaks', color: '#4FA8FF' }, { id: 'purple', name: 'Purple Streaks', color: '#9A6BFF' },
+  { id: 'mint', name: 'Mint Streaks', color: '#4FE0B8' }, { id: 'gold', name: 'Gold Streaks', color: '#FFCB57' }, { id: 'rainbow', name: 'Rainbow Streaks' }];
+export const PAINTS = [{ id: 'none', name: 'No Face Paint' }, { id: 'butterfly', name: 'Butterfly Face' }, { id: 'cat', name: 'Kitty Whiskers' }, { id: 'tiger', name: 'Tiger' }, { id: 'flowers', name: 'Flower Face' }, { id: 'glitter', name: 'Festival Glitter' }, { id: 'mask', name: 'Hero Mask' }];
+export const NECKS = [{ id: 'none', name: 'Nothing Here' }, { id: 'beads', name: 'Rainbow Beads' }, { id: 'locket', name: 'Heart Locket' }, { id: 'scarf', name: 'Cosy Scarf' }, { id: 'bandana', name: 'Bandana' }, { id: 'garland', name: 'Flower Garland' }, { id: 'bowtie', name: 'Bow Tie' }, { id: 'medal', name: 'Star Medal' }];
+// Whole outfits in one press, for the smallest hands. They change clothes only: never a child's skin, hair, face, glasses or
+// hearing aids. Nothing here may still be wrapped as a gift (tested).
+const style = (id, name, outfit, fabric, extra, shoes, print, neck) => ({ id, name, look: { outfit, fabric, extra, shoes, print, neck } });
+export const STYLES = [
+  style('popstar', 'Pop Star', 'disco', 0, 'catphones', 'platforms', 'plain', 'none'),
+  style('cosy', 'Cosy Day', 'hoodie', 1, 'beanie', 'bunny', 'clouds', 'none'),
+  style('champion', 'Champion', 'track', 14, 'cap', 'hightops', 'plain', 'medal'),
+  style('artist', 'Little Artist', 'dungarees', 12, 'bucket', 'hightops', 'rainbow', 'bandana'),
+  style('blossom', 'Blossom Fairy', 'tutu', 6, 'flower', 'glitter', 'flowers', 'garland'),
+  style('cool', 'Cool Crew', 'varsity', 10, 'phones', 'sneakers', 'plain', 'none'),
+  style('dancer', 'Show Time', 'street', 19, 'cap', 'hightops', 'stars', 'beads'),
+  style('sunny', 'Sunny Picnic', 'denim', 4, 'sunhat', 'sandals', 'flowers', 'locket'),
+  style('astronaut', 'Moon Explorer', 'space', 2, 'none', 'match', 'plain', 'none'),
+  style('puddles', 'Puddle Jumper', 'rain', 3, 'bucket', 'match', 'dots', 'none'),
+  style('hero', 'Brave Hero', 'knight', 11, 'none', 'boots', 'plain', 'none'),
+  style('party', 'Birthday Party', 'twirl', 18, 'bow', 'glitter', 'hearts', 'locket'),
+];
 // Places off the beaten path. None of them has a lantern; they are just worth finding.
 export const PLACES = {
   petalspire: 'Petal Spire', cloudgarden: 'Cloud Garden', treehouses: 'Nestling Treehouses', fairyspire: 'Fairy Spires',

@@ -1,9 +1,9 @@
 // The Petalwick doll: one skeleton, mix-and-match hair / outfit / extras, merged into a single draw call per doll.
 import { TAU, clamp } from '../core/math.js';
-import { MeshBuilder, starOutline } from '../gfx/meshbuilder.js';
+import { MeshBuilder, starOutline, heartOutline } from '../gfx/meshbuilder.js';
 import { Skeleton } from './rig.js';
 import { C, FABRIC, HAIR, SKIN, EYES, OUTFITS, HAIRSTYLES, EXTRAS, WINGS, hex, mix,
-  EYE_SHAPES, CHEEKS, SHOES, PRINTS, SPECS, AIDS, HEIGHTS } from '../brand.js';
+  EYE_SHAPES, CHEEKS, SHOES, PRINTS, SPECS, AIDS, HEIGHTS, STREAKS, PAINTS, NECKS } from '../brand.js';
 
 export const B = { hips: 0, spine: 1, chest: 2, head: 3, hairA: 4, hairB: 5, armL: 6, foreL: 7, armR: 8, foreR: 9, legL: 10, shinL: 11, legR: 12, shinR: 13, skirt: 14, wingL: 15, wingR: 16 };
 export const DOLL = new Skeleton([
@@ -16,7 +16,7 @@ const M = { cloth: 0, skin: 1, hair: 2, glitter: 3, face: 4, gloss: 5, glow: 6, 
 const W = C.white;
 
 /** Fields added after the first release. Each default is the old appearance, so saved looks never change. */
-const NEWER = { eyes: 'round', cheeks: 'rosy', shoes: 'match', print: 'plain', specs: 'none', aid: 'none', height: 1, buddy: 'none' };
+const NEWER = { eyes: 'round', cheeks: 'rosy', shoes: 'match', print: 'plain', specs: 'none', aid: 'none', height: 1, buddy: 'none', streak: 'none', paint: 'none', neck: 'none' };
 const BUDDY_IDS = ['none', 'fairy', 'butterflies', 'cloud', 'kite', 'star']; // the motion code owns what these do
 export const defaultLook = (k = 0) => ({ ...NEWER, ...[
   { skin: 1, hair: 'waves', hairCol: 4, eye: 2, outfit: 'twirl', fabric: 0, extra: 'bow', wings: 'fairy' },
@@ -28,7 +28,7 @@ export const randomLook = (r) => {
   const p = (a) => a[Math.floor(r() * a.length)], n = (a) => Math.floor(r() * a.length), rare = (a, odds) => (r() < odds ? p(a).id : a[0].id);
   return { skin: n(SKIN), hair: p(HAIRSTYLES).id, hairCol: n(HAIR), eye: n(EYES), outfit: p(OUTFITS).id, fabric: n(FABRIC), extra: p(EXTRAS).id, wings: p(WINGS).id,
     eyes: p(EYE_SHAPES).id, cheeks: rare(CHEEKS, 0.5), shoes: rare(SHOES, 0.4), print: rare(PRINTS, 0.35), specs: rare(SPECS, 0.25), aid: rare(AIDS, 0.1),
-    height: p(HEIGHTS).id, buddy: BUDDY_IDS[n(BUDDY_IDS)] };
+    height: p(HEIGHTS).id, buddy: BUDDY_IDS[n(BUDDY_IDS)], streak: rare(STREAKS, 0.3), paint: rare(PAINTS, 0.15), neck: rare(NECKS, 0.4) };
 };
 /** long gowns take daintier steps */
 export const stride = (look) => ({ gown: 0.5, tide: 0.32, festive: 0.5, kimono: 0.42 }[look.outfit] ?? 1);
@@ -56,6 +56,13 @@ export function buildDoll(look, q = 1) {
     } else if (style === 'sneakers') {
       upper(M.cloth, main); sole(W, 0.026, 1.04); use(M.cloth, K, W); m.ball(x, 0.042, 0.096, 0.037, 0.030, 0.032, 9, 6);
       shaft(main, W, 0.095, 0.040); if (fine) for (let k = 0; k < 3; k++) { use(M.cloth, K, W); m.ball(x, 0.089 - k * 0.006, 0.048 + k * 0.020, 0.022, 0.005, 0.006, 6, 4); }
+    } else if (style === 'hightops') {
+      upper(M.cloth, main); sole(W, 0.026, 1.04); use(M.cloth, K, W); m.ball(x, 0.042, 0.096, 0.037, 0.030, 0.032, 9, 6); shaft(main, trim, 0.18, 0.047);
+      if (fine) { for (let k = 0; k < 4; k++) { use(M.cloth, K, W); m.ball(x, 0.090 + k * 0.022, 0.058 - k * 0.004, 0.020, 0.005, 0.008, 6, 4); } m.push(s * 0.069 + s * 0.047, 0.125, 0, s * Math.PI / 2); use(M.gloss, K, C.gold); m.extrude(starOutline(0.020), 0.006, 0, 0, 0); m.pop(); }
+    } else if (style === 'platforms') {
+      upper(M.gloss, main, 0.050); [C.rose, C.butter, C.mint, C.sky].forEach((c, k) => { use(M.cloth, K, c); m.ball(x, 0.010 + k * 0.011, 0.034, 0.056, 0.012, 0.101, 12, 4); }); shaft(main, accent, 0.115, 0.040);
+    } else if (style === 'glitter') {
+      upper(M.glitter, main, 0.046); sole(mix(main, W, 0.5), 0.018); use(M.glitter, K, main); m.torus(s * 0.069, 0.078, 0.004, 0.035, 0.008, 12, 5, 0, TAU, 'y'); if (fine) { use(M.gloss, K, accent); for (const e of [1, -1]) m.ball(x + e * 0.018, 0.090, 0.084, 0.018, 0.013, 0.010, 8, 5); m.color(W); m.ball(x, 0.091, 0.092, 0.008, 0.008, 0.008, 6, 4); }
     } else if (style === 'boots') {
       upper(M.gloss, main, 0.048); sole(C.plum, 0.023, 1.05); shaft(main, accent, 0.25, 0.052); if (fine) { use(M.gloss, K, C.gold); m.ball(s * 0.069 + s * 0.052, 0.17, 0, 0.008, 0.014, 0.014, 6, 4); }
     } else if (style === 'sandals') {
@@ -71,6 +78,7 @@ export function buildDoll(look, q = 1) {
   }
 
   // ------------------------------------------------------------ body
+  const jean = hex('#6F93C9'), jeanLight = mix(jean, W, 0.4);
   const leather = hex('#8A5A44'), sock = mix(accent, W, 0.5), deep = mix(C.plum, main, 0.35), suit = mix(W, C.sky, 0.10), steel = mix(C.lilac, W, 0.45);
   const wear = { // [torso, sleeve upper, sleeve lower, thigh, shin, shoe]
     twirl: [main, main, skin, trim, trim, accent], skater: [trim, trim, trim, deep, deep, W],
@@ -81,12 +89,15 @@ export function buildDoll(look, q = 1) {
     knight: [steel, steel, steel, mix(steel, C.plum, 0.25), steel, mix(C.gold, leather, 0.35)],
     festive: [main, main, skin, trim, trim, accent], kimono: [main, main, main, trim, W, accent],
     coat: [main, main, main, mix(C.plum, trim, 0.2), mix(C.plum, trim, 0.2), leather],
+    hoodie: [main, main, main, deep, deep, W], varsity: [main, W, W, jean, jean, W], denim: [trim, jean, jean, deep, deep, accent],
+    track: [main, main, main, main, main, W], street: [main, main, trim, mix(accent, C.plum, 0.45), mix(accent, C.plum, 0.45), W], disco: [main, main, main, main, main, accent],
   }[O] || [main, main, skin, trim, trim, accent];
-  const [top, slvU, slvL, thigh, shin, shoe] = wear, bodyMat = O === 'gown' || O === 'tide' || O === 'tutu' ? M.glitter : M.cloth;
+  const [top, slvU, slvL, thigh, shin, shoe] = wear, bodyMat = O === 'gown' || O === 'tide' || O === 'tutu' || O === 'disco' ? M.glitter : M.cloth;
+  const TREWS = ['hoodie', 'varsity', 'track', 'street', 'disco'].includes(O); // the newer outfits with trousers
   const fine = q > 0.7; // details too small to see from across the plaza
-  const padded = O === 'space' ? 1.3 : O === 'coat' || O === 'rain' ? 1.14 : O === 'knight' ? 1.12 : 1;
-  const seat = O === 'explore' || O === 'dungarees' ? main : O === 'football' ? trim : O === 'rain' || O === 'coat' ? thigh : O === 'knight' ? thigh : top;
-  const tuck = ['explore', 'dungarees', 'football', 'space'].includes(O) ? 0.72 : 1; // trousers: legs meet in one smooth seam, with no hip shape showing between them
+  const padded = O === 'space' ? 1.3 : O === 'coat' || O === 'rain' || O === 'varsity' ? 1.14 : O === 'knight' || O === 'hoodie' ? 1.12 : O === 'track' || O === 'denim' ? 1.08 : 1;
+  const seat = O === 'explore' || O === 'dungarees' ? main : O === 'football' ? trim : O === 'rain' || O === 'coat' ? thigh : O === 'knight' || TREWS ? thigh : top;
+  const tuck = ['explore', 'dungarees', 'football', 'space'].includes(O) || TREWS ? 0.72 : 1; // trousers: legs meet in one smooth seam, with no hip shape showing between them
   tube(bodyMat, [ // torso
     [[0, 0.70, 0], 0.085 * tuck, seat, B.hips, B.hips, 0, 0.07 * tuck * tuck], [[0, 0.77, 0], 0.108, seat, B.hips, B.hips, 0, 0.082 * tuck], [[0, 0.86, 0], 0.082, seat, B.hips, B.spine, 0.6, 0.066],
     [[0, 0.93, 0], 0.078, top, B.spine, B.chest, 0.5, 0.062], [[0, 1.02, 0], 0.092, top, B.chest, B.chest, 0, 0.07], [[0, 1.09, 0], 0.098, top, B.chest, B.chest, 0, 0.064], [[0, 1.135, 0], 0.07, top, B.chest, B.chest, 0, 0.052], [[0, 1.15, 0], 0.045, top, B.chest, B.chest, 0, 0.042],
@@ -104,7 +115,7 @@ export function buildDoll(look, q = 1) {
     const paw = O === 'space' ? mix(main, W, 0.35) : O === 'knight' ? steel : skin, pm = paw === skin ? M.skin : M.cloth, ps = paw === skin ? 1 : 1.12;
     tube(pm, [[[s * 0.176, 0.772, 0.010], 0.0200 * ps, paw, F], [[s * 0.180, 0.742, 0.014], 0.0215 * ps, paw, F, F, 0, 0.034 * ps], [[s * 0.182, 0.712, 0.018], 0.0200 * ps, paw, F, F, 0, 0.033 * ps], [[s * 0.181, 0.692, 0.022], 0.0145 * ps, paw, F, F, 0, 0.025 * ps], [[s * 0.180, 0.682, 0.024], 0.004, paw, F]], 10);
     tube(pm, [[[s * 0.173, 0.750, 0.030], 0.013 * ps, paw, F], [[s * 0.166, 0.730, 0.050], 0.0115 * ps, paw, F], [[s * 0.165, 0.710, 0.055], 0.0085 * ps, paw, F]], 6);
-    const lm = thigh === skin ? M.skin : M.cloth, wide = O === 'explore' || O === 'dungarees' ? 1.28 : O === 'space' ? 1.35 : O === 'rain' || O === 'coat' || O === 'knight' ? 1.12 : 1;
+    const lm = thigh === skin ? M.skin : O === 'disco' ? M.glitter : M.cloth, wide = O === 'disco' ? 1.12 : O === 'explore' || O === 'dungarees' || TREWS ? 1.28 : O === 'space' ? 1.35 : O === 'rain' || O === 'coat' || O === 'knight' ? 1.12 : 1;
     const bare = O === 'football' ? skin : null; // shorts end above the knee, long socks start below it
     tube(lm, [[[s * 0.052, 0.79, 0], 0.064 * wide, thigh, T, B.hips, 0.4], [[s * 0.060, 0.70, 0], 0.064 * wide, thigh, T], [[s * 0.064, 0.55, 0.004], 0.054 * wide, thigh, T], [[s * 0.066, 0.485, 0.005], 0.050 * wide, thigh, T, K, 0.15], [[s * 0.066, 0.44, 0.006], 0.046 * wide, bare || thigh, T, K, 0.45], [[s * 0.067, 0.39, 0.004], 0.045 * wide, shin, T, K, 0.85], [[s * 0.068, 0.28, -0.008], 0.048 * wide, shin, K], [[s * 0.069, 0.12, 0], 0.034 * wide, shin, K], [[s * 0.069, 0.075, 0], 0.031 * wide, shin, K]], 10);
     if (O === 'football') { use(M.cloth, K, main); m.torus(s * 0.0675, 0.365, -0.002, 0.043, 0.008, 12, 5, 0, TAU, 'y'); m.torus(s * 0.068, 0.335, -0.004, 0.045, 0.008, 12, 5, 0, TAU, 'y'); }
@@ -116,6 +127,15 @@ export function buildDoll(look, q = 1) {
     if (O === 'rain') { use(M.cloth, F, accent); m.torus(s * 0.173, 0.79, 0.008, 0.032, 0.008, 12, 5, 0, TAU, 'y'); }
     if (O === 'knight') { use(M.gloss, U, C.gold); m.ball(s * 0.122, 1.103, 0, 0.060, 0.036, 0.058, 11, 7); use(M.gloss, F, C.gold); m.torus(s * 0.173, 0.79, 0.008, 0.031, 0.010, 12, 5, 0, TAU, 'y'); }
     if (O === 'football') { use(M.cloth, U, trim); m.torus(s * 0.150, 0.962, 0, 0.035, 0.009, 12, 5, 0, TAU, 'y'); }
+    if (O === 'hoodie' || O === 'varsity' || O === 'denim' || O === 'track') { use(M.cloth, F, O === 'denim' ? jeanLight : O === 'varsity' ? main : trim); m.torus(s * 0.173, 0.79, 0.008, 0.031, 0.010, 12, 5, 0, TAU, 'y'); }
+    if (O === 'hoodie' || O === 'track') { use(M.cloth, K, O === 'track' ? trim : mix(deep, W, 0.2)); m.torus(s * 0.069, 0.105, 0, 0.043, 0.011, 12, 5, 0, TAU, 'y'); }
+    if (O === 'varsity') { use(M.cloth, K, jeanLight); m.torus(s * 0.069, 0.105, 0, 0.046, 0.012, 12, 5, 0, TAU, 'y'); }
+    if (O === 'track') { // a stripe down each arm and leg
+      tube(M.cloth, [[[s * 0.150, 1.085, 0], 0.010, trim, U], [[s * 0.172, 1.01, 0], 0.011, trim, U], [[s * 0.185, 0.95, 0], 0.010, trim, U, F, 0.35]], 6); tube(M.cloth, [[[s * 0.189, 0.92, 0], 0.010, trim, U, F, 0.6], [[s * 0.200, 0.81, 0.008], 0.009, trim, F]], 6);
+      tube(M.cloth, [[[s * 0.126, 0.75, 0], 0.013, trim, T], [[s * 0.131, 0.60, 0.003], 0.012, trim, T], [[s * 0.127, 0.45, 0.005], 0.011, trim, T, K, 0.4]], 6); tube(M.cloth, [[[s * 0.123, 0.43, 0.005], 0.011, trim, T, K, 0.6], [[s * 0.126, 0.28, -0.008], 0.011, trim, K], [[s * 0.112, 0.13, 0], 0.010, trim, K]], 6);
+    }
+    if (O === 'street') { use(M.cloth, U, main); m.ball(s * 0.142, 0.995, 0, 0.056, 0.050, 0.054, 11, 7); use(M.cloth, T, mix(accent, C.plum, 0.32)); m.ball(s * 0.128, 0.575, 0.004, 0.018, 0.045, 0.040, 9, 6); m.color(mix(accent, W, 0.3)); m.ball(s * 0.138, 0.605, 0.004, 0.013, 0.012, 0.038, 8, 4); }
+    if (O === 'disco') tube(M.glitter, [[[s * 0.067, 0.42, 0.005], 0.050, main, T, K, 0.6], [[s * 0.069, 0.28, 0], 0.060, main, K], [[s * 0.073, 0.14, 0.004], 0.082, mix(main, trim, 0.5), K], [[s * 0.076, 0.062, 0.008], 0.098, trim, K], [[s * 0.076, 0.058, 0.008], 0.060, trim, K]], 16);
     if (O === 'kimono') tube(M.cloth, [[[s * 0.140, 1.00, 0], 0.042, main, U, F, 0.1, 0.040], [[s * 0.162, 0.90, -0.012], 0.044, main, U, F, 0.8, 0.075], [[s * 0.180, 0.80, -0.016], 0.046, main, F, F, 0, 0.095], [[s * 0.184, 0.772, -0.016], 0.044, accent, F, F, 0, 0.092]], 12);
   }
 
@@ -132,6 +152,7 @@ export function buildDoll(look, q = 1) {
   const collar = (col) => { for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; use(M.cloth, B.chest, col); m.ball(Math.sin(a) * 0.056, 1.142, Math.cos(a) * 0.048, 0.021, 0.014, 0.021, 7, 5); } };
   const bow = (x, y, z, s, col, bone, mat = M.cloth) => { const dk = mix(col, C.plum, 0.16); use(mat, bone, col); for (const q of [-1, 1]) { m.ball(x + q * s * 0.58, y + s * 0.1, z, s * 0.52, s * 0.38, s * 0.24, 10, 7, (cp, nx) => mix(dk, col, 0.35 + 0.65 * Math.abs(nx))); m.color(dk); m.tube([[x + q * s * 0.1, y, z], [x + q * s * 0.3, y - s * 0.5, z + s * 0.05], [x + q * s * 0.42, y - s * 0.95, z]], s * 0.11, 6, s * 0.18); } m.color(mix(col, W, 0.4)); m.ball(x, y + s * 0.05, z + s * 0.08, s * 0.19, s * 0.21, s * 0.18, 8, 6); };
   function shell(rows) { tube(M.cloth, rows.map(([y, rx, rz, c]) => [[0, y, 0], rx, c, y < 0.85 ? B.hips : y < 0.99 ? B.spine : B.chest, y < 0.85 ? B.spine : y < 0.99 ? B.spine : B.chest, y < 0.85 ? 0.6 : 0, rz]), 18); }
+  const heartShape = (r) => heartOutline(r, 20);
   const heart = (x, y, z, s, col, bone) => { use(M.gloss, bone, col); for (const e of [-1, 1]) m.ball(x + e * s * 0.45, y + s * 0.25, z, s * 0.58, s * 0.58, s * 0.4, 8, 6); tube(M.gloss, [[[x, y + s * 0.15, z], s * 0.95, col, bone, bone, 0, s * 0.35], [[x, y - s * 0.95, z], s * 0.08, col, bone, bone, 0, s * 0.1]], 8); };
   const blossom = (x, y, z, yaw, s, col, bone, bone2 = bone, weight = 0) => { m.set({ mat: M.cloth, bone, bone2, weight, tint: 0 }); m.color(col); for (let p = 0; p < 5; p++) { const b = p / 5 * TAU; m.ball(x + Math.cos(b) * Math.cos(yaw) * s * 0.7, y + Math.sin(b) * s * 0.7, z - Math.cos(b) * Math.sin(yaw) * s * 0.7, s * 0.52, s * 0.52, s * 0.4, 6, 4); } m.color(C.gold); m.ball(x + Math.sin(yaw) * s * 0.35, y, z + Math.cos(yaw) * s * 0.35, s * 0.4, s * 0.4, s * 0.4, 6, 4); };
   /** a print of little shapes over the clothes, fitted to whatever skirt or top is underneath */
@@ -142,6 +163,10 @@ export function buildDoll(look, q = 1) {
       const s = 0.021, col = kind === 'rainbow' ? [C.rose, C.peach, C.butter, C.mint, C.sky, C.lilac][k % 6] : mix(ink[0], W, 0.15);
       m.set({ mat: M.cloth, bone, bone2, weight, tint: 0 }); m.color(col);
       if (kind === 'flowers') return blossom(x, y, z, a, s, k & 1 ? ink[1] : ink[0], bone, bone2, weight);
+      const cs = Math.cos(a), sn = Math.sin(a), bit = (u, v, r, h = r) => m.ball(x + cs * u, y + v, z - sn * u, r, h, r * 0.8, 6, 4); // u runs along the cloth
+      if (kind === 'hearts') { m.color(k & 1 ? C.rose : col); for (const e of [1, -1]) bit(e * s * 0.42, s * 0.3, s * 0.55); bit(0, -s * 0.25, s * 0.6, s * 0.75); return; }
+      if (kind === 'clouds') { m.color(W); bit(0, s * 0.2, s * 0.7); for (const e of [1, -1]) bit(e * s * 0.8, 0, s * 0.5); return; }
+      if (kind === 'butterflies') { m.color(k & 1 ? ink[1] : col); for (const e of [1, -1]) { bit(e * s * 0.62, s * 0.38, s * 0.55); bit(e * s * 0.48, -s * 0.42, s * 0.4); } m.color(C.plum); bit(0, 0, s * 0.2, s * 0.8); return; }
       if (kind === 'stars') { const o = starOutline(s * 1.2); m.push(x, y, z, a); m.color(k & 1 ? C.gold : col); m.extrude(o, 0.006, 0, 0, 0); m.pop(); return; }
       m.ball(x + Math.sin(a) * 0.002, y, z + Math.cos(a) * 0.002, s * 0.72, s * 0.72, s * 0.72, 7, 5);
     };
@@ -153,7 +178,7 @@ export function buildDoll(look, q = 1) {
       const [y0, r0, , w0] = rows[i - 1], [y1, r1, , w1] = rows[i], t = clamp((y0 - y) / (y0 - y1 || 1), 0, 1), r = (r0 + (r1 - r0) * t) * (1 + Math.cos(a * hem.folds) * hem.ruffle * 0.6) + 0.004;
       stamp(k, Math.sin(a) * r, y, Math.cos(a) * r * 0.94, a, B.hips, B.skirt, w0 + (w1 - w0) * t);
     }
-    const chest = { skater: [0.096, 0.088], space: [0.098, 0.090], knight: [0.096, 0.090], coat: [0.098, 0.096], rain: [0.096, 0.094], football: [0.084, 0.084], explore: [0.088, 0.088] }[O] || [0.076, 0.070];
+    const chest = { skater: [0.096, 0.088], space: [0.098, 0.090], knight: [0.096, 0.090], coat: [0.098, 0.096], rain: [0.096, 0.094], football: [0.084, 0.084], explore: [0.088, 0.088], hoodie: [0.099, 0.095], varsity: [0.099, 0.095], denim: [0.090, 0.088], track: [0.091, 0.089], street: [0.103, 0.099] }[O] || [0.076, 0.070];
     const spots = [[-0.045, 1.06], [0.048, 0.99], [-0.030, 0.955], [0.035, 1.075], [0.0, 1.0]];
     for (let k = 0; k < (hem ? 3 : 5); k++) { const [x, y] = spots[k]; stamp(k + 1, x, y, chest[0] - x * x * 4, x * 6, B.chest, B.chest, 0); }
     if (!hem) for (let k = 0; k < 5; k++) { const [x, y] = spots[k]; stamp(k + 2, -x, y, -chest[1] + x * x * 4, Math.PI - x * 6, B.chest, B.chest, 0); }
@@ -240,6 +265,35 @@ export function buildDoll(look, q = 1) {
     for (let k = 0; k < 11; k++) { const a = k / 11 * TAU; use(M.cloth, B.chest, fur); m.ball(Math.sin(a) * 0.072, 1.14, Math.cos(a) * 0.062, 0.034, 0.030, 0.034, 8, 6); }
     sash(0.885, 0.108, accent); for (let k = 0; k < 3; k++) { use(M.gloss, B.chest, leather); m.ball(0, 1.07 - k * 0.058, 0.098, 0.030, 0.009, 0.008, 8, 4); use(M.gloss, B.chest, C.gold); m.ball(0.030, 1.07 - k * 0.058, 0.098, 0.009, 0.009, 0.009, 6, 4); }
   }
+  else if (O === 'hoodie') {
+    const dk = mix(main, C.plum, 0.12);
+    shell([[0.785, 0.112, 0.092, trim], [0.82, 0.122, 0.102, trim], [0.823, 0.128, 0.106, main], [0.92, 0.120, 0.098, main], [1.03, 0.123, 0.097, main], [1.10, 0.116, 0.085, main], [1.135, 0.080, 0.064, main]]);
+    use(M.cloth, B.chest, dk); m.ball(0, 1.090, -0.098, 0.098, 0.084, 0.054, 13, 9); m.color(main); m.torus(0, 1.138, -0.008, 0.068, 0.026, 20, 7, 0, TAU, 'y');
+    use(M.cloth, B.spine, dk); m.ball(0, 0.885, 0.096, 0.066, 0.036, 0.014, 12, 7);
+    for (const s of [1, -1]) { use(M.cloth, B.chest, W); m.tube([[s * 0.024, 1.125, 0.080], [s * 0.028, 1.07, 0.098], [s * 0.026, 1.015, 0.103]], 0.0055, 5); m.ball(s * 0.026, 1.008, 0.103, 0.009, 0.012, 0.009, 6, 4); }
+    heart(0, 0.975, 0.102, 0.020, accent, B.chest);
+  } else if (O === 'varsity') {
+    shell([[0.80, 0.114, 0.094, trim], [0.835, 0.122, 0.102, trim], [0.838, 0.126, 0.105, main], [0.93, 0.116, 0.095, main], [1.03, 0.122, 0.097, main], [1.10, 0.115, 0.085, main], [1.135, 0.080, 0.064, main]]);
+    use(M.cloth, B.hips, W); m.torus(0, 0.818, 0, 0.119, 0.006, 22, 5, 0, TAU, 'y'); use(M.cloth, B.chest, trim); m.torus(0, 1.140, 0, 0.066, 0.017, 20, 6, 0, TAU, 'y'); m.color(W); m.torus(0, 1.148, 0, 0.069, 0.006, 20, 5, 0, TAU, 'y');
+    for (let k = 0; k < 5; k++) { use(M.gloss, k < 3 ? B.chest : B.spine, W); m.ball(0, 1.085 - k * 0.056, 0.089 + Math.sin(k * 0.8) * 0.010, 0.010, 0.010, 0.008, 7, 5); }
+    use(M.cloth, B.chest, W); m.extrude(starOutline(0.036), 0.014, 0.055, 1.040, 0.090); m.color(accent); m.extrude(starOutline(0.024), 0.014, 0.055, 1.040, 0.095); m.color(W); m.push(0, 1.0, -0.092, Math.PI); m.extrude(heartShape(0.055), 0.014, 0, 0, 0); m.pop();
+  } else if (O === 'denim') {
+    skirt([[0.87, 0.090, main, 0], [0.80, 0.140, main, 0.25], [0.68, 0.225, main, 0.7], [0.60, 0.262, main, 0.88], [0.597, 0.265, trim, 0.88], [0.575, 0.272, trim, 0.9]], 44, M.cloth, 0.08, 10);
+    shell([[0.875, 0.096, 0.080, jeanLight], [0.90, 0.100, 0.084, jeanLight], [0.903, 0.103, 0.086, jean], [1.03, 0.113, 0.090, jean], [1.10, 0.111, 0.080, jean], [1.135, 0.078, 0.062, jean]]);
+    use(M.cloth, B.chest, trim); m.ball(0, 1.02, 0.064, 0.034, 0.110, 0.030, 10, 8); for (const s of [1, -1]) { use(M.cloth, B.chest, jeanLight); m.ball(s * 0.048, 1.135, 0.046, 0.034, 0.012, 0.030, 9, 5); m.ball(s * 0.066, 1.045, 0.076, 0.024, 0.008, 0.012, 8, 4); use(M.gloss, B.chest, C.gold); m.ball(s * 0.066, 1.040, 0.088, 0.007, 0.007, 0.006, 6, 4); }
+    blossom(-0.070, 1.085, 0.074, -0.5, 0.017, accent, B.chest);
+  } else if (O === 'track') {
+    shell([[0.80, 0.112, 0.092, trim], [0.83, 0.118, 0.098, trim], [0.833, 0.121, 0.101, main], [0.93, 0.106, 0.087, main], [1.03, 0.114, 0.090, main], [1.10, 0.111, 0.080, main], [1.135, 0.078, 0.062, main]]);
+    use(M.cloth, B.chest, trim); m.torus(0, 1.143, 0, 0.060, 0.020, 18, 6, 0, TAU, 'y'); tube(M.gloss, [[[0, 1.13, 0.068], 0.007, W, B.chest], [[0, 1.03, 0.091], 0.007, W, B.chest], [[0, 0.93, 0.089], 0.007, W, B.spine], [[0, 0.835, 0.102], 0.007, W, B.hips, B.spine, 0.6]], 6);
+    use(M.gloss, B.chest, C.gold); m.ball(0, 1.100, 0.086, 0.007, 0.014, 0.006, 6, 4); use(M.cloth, B.chest, accent); m.extrude(starOutline(0.026), 0.012, 0.055, 1.045, 0.080); m.push(0, 1.02, -0.086, Math.PI); m.extrude(starOutline(0.050), 0.012, 0, 0, 0); m.pop();
+  } else if (O === 'street') {
+    shell([[0.735, 0.156, 0.126, trim], [0.752, 0.157, 0.127, trim], [0.755, 0.157, 0.127, main], [0.83, 0.142, 0.115, main], [0.89, 0.126, 0.104, main], [0.95, 0.120, 0.098, main], [1.04, 0.124, 0.098, main], [1.10, 0.118, 0.086, main], [1.135, 0.080, 0.064, main]]);
+    use(M.cloth, B.chest, trim); m.torus(0, 1.140, 0, 0.066, 0.013, 18, 6, 0, TAU, 'y'); m.color(accent); m.extrude(starOutline(0.056), 0.012, 0, 1.005, 0.094); m.color(W); m.extrude(starOutline(0.034), 0.014, 0, 1.005, 0.098);
+  } else if (O === 'disco') {
+    sash(0.885, 0.088, C.gold); use(M.gloss, B.spine, C.gold); m.extrude(starOutline(0.040), 0.016, 0, 0.885, 0.080);
+    for (const s of [1, -1]) { use(M.cloth, B.chest, trim); m.ball(s * 0.044, 1.128, 0.050, 0.042, 0.012, 0.032, 10, 5); use(M.glitter, s > 0 ? B.foreL : B.foreR, trim); m.torus(s * 0.173, 0.785, 0.008, 0.035, 0.014, 14, 6, 0, TAU, 'y'); }
+    for (let k = 0; k < 9; k++) { const a = -1.2 + k * 0.3; use(M.gloss, B.chest, [C.rose, C.butter, C.sky][k % 3]); m.ball(Math.sin(a) * 0.088, 1.050 - Math.cos(a) * 0.030, Math.cos(a) * 0.072, 0.010, 0.010, 0.008, 6, 4); }
+  }
   decorate();
 
   // ------------------------------------------------------------ head + face
@@ -273,12 +327,29 @@ export function buildDoll(look, q = 1) {
   }
   const fringe = (side = 1, n = 7) => { for (let k = 0; k < n; k++) { const t = k / (n - 1), x = (-0.135 + t * 0.27) * side, d = Math.abs(t - 0.35); lock([[0.045 * side, HY + 0.205, 0.045], [x * 0.75, HY + 0.172, 0.135], [x * 1.08, HY + 0.105, 0.172 - x * x * 1.6], [x * 1.22, HY + 0.040 - d * 0.055, 0.178 - x * x * 2.6]], 0.050, 0.030, hair, mix(hair, hi, 0.7), null, 8); } };
   const sideLocks = (len, r = 0.036) => { for (const s of [1, -1]) lock([[s * 0.12, HY + 0.14, 0.09], [s * 0.185, HY + 0.04, 0.085], [s * 0.198, HY - 0.08, 0.075], [s * 0.185, HY - len, 0.085]], r, 0.010, hair, hi); };
-  if (H === 'waves') {
+  const hair0 = m.count;
+  if (H === 'waves' || H === 'halfup') {
     fringe(1); sideLocks(0.27, 0.042);
     // one soft S-wave that every lock shares, so from behind it reads as a flowing sheet and not as separate sticks
     for (let k = 0; k < 11; k++) { const a = -1.45 + k / 10 * 2.9, x = Math.sin(a) * 0.165, z = -Math.cos(a) * 0.150 - 0.012, pts = [[x * 0.7, HY + 0.10, z * 0.85]], wt = [0];
       for (let q = 1; q <= 8; q++) { const t = q / 8, flare = 1.10 + Math.sin(t * Math.PI) * 0.13 - t * t * 0.12, wave = Math.sin(t * TAU * 1.35 + k * 0.18) * 0.024 * Math.min(1, t * 2); pts.push([x * flare + Math.cos(a) * wave, HY + 0.10 - t * 0.71, z * flare - 0.035 * t + Math.sin(a) * wave]); wt.push(t * t * 0.6 + t * 1.4); }
       lock(pts, 0.074, 0.030, k & 1 ? hair : mix(hair, lo, 0.09), mix(hair, hi, 0.75), wt, 9); }
+    if (H === 'halfup') { use(M.hair, Hr, hair); const cy = HY + 0.262, cz = -0.055; m.ball(0, cy, cz, 0.078, 0.070, 0.076, 14, 10); for (let k = 0; k < 7; k++) { const a = k / 7 * TAU; m.color(k & 1 ? hair : hi); m.ball(Math.cos(a) * 0.044, cy + 0.012 + (k % 2) * 0.012, cz + Math.sin(a) * 0.044, 0.040, 0.044, 0.040, 8, 6); } use(M.cloth, Hr, accent); m.torus(0, cy - 0.055, cz, 0.056, 0.016, 16, 6, 0, TAU, 'y'); }
+  } else if (H === 'spacebuns') {
+    fringe(1); sideLocks(0.24, 0.028);
+    for (const s of [1, -1]) { const cx = s * 0.140, cy = HY + 0.222, cz = -0.020; use(M.hair, Hr, hair); m.ball(cx, cy, cz, 0.076, 0.072, 0.074, 14, 10); for (let k = 0; k < 11; k++) { const t = k / 10, a = t * TAU * 1.7, r = 0.064 * (1 - t * 0.85); m.color(k & 1 ? hair : hi); m.ball(cx + Math.cos(a) * r + s * t * 0.014, cy + 0.010 + t * 0.062, cz + Math.sin(a) * r, 0.030, 0.026, 0.030, 8, 6); } use(M.gloss, Hr, s > 0 ? accent : trim); m.torus(cx * 0.93, cy - 0.052, cz, 0.052, 0.013, 14, 5, 0, TAU, 'y'); }
+    for (let k = 0; k < 7; k++) { const a = -1.3 + k / 6 * 2.6, x = Math.sin(a) * 0.180, z = -Math.cos(a) * 0.168 - 0.008; lock([[x * 0.8, HY + 0.08, z * 0.95], [x * 1.05, HY - 0.05, z * 1.08], [x * 0.95, HY - 0.155, z * 0.98]], 0.056, 0.018, k & 1 ? hair : mix(hair, lo, 0.2), hi, [0, 0.05, 0.15]); }
+  } else if (H === 'mermaid') { // one big soft braid that comes forward over a shoulder, with flowers tucked in
+    fringe(-1); sideLocks(0.22, 0.030); const N = 10;
+    for (let k = 0; k < N; k++) { const t = k / (N - 1), x = 0.055 + 0.150 * Math.sin(Math.min(1, t * 1.7) * Math.PI / 2), y = HY - 0.04 - t * 0.56, z = -0.170 + 0.285 * Math.min(1, t * 1.55) - 0.02 * t, w = t * 1.7, r = 0.058 - Math.abs(t - 0.3) * 0.030;
+      m.set({ mat: M.hair, bone: w < 1 ? Hr : B.hairA, bone2: w < 1 ? B.hairA : B.hairB, weight: w % 1, tint: 0 }); m.color(k & 1 ? hair : hi); for (const q of [-1, 1]) m.ball(x + q * r * 0.48, y + q * 0.010, z, r * 0.86, r * 0.92, r * 0.78, 10, 7);
+      if (fine && k % 3 === 1) blossom(x + 0.030, y, z + r * 0.75, 0.2, 0.017, [accent, trim, C.butter][(k / 3 | 0) % 3], w < 1 ? Hr : B.hairA, w < 1 ? B.hairA : B.hairB, w % 1); }
+    m.set({ mat: M.hair, bone: B.hairA, bone2: B.hairB, weight: 0.8 }); m.color(hi); m.ball(0.200, HY - 0.655, 0.098, 0.024, 0.050, 0.024, 9, 7); m.set({ mat: M.cloth }); m.color(accent); m.torus(0.202, HY - 0.612, 0.096, 0.024, 0.010, 12, 5, 0, TAU, 'y');
+  } else if (H === 'crownbraid') {
+    fringe(1, 6); sideLocks(0.21, 0.026);
+    for (let k = 0; k < 24; k++) { const a = k / 24 * TAU, x = Math.sin(a), z = Math.cos(a), y = HY + 0.140 - z * 0.020; use(M.hair, Hr, k & 1 ? hair : hi); for (const q of [-1, 1]) m.ball(x * (0.192 + q * 0.014), y + q * 0.017, z * (0.188 + q * 0.014) - 0.010, 0.034, 0.030, 0.034, 8, 6); }
+    for (let k = 0; k < 5; k++) { const a = -0.9 + k * 0.45; blossom(Math.sin(a) * 0.222, HY + 0.140 - Math.cos(a) * 0.020, Math.cos(a) * 0.222 - 0.008, a, 0.017, [W, accent, C.butter][k % 3], Hr); }
+    use(M.hair, Hr, hair); m.ball(0, HY - 0.060, -0.175, 0.086, 0.072, 0.056, 12, 8); for (let k = 0; k < 7; k++) { const a = k / 7 * TAU; m.color(k & 1 ? hair : hi); m.ball(Math.cos(a) * 0.050, HY - 0.060 + Math.sin(a) * 0.040, -0.205, 0.036, 0.034, 0.028, 8, 6); }
   } else if (H === 'pony') {
     fringe(-1); sideLocks(0.20, 0.026); use(M.cloth, Hr, accent); m.torus(0, HY + 0.17, -0.150, 0.046, 0.020, 14, 6, 0, TAU, 'y');
     for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, x = Math.cos(a) * 0.05, z = Math.sin(a) * 0.035; lock([[x * 0.4, HY + 0.15, -0.145], [x, HY + 0.25, -0.225 + z], [x * 1.5, HY + 0.17, -0.335 + z], [x * 1.8, HY - 0.02, -0.375 + z], [x * 1.7, HY - 0.22, -0.345 + z], [x * 0.6, HY - 0.42, -0.30 + z * 0.5]], 0.074, 0.014, k & 1 ? hair : mix(hair, lo, 0.22), hi, [0, 0.4, 0.8, 1.2, 1.7, 2], 9); }
@@ -297,12 +368,14 @@ export function buildDoll(look, q = 1) {
   } else if (H === 'straight') {
     fringe(1, 7); sideLocks(0.33, 0.040);
     for (let k = 0; k < 11; k++) { const a = -1.5 + k / 10 * 3.0, x = Math.sin(a) * 0.175, z = -Math.cos(a) * 0.158 - 0.012; lock([[x * 0.6, HY + 0.13, z * 0.8], [x * 1.08, HY + 0.02, z * 1.12], [x * 1.12, HY - 0.16, z * 1.12 - 0.02], [x * 1.06, HY - 0.34, z - 0.04], [x * 1.00, HY - 0.52, z * 0.9 - 0.05], [x * 0.96, HY - 0.60, z * 0.85 - 0.05]], 0.070, 0.034, k & 1 ? hair : mix(hair, lo, 0.10), mix(hair, hi, 0.6), [0, 0.15, 0.6, 1.1, 1.6, 1.9], 9); }
-  } else if (H === 'locs') {
-    for (let k = 0; k < 24; k++) {
-      const a = -2.2 + k / 23 * 4.4, sx = Math.sin(a), cz = -Math.cos(a), back = Math.abs(a) < 1.45, len = back ? 0.40 + (k % 3) * 0.04 : 0.27 + (k % 2) * 0.03;
+  } else if (H === 'locs' || H === 'boxbraids') {
+    const box = H === 'boxbraids', NL = box ? 28 : 24, thin = box ? 0.72 : 1;
+    for (let k = 0; k < NL; k++) {
+      const a = -2.2 + k / (NL - 1) * 4.4, sx = Math.sin(a), cz = -Math.cos(a), back = Math.abs(a) < 1.45, len = back ? (box ? 0.56 : 0.40) + (k % 3) * 0.04 : (box ? 0.42 : 0.27) + (k % 2) * 0.03;
       const pts = [[sx * 0.09, HY + 0.215, cz * 0.09 - 0.01], [sx * 0.19, HY + 0.135, cz * 0.18 - 0.012], [sx * 0.228, HY + 0.01, cz * 0.205 - 0.015], [sx * 0.232, HY - len * 0.5, cz * 0.20 - 0.02], [sx * 0.222, HY - len * 0.8, cz * 0.19 - 0.022], [sx * 0.215, HY - len, cz * 0.185 - 0.024]];
-      tube(M.hair, pts.map((p, i) => { const w = [0, 0, 0.15, 0.6, 1.1, 1.5][i]; return [p, (i & 1 ? 0.031 : 0.027) * (i === 5 ? 0.6 : 1), mix(k & 1 ? hair : mix(hair, lo, 0.3), hi, i / 9), w < 1 ? Hr : B.hairA, w < 1 ? B.hairA : B.hairB, w < 1 ? w : w - 1]; }), 6);
-      if (fine && k % 5 === 1) { m.set({ mat: M.gloss, bone: B.hairA, bone2: B.hairB, weight: 0.1, tint: 0 }); m.color(C.gold); m.torus(pts[4][0], pts[4][1], pts[4][2], 0.024, 0.010, 10, 5, 0, TAU, 'y'); }
+      tube(M.hair, pts.map((p, i) => { const w = [0, 0, 0.15, 0.6, 1.1, 1.5][i]; return [p, (i & 1 ? 0.031 : 0.027) * thin * (i === 5 ? 0.6 : 1), mix(k & 1 ? hair : mix(hair, lo, 0.3), hi, i / 9), w < 1 ? Hr : B.hairA, w < 1 ? B.hairA : B.hairB, w < 1 ? w : w - 1]; }), 6);
+      if (box) { m.set({ mat: M.gloss, bone: B.hairA, bone2: B.hairB, weight: 0.5, tint: 0 }); m.color([accent, C.gold, trim][k % 3]); m.ball(...pts[5], 0.021, 0.024, 0.021, 7, 5); }
+      if (fine && !box && k % 5 === 1) { m.set({ mat: M.gloss, bone: B.hairA, bone2: B.hairB, weight: 0.1, tint: 0 }); m.color(C.gold); m.torus(pts[4][0], pts[4][1], pts[4][2], 0.024, 0.010, 10, 5, 0, TAU, 'y'); }
     }
     for (let k = 0; k < 14; k++) { const a = k * 2.39996, r = 0.02 + (k / 14) * 0.11; use(M.hair, Hr, k & 1 ? hair : mix(hair, hi, 0.5)); m.ball(Math.cos(a) * r, HY + 0.228 - r * r * 1.6, Math.sin(a) * r - 0.02, 0.034, 0.022, 0.034, 8, 5); }
   } else if (H === 'afro') {
@@ -340,6 +413,31 @@ export function buildDoll(look, q = 1) {
     use(M.gloss, Hr, C.gold); m.ball(0.118, HY - 0.155, 0.098, 0.015, 0.015, 0.012, 8, 6);
   }
 
+  // ------------------------------------------------------------ streaks: ribbons of colour down the hair, stronger at the tips
+  const ST = STREAKS.find((x) => x.id === look.streak);
+  if (ST && ST.id !== 'none' && H !== 'hijab') {
+    const wheel = [C.rose, C.peach, C.butter, C.mint, C.sky, C.lilac], one = ST.color && hex(ST.color);
+    for (let k = hair0; k < m.count; k++) {
+      if (m.b[k * 5 + 3] !== M.hair) continue; const a = Math.atan2(m.p[k * 3], m.p[k * 3 + 2]), band = clamp((Math.cos(a * 6 + 0.9) - 0.15) * 2.4, 0, 1), tip = clamp((HY - 0.06 - m.p[k * 3 + 1]) / 0.30, 0, 1), w = Math.max(band * 0.85, tip * 0.9);
+      const col = one || wheel[Math.floor((a / TAU + 0.5) * 11.99) % 6]; for (let c = 0; c < 3; c++) m.c[k * 4 + c] += (col[c] - m.c[k * 4 + c]) * w;
+    }
+  }
+
+  // ------------------------------------------------------------ round the neck
+  const NK = look.neck;
+  if (NK && NK !== 'none') {
+    const thick = ['hoodie', 'varsity', 'coat', 'rain', 'space', 'knight', 'track', 'street', 'skater', 'explore'].includes(O), rx = H === 'hijab' ? 0.178 : thick ? 0.116 : 0.096, rz = H === 'hijab' ? 0.120 : thick ? 0.108 : 0.092, back = H === 'hijab' ? 0.110 : 0.070;
+    const ring = (a, drop, grow = 1) => [Math.sin(a) * rx * grow, 1.118 - (0.5 + 0.5 * Math.cos(a)) * drop, Math.cos(a) * (Math.cos(a) > 0 ? rz : back) * grow]; // a = 0 is the front, where it hangs lowest
+    const loop = (drop, r, grow = 1) => { const pts = []; for (let k = 0; k <= 24; k++) pts.push(ring(k / 24 * TAU, drop, grow)); m.tube(pts, r, 5); }, front = ring(0, 0.075);
+    if (NK === 'beads') for (let k = 0; k < 22; k++) { use(M.gloss, B.chest, [C.rose, C.peach, C.butter, C.mint, C.sky, C.lilac][k % 6]); m.ball(...ring(k / 22 * TAU, 0.070), 0.016, 0.016, 0.016, 7, 5); }
+    if (NK === 'locket') { use(M.gloss, B.chest, C.gold); loop(0.075, 0.0055); heart(0, front[1] - 0.020, front[2] + 0.004, 0.026, C.rose, B.chest); }
+    if (NK === 'scarf') { const wool = mix(accent, W, 0.15); for (let j = 0; j < 2; j++) { use(M.cloth, B.chest, j ? mix(wool, main, 0.35) : wool); const pts = []; for (let k = 0; k <= 20; k++) { const q = ring(k / 20 * TAU, 0.030, 0.93); pts.push([q[0], q[1] + 0.026 - j * 0.034, q[2]]); } m.tube(pts, 0.027, 8); } tube(M.cloth, [[[0.045, 1.075, rz + 0.008], 0.028, wool, B.chest, B.chest, 0, 0.016], [[0.055, 0.98, rz + 0.026], 0.032, wool, B.chest, B.chest, 0, 0.013], [[0.056, 0.90, rz + 0.022], 0.034, mix(wool, main, 0.35), B.chest, B.spine, 0.6, 0.012]], 10); }
+    if (NK === 'bandana') { use(M.cloth, B.chest, accent); loop(0.030, 0.017); tube(M.cloth, [[[0, 1.100, rz * 0.96], 0.080, accent, B.chest, B.chest, 0, 0.012], [[0, 1.060, rz + 0.010], 0.052, accent, B.chest, B.chest, 0, 0.012], [[0, 1.015, rz + 0.014], 0.006, accent, B.chest, B.chest, 0, 0.006]], 12); for (const [x, y] of [[-0.030, 1.085], [0.030, 1.085], [0, 1.055]]) { use(M.cloth, B.chest, W); m.ball(x, y, rz + 0.017, 0.007, 0.007, 0.005, 6, 4); } }
+    if (NK === 'garland') for (let k = 0; k < 13; k++) { const a = k / 13 * TAU, q = ring(a, 0.080, 1.03); blossom(...q, a, 0.026, [C.rose, C.butter, W, C.lilac][k % 4], B.chest); }
+    if (NK === 'bowtie') bow(0, 1.105, rz + 0.006, 0.058, accent, B.chest);
+    if (NK === 'medal') { for (const s of [1, -1]) { use(M.cloth, B.chest, s > 0 ? C.rose : C.sky); m.tube([[s * 0.060, 1.135, 0.010], [s * 0.045, 1.085, rz * 0.94], [s * 0.004, 0.990, rz + 0.012]], 0.010, 6); } use(M.gloss, B.chest, C.gold); m.ball(0, 0.965, rz + 0.016, 0.036, 0.036, 0.010, 16, 7); m.color(W); m.extrude(starOutline(0.024), 0.012, 0, 0.965, rz + 0.018); }
+  }
+
   // ------------------------------------------------------------ extras
   const raise = (first, dy) => { for (let k = first; k < m.count; k++) m.p[k * 3 + 1] += dy; };
   const E = look.extra, big = { curls: 1.05, puffs: 1.05, afro: 1.24, hijab: 1.08, locs: 1.08, bantu: 1.06 }[H] ?? 1;
@@ -353,18 +451,23 @@ export function buildDoll(look, q = 1) {
   if (E === 'crown') { use(M.gloss, Hr, C.gold); m.torus(0, hatY + 0.012, -0.012, 0.098, 0.022, 24, 6, 0, TAU, 'y'); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, x = Math.sin(a) * 0.098, z = Math.cos(a) * 0.098 - 0.012; use(M.gloss, Hr, C.gold); m.tube([[x, hatY + 0.02, z], [x * 1.12, hatY + 0.105, z * 1.12 + 0.0015]], 0.028, 7, 0.004); use(M.glitter, Hr, k & 1 ? main : C.sky); m.ball(x * 1.14, hatY + 0.112, z * 1.14, 0.016, 0.016, 0.016, 8, 6); m.ball(x * 1.22, hatY + 0.014, z * 1.2, 0.014, 0.017, 0.014, 7, 5); } }
   if (E === 'beanie') { const y = hatY - 0.095, r = 0.214 * big, k0 = mix(main, W, 0.1); tube(M.cloth, [[[0, y, -0.014], r, k0, Hr], [[0, y + 0.065, -0.016], r * 0.95, k0, Hr], [[0, y + 0.125, -0.022], r * 0.72, k0, Hr], [[0, y + 0.162, -0.028], r * 0.30, k0, Hr]], 24); use(M.cloth, Hr, trim); m.torus(0, y + 0.012, -0.014, r, 0.024, 28, 7, 0, TAU, 'y'); use(M.cloth, Hr, W); m.ball(0, y + 0.202, -0.032, 0.052, 0.052, 0.052, 12, 8); for (let k = 0; k < 8; k++) { const a = k * 2.4; m.ball(Math.cos(a) * 0.038, y + 0.202 + ((k % 3) - 1) * 0.028, -0.032 + Math.sin(a) * 0.038, 0.022, 0.022, 0.022, 6, 4); } }
   if (E === 'sunhat') { const y = hatY - 0.055, straw = hex('#F2D58A'), dk = mix(straw, hex('#8A5A44'), 0.25); tube(M.cloth, [[[0, y, -0.02], 0.200 * big, straw, Hr], [[0, y + 0.06, -0.024], 0.175 * big, straw, Hr], [[0, y + 0.105, -0.028], 0.115 * big, straw, Hr], [[0, y + 0.118, -0.028], 0.045, straw, Hr]], 24); m.set({ mat: M.cloth, bone: Hr, bone2: Hr, weight: 0 }); m.loft([[0.19, 0.008, straw], [0.27, -0.004, straw], [0.335 , -0.026, dk], [0.347, -0.022, dk]].map(([r, dy, col]) => ({ p: [0, y + dy, -0.02], rx: r * big, col })), 36, { flat: true, capA: false, capB: false, open: true }); use(M.gloss, Hr, main); m.torus(0, y + 0.030, -0.021, 0.192 * big, 0.020, 28, 6, 0, TAU, 'y'); blossom(0.14 * big, y + 0.035, 0.12 * big, 0.85, 0.036, accent, Hr); }
-  if (E === 'phones') { const R = 0.214 * big + (H === 'puffs' ? 0.014 : 0); use(M.gloss, Hr, main); m.torus(0, HY, -0.022, R, 0.016, 26, 6, 0.06, Math.PI - 0.06, 'z'); for (const s of [1, -1]) { use(M.gloss, Hr, main); m.ball(s * (R + 0.004), HY - 0.022, -0.016, 0.032, 0.064, 0.058, 12, 8); use(M.cloth, Hr, trim); m.ball(s * (R - 0.018), HY - 0.022, -0.016, 0.026, 0.056, 0.050, 10, 7); use(M.glow, Hr, accent); m.ball(s * (R + 0.034), HY - 0.022, -0.016, 0.008, 0.022, 0.022, 8, 5); } }
+  if (E === 'cap') { const y = hatY - 0.080, r = 0.236 * (H === 'curls' ? 1.13 : big), dk = mix(main, C.plum, 0.14); tube(M.cloth, [[[0, y, -0.016], r, main, Hr], [[0, y + 0.055, -0.018], r * 0.95, main, Hr], [[0, y + 0.105, -0.022], r * 0.70, main, Hr], [[0, y + 0.130, -0.026], r * 0.25, main, Hr]], 24); use(M.cloth, Hr, trim); m.ball(0, y + 0.016, r * 1.02, 0.116, 0.012, 0.110, 18, 6); use(M.cloth, Hr, dk); m.torus(0, y + 0.006, -0.016, r, 0.012, 28, 6, 0, TAU, 'y'); use(M.cloth, Hr, trim); m.ball(0, y + 0.136, -0.026, 0.020, 0.012, 0.020, 8, 5); use(M.gloss, Hr, C.gold); m.extrude(starOutline(0.042), 0.018, 0, y + 0.062, r * 0.93 - 0.018); }
+  if (E === 'bucket') { const y = hatY - 0.050, dk = mix(main, C.plum, 0.10); tube(M.cloth, [[[0, y, -0.02], 0.212 * big, main, Hr], [[0, y + 0.080, -0.022], 0.190 * big, main, Hr], [[0, y + 0.095, -0.022], 0.150 * big, main, Hr], [[0, y + 0.098, -0.022], 0.040, main, Hr]], 26); for (const f of [1, -1]) { m.set({ mat: M.cloth, bone: Hr, bone2: Hr, weight: 0 }); const rows = [[0.205, 0.006, main], [0.245, -0.022, main], [0.285, -0.055, trim]]; m.loft((f > 0 ? rows : rows.map(([r, dy]) => [r - 0.004, dy - 0.008, dk]).reverse()).map(([r, dy, col]) => ({ p: [0, y + dy, -0.02], rx: r * big, col })), 32, { flat: true, capA: false, capB: false, open: true }); } use(M.cloth, Hr, accent); m.torus(0, y + 0.012, -0.020, 0.205 * big, 0.012, 28, 5, 0, TAU, 'y'); blossom(0.10 * big, y + 0.045, 0.158 * big, 0.55, 0.026, W, Hr); }
+  if (E === 'bunny') { const first = m.count; use(M.cloth, Hr, main); m.torus(0, HY + 0.02, -0.012, 0.208 * big, 0.012, 24, 5, 0.25, Math.PI - 0.25, 'z'); for (const s of [1, -1]) { const tipX = s > 0 ? 0.165 : -0.105, bend = s > 0 ? 0.075 : 0.015; tube(M.cloth, [[[s * 0.070, HY + 0.195, -0.010], 0.030, W, Hr, Hr, 0, 0.020], [[s * 0.082, HY + 0.300, -0.012], 0.047, W, Hr, Hr, 0, 0.024], [[s * 0.098, HY + 0.390, -0.004], 0.040, W, Hr, Hr, 0, 0.020], [[tipX, HY + 0.440 - bend * 0.4, bend * 0.6], 0.012, W, Hr, Hr, 0, 0.010]], 12); tube(M.cloth, [[[s * 0.074, HY + 0.225, 0.010], 0.014, C.blush, Hr, Hr, 0, 0.008], [[s * 0.083, HY + 0.300, 0.012], 0.028, C.blush, Hr, Hr, 0, 0.008], [[s * 0.097, HY + 0.375, 0.014], 0.018, C.blush, Hr, Hr, 0, 0.008]], 10); } raise(first, lift); }
+  if (E === 'daisy') { const x = 0.150 * big, y = HY + 0.115 + lift * 0.4, z = 0.110 * big, a = 0.85; for (let k = 0; k < 9; k++) { const b = k / 9 * TAU; use(M.cloth, Hr, k & 1 ? W : mix(W, main, 0.22)); m.ball(x + Math.cos(b) * Math.cos(a) * 0.050, y + Math.sin(b) * 0.050, z - Math.cos(b) * Math.sin(a) * 0.050, 0.030, 0.030, 0.022, 9, 6); } use(M.cloth, Hr, C.gold); m.ball(x + Math.sin(a) * 0.014, y, z + Math.cos(a) * 0.014, 0.034, 0.034, 0.030, 10, 7); }
+  if (E === 'catphones') { const R = 0.214 * big + (H === 'puffs' ? 0.014 : 0); for (const s of [1, -1]) { tube(M.gloss, [[[s * R * 0.50, HY + R * 0.80, -0.022], 0.056, main, Hr, Hr, 0, 0.022], [[s * R * 0.60, HY + R * 1.10, -0.022], 0.034, main, Hr, Hr, 0, 0.016], [[s * R * 0.68, HY + R * 1.34, -0.022], 0.005, main, Hr, Hr, 0, 0.005]], 10); tube(M.glow, [[[s * R * 0.52, HY + R * 0.90, 0.000], 0.028, accent, Hr, Hr, 0, 0.006], [[s * R * 0.64, HY + R * 1.20, -0.008], 0.004, accent, Hr, Hr, 0, 0.004]], 7); } }
+  if (E === 'phones' || E === 'catphones') { const R = 0.214 * big + (H === 'puffs' ? 0.014 : 0); use(M.gloss, Hr, main); m.torus(0, HY, -0.022, R, 0.016, 26, 6, 0.06, Math.PI - 0.06, 'z'); for (const s of [1, -1]) { use(M.gloss, Hr, main); m.ball(s * (R + 0.004), HY - 0.022, -0.016, 0.032, 0.064, 0.058, 12, 8); use(M.cloth, Hr, trim); m.ball(s * (R - 0.018), HY - 0.022, -0.016, 0.026, 0.056, 0.050, 10, 7); use(M.glow, Hr, accent); m.ball(s * (R + 0.034), HY - 0.022, -0.016, 0.008, 0.022, 0.022, 8, 5); } }
   if (E === 'clips') { const x = 0.135, y = HY + 0.14; for (let k = 0; k < 3; k++) { m.push((x + k * 0.026) * big, y - k * 0.040, (0.148 - k * 0.004) * big - (H === 'hijab' ? 0.004 : 0), 0.65); use(M.gloss, Hr, [C.gold, C.rose, C.sky][k]); m.extrude(starOutline(0.030), 0.012, 0, 0, 0); m.pop(); } }
   if (E === 'backpack') { const bag = mix(main, C.sky, 0.25); use(M.cloth, B.chest, bag); m.ball(0, 0.99, -0.135, 0.100, 0.118, 0.064, 14, 10); use(M.cloth, B.chest, trim); m.ball(0, 0.955, -0.192, 0.062, 0.052, 0.022, 10, 7); heart(0, 0.960, -0.214, 0.022, accent, B.chest); for (const s of [1, -1]) { use(M.cloth, B.chest, bag); m.tube([[s * 0.064, 1.05, -0.10], [s * 0.078, 1.14, -0.02], [s * 0.070, 1.09, 0.070], [s * 0.075, 0.97, 0.070], [s * 0.088, 0.92, -0.03]], 0.016, 6); use(M.cloth, B.chest, bag); m.ball(s * 0.052, 1.098, -0.135, 0.028, 0.028, 0.028, 8, 6); } }
 
   // ------------------------------------------------------------ glasses and hearing aids (their own rows: they go with any hat)
   const G = look.specs;
   if (G && G !== 'none') {
-    const y = HY - 0.022, z = 0.190, rim = G === 'heart' ? C.rose : G === 'star' ? C.gold : G === 'square' ? mix(main, C.plum, 0.35) : C.lilac;
+    const y = HY - 0.022, z = 0.190, rim = G === 'heart' ? C.rose : G === 'star' ? C.gold : G === 'square' ? mix(main, C.plum, 0.35) : G === 'shades' ? C.plum : G === 'cateye' ? C.rose : G === 'flower' ? C.mint : C.lilac;
     for (const s of [1, -1]) {
       const cx = s * 0.074; use(M.gloss, Hr, rim);
       if (G === 'round') m.torus(cx, y, z, 0.048, 0.0062, 26, 5, 0, TAU, 'z');
-      else { const pts = []; const N = G === 'star' ? 10 : G === 'heart' ? 24 : 24; for (let k = 0; k <= N; k++) { let px, py; if (G === 'square') { const a = k / N * TAU, c = Math.cos(a), sn = Math.sin(a); px = Math.sign(c) * Math.pow(Math.abs(c), 0.45) * 0.050; py = Math.sign(sn) * Math.pow(Math.abs(sn), 0.45) * 0.041; } else if (G === 'heart') { const a = k / N * TAU; px = Math.pow(Math.sin(a), 3) * 0.053; py = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 0.0033 + 0.006; } else { const a = k / N * TAU, r = k & 1 ? 0.040 : 0.063; px = Math.sin(a) * r; py = Math.cos(a) * r - 0.003; } pts.push([cx + px, y + py, z - Math.abs(cx + px) * 0.05 + 0.004]); } m.tube(pts, 0.0062, 5); }
+      else { const pts = []; const N = G === 'star' ? 10 : G === 'flower' ? 40 : 24; for (let k = 0; k <= N; k++) { let px, py; if (G === 'cateye') { const a = k / N * TAU, c = Math.cos(a), out = Math.max(0, s * c), sn = Math.sin(a); px = c * 0.054; py = sn * 0.036 + (sn > -0.3 ? out * out * 0.026 : 0); } else if (G === 'flower') { const a = k / N * TAU, r = 0.049 + 0.006 * Math.cos(a * 5); px = Math.sin(a) * r; py = Math.cos(a) * r; } else if (G === 'square' || G === 'shades') { const a = k / N * TAU, c = Math.cos(a), sn = Math.sin(a); px = Math.sign(c) * Math.pow(Math.abs(c), 0.45) * 0.050; py = Math.sign(sn) * Math.pow(Math.abs(sn), 0.45) * 0.041; } else if (G === 'heart') { const a = k / N * TAU; px = Math.pow(Math.sin(a), 3) * 0.053; py = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 0.0033 + 0.006; } else { const a = k / N * TAU, r = k & 1 ? 0.040 : 0.063; px = Math.sin(a) * r; py = Math.cos(a) * r - 0.003; } pts.push([cx + px, y + py, z - Math.abs(cx + px) * 0.05 + 0.004]); } m.tube(pts, 0.0062, 5); if (G === 'shades') { use(M.gloss, Hr, mix(C.plum, main, 0.25)); m.ball(cx, y, z - Math.abs(cx) * 0.05 + 0.002, 0.049, 0.040, 0.005, 14, 6); use(M.gloss, Hr, mix(C.lilac, W, 0.4)); m.ball(cx - 0.016, y + 0.014, z + 0.004, 0.010, 0.007, 0.003, 6, 4); } }
       m.tube([[s * 0.120, y + 0.008, z - 0.006], [s * 0.170, y + 0.008, 0.105], [s * 0.194, y - 0.004, 0.012]], 0.005, 5);
     }
     use(M.gloss, Hr, rim); m.tube([[-0.027, y + 0.008, z], [0, y + 0.022, z + 0.006], [0.027, y + 0.008, z]], 0.0055, 5);
@@ -395,7 +498,7 @@ export function buildWings(kind) {
 
 /** 512px sheet, 2x2: open, blink, happy, wow */
 export function paintFace(look) {
-  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), iris = EYES[look.eye], dark = look.skin > 4;
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), iris = EYES[look.eye], dark = SKIN[look.skin][0] * 0.3 + SKIN[look.skin][1] * 0.59 + SKIN[look.skin][2] * 0.11 < 0.47;
   const lash = '#3A1F33', brow = `rgb(${mix(HAIR[look.hairCol], [0.2, 0.1, 0.16], 0.45).map((v) => (v * 255) | 0).join(',')})`;
   const EX = 47, EY = 4, shape = look.eyes || 'round', cheeks = look.cheeks || 'rosy'; g.lineCap = 'round'; g.lineJoin = 'round';
   const frame = (k, f) => { g.save(); g.beginPath(); g.rect((k & 1) * 256, (k >> 1) * 256, 256, 256); g.clip(); g.translate((k & 1) * 256 + 128, (k >> 1) * 256 + 128); f(); g.restore(); };
@@ -409,6 +512,19 @@ export function paintFace(look) {
     if (cheeks === 'hearts') for (const s of [-1, 1]) heartAt(s * 72, 39, 11, '#FF4F8F');
     if (cheeks === 'stars') for (const s of [-1, 1]) { starAt(s * 72, 38, 13, '#FFCB57'); starAt(s * 86, 52, 6, '#FFE08A'); }
     if (cheeks === 'rainbow') { g.lineWidth = 4.5; for (const s of [-1, 1]) ['#FF5FA2', '#FFB199', '#FFE08A', '#8FE3C8', '#7CCBFF', '#B79CFF'].forEach((col, k) => { g.strokeStyle = col; g.beginPath(); g.arc(s * 72, 52, 25 - k * 4, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); }); }
+  };
+  /** face paint goes on over the cheeks and under the eyes, so it never hides an expression */
+  const paint = () => {
+    const P = look.paint, oval = (x, y, rx, ry, turn, col, a = 1) => { g.globalAlpha = a; g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, TAU); g.fill(); g.globalAlpha = 1; }, line = (pts, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(...pts[0]); pts.length > 2 ? g.quadraticCurveTo(...pts[1], ...pts[2]) : g.lineTo(...pts[1]); g.stroke(); };
+    if (P === 'butterfly') for (const s of [-1, 1]) {
+      oval(s * 62, -16, 46, 34, s * -0.45, '#B79CFF', 0.95); oval(s * 60, 36, 32, 23, s * 0.5, '#FF7BB3', 0.95); oval(s * 66, -20, 34, 23, s * -0.45, '#7CCBFF', 0.95); oval(s * 62, 37, 20, 13, s * 0.5, '#FFE08A', 0.95);
+      for (const [x, y] of [[92, -34], [98, -20], [82, 46]]) oval(s * x, y, 4, 4, 0, '#fff'); line([[s * 3, -34], [s * 8, -56], [s * 22, -62]], '#4A2355', 3); oval(s * 22, -62, 4, 4, 0, '#4A2355');
+    }
+    if (P === 'cat') { for (const s of [-1, 1]) { oval(s * 13, 38, 17, 13, 0, '#fff', 0.85); for (const [y, e] of [[30, 20], [39, 38], [48, 56]]) line([[s * 36, y + 3], [s * 66, y - 2], [s * 96, e]], dark ? '#FFF6EC' : '#4A2355', 3.4); } g.fillStyle = '#FF5FA2'; g.beginPath(); g.moveTo(-10, 20); g.quadraticCurveTo(0, 15, 10, 20); g.quadraticCurveTo(6, 31, 0, 32); g.quadraticCurveTo(-6, 31, -10, 20); g.fill(); }
+    if (P === 'tiger') { for (const s of [-1, 1]) { oval(s * 68, 30, 38, 34, 0, '#FF9A3D', 0.85); oval(s * 52, -34, 40, 24, s * -0.2, '#FF9A3D', 0.85); oval(s * 14, 40, 18, 14, 0, '#fff', 0.9); for (const [x0, y0, x1, y1] of [[98, 14, 74, 20], [100, 30, 72, 34], [96, 46, 72, 46], [34, -66, 28, -48], [62, -60, 52, -46]]) line([[s * x0, y0], [s * (x0 + x1) / 2, (y0 + y1) / 2 - 3], [s * x1, y1]], '#4A2355', 6); } line([[0, -72], [0, -50]], '#4A2355', 6); g.fillStyle = '#4A2355'; g.beginPath(); g.ellipse(0, 24, 9, 6, 0, 0, TAU); g.fill(); }
+    if (P === 'flowers') for (const [x, y, r, col] of [[80, -30, 11, '#FF7BB3'], [94, -4, 8, '#7CCBFF'], [80, 24, 9, '#FFE08A'], [66, 46, 7, '#B79CFF'], [58, -52, 8, '#FFE08A'], [-82, 34, 11, '#FF7BB3'], [-64, 50, 7, '#7CCBFF']]) { for (let k = 0; k < 5; k++) oval(x + Math.cos(k * 1.257) * r * 0.75, y + Math.sin(k * 1.257) * r * 0.75, r * 0.55, r * 0.55, 0, col); oval(x, y, r * 0.42, r * 0.42, 0, col === '#FFE08A' ? '#FF8E72' : '#FFCB57'); }
+    if (P === 'glitter') for (const s of [-1, 1]) { for (let k = 0; k < 26; k++) { const a = -0.55 + (k * 0.618 % 1) * 2.0, r = 36 + (k * 0.377 % 1) * 20; oval(s * (48 + Math.cos(a) * r), 6 + Math.sin(a) * r, 2.2 + k % 3, 2.2 + k % 3, 0, ['#FF5FA2', '#FFCB57', '#7CCBFF', '#8FE3C8', '#B79CFF', '#fff'][k % 6], 0.95); } starAt(s * 88, 6, 9, '#FFCB57'); starAt(s * 66, 44, 7, '#fff'); }
+    if (P === 'mask') { g.fillStyle = '#8E6BFF'; g.beginPath(); g.moveTo(0, -20); g.bezierCurveTo(30, -44, 82, -48, 112, -34); g.bezierCurveTo(108, 8, 92, 40, 56, 40); g.bezierCurveTo(28, 40, 14, 22, 0, 14); g.bezierCurveTo(-14, 22, -28, 40, -56, 40); g.bezierCurveTo(-92, 40, -108, 8, -112, -34); g.bezierCurveTo(-82, -48, -30, -44, 0, -20); g.fill(); g.strokeStyle = '#FFCB57'; g.lineWidth = 4; g.stroke(); starAt(0, -4, 9, '#FFCB57'); }
   };
   // brows are filled shapes: full at the inner end, tapering out, inner ends high so every face looks friendly
   const brows = (up = 0) => { g.fillStyle = brow; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 29, -43 - up); g.quadraticCurveTo(s * 50, -52 - up, s * 69, -33 - up); g.quadraticCurveTo(s * 50, -44 - up, s * 30, -36 - up); g.quadraticCurveTo(s * 26, -39 - up, s * 29, -43 - up); g.fill(); } };
@@ -454,9 +570,9 @@ export function paintFace(look) {
     g.fillStyle = '#fff'; g.fillRect(-20, 44, 40, 11); g.fillStyle = '#FF9DB5'; g.beginPath(); g.ellipse(0, 71, 11, 7, 0, 0, TAU); g.fill(); g.restore();
     g.strokeStyle = lip; g.lineWidth = 3.5; g.beginPath(); g.moveTo(-20, 46); g.quadraticCurveTo(0, 53, 20, 46); g.stroke();
   };
-  frame(0, () => { blush(); brows(); eye(-1); eye(1); smile(); });
-  frame(1, () => { blush(); brows(-2); lid(-1, false); lid(1, false); smile(); });
-  frame(2, () => { blush(); brows(4); lid(-1, true); lid(1, true); laugh(); });
-  frame(3, () => { blush(); brows(8); eye(-1, 1.08); eye(1, 1.08); g.fillStyle = '#A92C55'; g.beginPath(); g.ellipse(0, 58, 9, 11, 0, 0, TAU); g.fill(); g.fillStyle = '#FF9DB5'; g.beginPath(); g.ellipse(0, 63, 6, 4, 0, 0, TAU); g.fill(); });
+  frame(0, () => { blush(); paint(); brows(); eye(-1); eye(1); smile(); });
+  frame(1, () => { blush(); paint(); brows(-2); lid(-1, false); lid(1, false); smile(); });
+  frame(2, () => { blush(); paint(); brows(4); lid(-1, true); lid(1, true); laugh(); });
+  frame(3, () => { blush(); paint(); brows(8); eye(-1, 1.08); eye(1, 1.08); g.fillStyle = '#A92C55'; g.beginPath(); g.ellipse(0, 58, 9, 11, 0, 0, TAU); g.fill(); g.fillStyle = '#FF9DB5'; g.beginPath(); g.ellipse(0, 63, 6, 4, 0, 0, TAU); g.fill(); });
   return c;
 }
