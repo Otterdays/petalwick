@@ -85,7 +85,7 @@ const TOWER_SOLIDS = [
 // ---------------------------------------------------------------- shapes
 /** a wall face with shared vertices, cut into a grid: the keyhole works per vertex, so a plain big quad would never open. col may be (u, v) => colour */
 function sheet(m, d, o, u, v, nx, ny, col = null) {
-  const a = S(d, nx, Math.max(1, Math.ceil(nx / 3)), 1), b = S(d, ny, Math.max(1, Math.ceil(ny / 3)), 1), c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...c), base = m.count;
+  const a = S(d, nx, Math.max(1, Math.ceil(nx / 3)), 1), b = S(d, ny, Math.max(1, Math.ceil(ny / 3)), 1), c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...c), base = m.count; if (col) m.emissive = 0;
   for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { const p = i / a, q = j / b; m.v(o[0] + u[0] * p + v[0] * q, o[1] + u[1] * p + v[1] * q, o[2] + u[2] * p + v[2] * q, c[0] / l, c[1] / l, c[2] / l, 0, 0, col ? col(p, q) : m.col); }
   for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const q = base + j * (a + 1) + i; m.quadI(q, q + 1, q + a + 2, q + a + 1); }
 }
@@ -94,19 +94,21 @@ const shade = (lo, hi) => (_, q) => mix(lo, hi, Math.min(1, q * 2.2));
 const face = (m, pts, z) => { const c = m.v(0, pts.reduce((s, p) => s + p[1], 0) / pts.length, z, 0, 0, 1), a = m.count; for (const [x, y] of pts) m.v(x, y, z, 0, 0, 1); for (let k = 0; k < pts.length; k++) m.tri(c, a + k, a + (k + 1) % pts.length); };
 /** a pointed arch, feet at y 0 */
 const gothic = (w, h, n) => { const r = w / 2, s = h - w * 0.95, p = [[-r, 0], [r, 0]]; for (let k = 0; k <= n; k++) { const t = k / n; p.push([r * Math.cos(t * PI / 2) ** 0.8, s + w * 0.95 * Math.sin(t * PI / 2)]); } for (let k = n - 1; k >= 0; k--) { const t = k / n; p.push([-r * Math.cos(t * PI / 2) ** 0.8, s + w * 0.95 * Math.sin(t * PI / 2)]); } return p; };
+/** a raised plate facing +z with sides, but no back: it sits on a wall */
+function frame(m, pts, t) { face(m, pts, t); for (let k = 0; k < pts.length; k++) { const p = pts[k], q = pts[(k + 1) % pts.length]; m.quad([p[0], p[1], -0.06], [q[0], q[1], -0.06], [q[0], q[1], t], [p[0], p[1], t]); } }
 /** a tall lit window on a face at z, with a stone frame, sill and two lights */
 function window_(m, d, x, y, z, w, h, { glass = LIT, sill = true } = {}) {
-  m.push(x, y, z); const n = S(d, 6, 3, 2);
-  if (d < 2) { m.color(TRIM).extrude(gothic(w * 1.34, h * 1.14, n).map(([a, b]) => [a, b - h * 0.05]), 0.16, 0, 0, 0.02); if (sill) m.color(STONE).box(0, -h * 0.05 - 0.12, 0.1, w * 1.55, 0.16, 0.36); }
+  m.push(x, y, z); const n = S(d, 4, 2, 1);
+  if (d < 2) { m.color(TRIM); frame(m, gothic(w * 1.34, h * 1.14, n).map(([a, b]) => [a, b - h * 0.05]), 0.1); if (sill) m.color(STONE).box(0, -h * 0.05 - 0.12, 0.1, w * 1.55, 0.16, 0.36); }
   m.color(glass, 0.9); face(m, gothic(w, h, n), d < 2 ? 0.12 : 0.06);
-  if (d === 0) { m.color(TRIM).box(0, 0, 0.13, w * 0.08, h * 0.95, 0.06); m.box(0, h * 0.44, 0.13, w * 0.96, w * 0.08, 0.06); }
+  if (d === 0) { m.color(TRIM).quad([-w * 0.04, 0, 0.15], [w * 0.04, 0, 0.15], [w * 0.04, h * 0.95, 0.15], [-w * 0.04, h * 0.95, 0.15]); m.quad([-w * 0.48, h * 0.42, 0.15], [w * 0.48, h * 0.42, 0.15], [w * 0.48, h * 0.47, 0.15], [-w * 0.48, h * 0.47, 0.15]); }
   m.pop();
 }
 /** a steep, softly flared cone laid with rows of slates. Two rings per row make the lip that catches the light */
 function spire(m, d, x, y, z, r, h, roof, { ball = 0.3, flag = null } = {}) {
-  const [a, b, hi] = tones(roof), rows = S(d, Math.max(8, Math.round(h * 0.95)), 6, 3), seg = S(d, 28, 16, 9), R = (t) => r * ((1 - t) * 0.8 + 0.2 * (1 - t) ** 5) + 0.02, prof = [[-0.3, r * 0.72, mix(b, C.plum, 0.25)], [0, r, b]];
+  const [a, b, hi] = tones(roof), rows = S(d, Math.min(11, Math.max(6, Math.round(h * 0.75))), 5, 3), seg = S(d, 24, 14, 9), R = (t) => r * ((1 - t) * 0.8 + 0.2 * (1 - t) ** 5) + 0.02, prof = [[-0.3, r * 0.72, mix(b, C.plum, 0.25)], [0, r, b]];
   for (let k = 0; k < rows; k++) { const t0 = k / rows, t1 = (k + 1) / rows, c = mix(k & 1 ? a : b, hi, t0 * 0.6); prof.push([t0 * h + 0.02, R(t0), c], [t1 * h, R(t1) + (d === 0 ? Math.min(0.09, R(t1) * 0.12) : 0), c]); }
-  m.lathe(x, y, z, prof, seg, { capB: false });
+  m.emissive = 0; m.lathe(x, y, z, prof, seg, { capB: false });
   m.set({ gloss: 0.8 }).color(GOLD, 0.35); if (d < 2) { m.cyl(x, y + h - 0.25, z, 0.07, ball * 4.4, 6, 0.03); m.ball(x, y + h + ball * 0.6, z, ball, ball, ball, S(d, 12, 8), S(d, 8, 5)); } m.set({ gloss: 0 });
   if (flag && d < 2) pennant(m, d, x, y + h + ball * 4, z, flag);
 }
@@ -119,29 +121,30 @@ function pennant(m, d, x, y, z, col, l = 2.6, h = 1.0) {
 function crown(m, d, x, y, z, r, { n = 16, col = WALL, low = STONE } = {}) {
   const seg = S(d, 32, 18, 10); m.color(low).lathe(x, y - 1.15, z, [[0, r], [0.55, r + 0.12], [0.95, r + 0.5], [1.1, r + 0.55]], seg, { capB: false });
   m.color(col).lathe(x, y - 0.05, z, [[0, r + 0.55], [0.55, r + 0.55], [0.55, r + 0.22]], seg, { capB: false }); m.color(low).lathe(x, y + 0.5, z, [[0, r + 0.24], [0.001, 0.02]], seg, { capB: false });
-  if (d === 0) for (let k = 0; k < n * 2; k++) { const a = k / n * PI; m.push(x, 0, z, a); m.color(W).ball(0, y - 0.55, r + 0.34, 0.17, 0.3, 0.17, 7, 5); m.pop(); }
+  if (d === 0) for (let k = 0; k < Math.round(n * 1.5); k++) { const a = k / n / 1.5 * TAU; m.push(x, 0, z, a); m.color(W).ball(0, y - 0.55, r + 0.34, 0.17, 0.3, 0.17, 7, 5); m.pop(); }
   if (d < 2) for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * TAU, w = TAU * r / n * 0.62; m.push(x, 0, z, a); block(m, d, 0, y + 0.45, r + 0.4, w, 0.95, 0.42, col); m.pop(); }
 }
 /** a stone with softened top edges */
 function block(m, d, x, y, z, w, h, l, col) {
-  m.color(col); if (d > 0) { m.box(x, y, z, w, h, l); return; } const e = Math.min(0.09, w * 0.2, l * 0.2), t = y + h;
+  m.color(col); if (d > 0) { m.box(x, y, z, w, h, l); return; } // (without the edge it is 20 vertices, with it 36)
+  const e = Math.min(0.09, w * 0.2, l * 0.2), t = y + h;
   const P = (a, b, k) => [[x - a, k, z + b], [x + a, k, z + b], [x + a, k, z - b], [x - a, k, z - b]], A = P(w / 2, l / 2, y), B = P(w / 2, l / 2, t - e), T = P(w / 2 - e, l / 2 - e, t);
   for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; m.quad(A[k], A[n], B[n], B[k]); m.color(mix(col, W, 0.5)); m.quad(B[k], B[n], T[n], T[k]); m.color(col); } m.quad(T[0], T[1], T[2], T[3]);
 }
 /** round tower: battered foot, bands, windows that climb, crown and spire */
 function round(m, d, x, z, { r, h, roof, col = 'slate', wall = WALL, low = WALL_LOW, windows = 3, turn = 0, flag = null, from = -2.5 }) {
   const seg = S(d, 32, 18, 10), at = (y) => r * (1 - 0.03 * y / h);
-  const rows = S(d, 7, 3, 1), prof = [[from, r * 1.2, low], [1.0, r * 1.08, low], [1.5, r * 1.02, mix(low, wall, 0.5)]]; for (let k = 1; k <= rows; k++) { const y = 1.5 + (h - 2.6) * k / rows; prof.push([y, at(y), wall]); }
-  m.lathe(x, 0, z, prof, seg, { capB: false });
+  const rows = S(d, 4, 2, 1), prof = [[from, r * 1.2, low], [1.0, r * 1.08, low], [1.5, r * 1.02, mix(low, wall, 0.5)]]; for (let k = 1; k <= rows; k++) { const y = 1.5 + (h - 2.6) * k / rows; prof.push([y, at(y), wall]); }
+  m.emissive = 0; m.lathe(x, 0, z, prof, seg, { capB: false });
   if (d < 2) for (const y of [1.25, h * 0.36, h * 0.68]) { m.color(TRIM).lathe(x, y, z, [[-0.16, at(y)], [-0.1, at(y) + 0.14], [0.1, at(y) + 0.14], [0.16, at(y)]], seg, { capB: false }); }
   for (let k = 0; k < windows; k++) for (let q = 0; q < (d === 2 ? 2 : 4); q++) { const y = 2.6 + (h - 6) * k / Math.max(1, windows - 0.3), a = turn + (q + (k & 1) * 0.5) * PI / 2 * (d === 2 ? 2 : 1); m.push(x, 0, z, a); window_(m, d, 0, y, at(y + 1) - 0.02, r * 0.28, 1.9); m.pop(); }
-  if (d === 0) for (let k = 0; k < 26; k++) { const a = k * 2.399, y = 1.8 + (k * 0.618 % 1) * (h - 4.4); m.push(x, 0, z, a); m.color(mix(wall, k & 1 ? STONE : W, 0.55)); block(m, 1, 0, y, at(y) - 0.02, 0.62, 0.3, 0.09, m.col); m.pop(); } // a stone here and there
+  if (d === 0) for (let k = 0; k < 15; k++) { const a = k * 2.399, y = 1.8 + (k * 0.618 % 1) * (h - 4.4); m.push(x, 0, z, a); m.color(mix(wall, k & 1 ? low : W, 0.3)); block(m, 1, 0, y, at(y) - 0.02, 0.62, 0.3, 0.09, m.col); m.pop(); } // a stone here and there
   crown(m, d, x, h, z, r * 0.97, { n: Math.round(r * 4.4), col: wall, low });
   m.color(wall).lathe(x, h + 0.4, z, [[0, r * 0.8], [1.5, r * 0.8]], seg, { capB: false }); spire(m, d, x, h + 1.8, z, r * 1.12, roof, col, { ball: 0.12 + r * 0.06, flag });
 }
 /** a slim turret that grows out of a wall corner */
 function turret(m, d, x, y, z, r, h, roof, col = 'slate') {
-  const seg = S(d, 20, 12, 7); m.lathe(x, y, z, [[-2.6, 0.1, STONE], [-1.9, r * 0.45, STONE], [-0.9, r * 0.86, WALL_LOW], [0, r, WALL], [h, r, WALL], [h + 0.25, r * 1.16, TRIM], [h + 0.5, r * 1.16, TRIM]], seg, { capB: false });
+  const seg = S(d, 20, 12, 7); m.emissive = 0; m.lathe(x, y, z, [[-2.6, 0.1, STONE], [-1.9, r * 0.45, STONE], [-0.9, r * 0.86, WALL_LOW], [0, r, WALL], [h, r, WALL], [h + 0.25, r * 1.16, TRIM], [h + 0.5, r * 1.16, TRIM]], seg, { capB: false });
   if (d < 2) { m.color(GOLD, 0.2).lathe(x, y, z, [[-0.1, r], [-0.04, r + 0.09], [0.08, r + 0.09], [0.14, r]], seg, { capB: false }); for (let q = 0; q < 4; q++) { m.push(x, 0, z, q * PI / 2 + PI / 4); window_(m, d, 0, y + h * 0.35, r - 0.03, r * 0.42, h * 0.42, { sill: false }); m.pop(); } }
   spire(m, d, x, y + h + 0.45, z, r * 1.32, roof, col, { ball: 0.2 });
 }
@@ -195,17 +198,17 @@ function buildHall(m, d) {
     for (const [r, c, z] of [[1.14, TRIM, -3.55], [1.02, GOLD, -3.48]]) { const p = gothic(DOOR * 2 * r, DOOR_H * (r + 0.02), S(d, 9, 5)); m.color(c, c === GOLD ? 0.15 : 0).tube([...p.slice(1), p[0]].map(([a, b]) => [a, f + b, z]), c === GOLD ? 0.09 : 0.26, S(d, 8, 5)); }
     m.color(WALL); const arch = gothic(DOOR * 2, DOOR_H, S(d, 9, 5)).slice(2); for (let k = 0; k < arch.length - 1; k++) { const [a, b] = [arch[k], arch[k + 1]], X = a[0] + b[0] > 0 ? DOOR : -DOOR; m.tri3([X, f + DOOR_H, -3.58], X > 0 ? [b[0], f + b[1], -3.58] : [a[0], f + a[1], -3.58], X > 0 ? [a[0], f + a[1], -3.58] : [b[0], f + b[1], -3.58], true); }
     m.set({ gloss: 0.8 }).color(GOLD, 0.4).extrude(heartOutline(0.7, 24), 0.26, 0, f + DOOR_H + 1.35, -3.4).set({ gloss: 0 });
-    for (const s of [-1, 1]) { m.push(s * (DOOR + 0.1), f, -3.5, s * 1.15); m.color(WOOD); const poly = [[0, 0], [s * DOOR * 0.94, 0], [s * DOOR * 0.94, DOOR_H * 0.62], [s * DOOR * 0.5, DOOR_H * 0.88], [0, DOOR_H * 0.95]]; m.extrude(s > 0 ? poly : poly.reverse(), 0.18); m.color(GOLD, 0.15); for (const y of [1.1, 3.3]) m.box(s * DOOR * 0.47, y, 0, DOOR * 0.9, 0.2, 0.26); m.pop(); }
+    for (const s of [-1, 1]) { m.push(s * (DOOR + 0.35), f, -3.3, -s * 0.16); m.color(WOOD); const poly = [[0, 0], [s * DOOR * 0.94, 0], [s * DOOR * 0.94, DOOR_H * 0.62], [s * DOOR * 0.5, DOOR_H * 0.88], [0, DOOR_H * 0.95]]; m.extrude(s > 0 ? poly : poly.reverse(), 0.18); m.color(GOLD, 0.15); for (const y of [1.1, 3.3]) m.box(s * DOOR * 0.47, y, 0, DOOR * 0.9, 0.2, 0.26); m.pop(); }
   }
   // two floors of windows; the lower ones are stained glass
   const cols = [C.rose, C.sky, C.butter, C.lilac, C.mint];
-  for (const [k, x] of [-10.6, -7.6, -4.7, 4.7, 7.6, 10.6].entries()) { window_(m, d, x, f + 2.2, -3.58, 1.35, 4.2, { glass: mix(cols[k % 5], LIT, 0.5) }); window_(m, d, x, 10.6, -3.58, 1.15, 3.0); }
+  for (const [k, x] of [-10.6, -7.6, -4.7, 4.7, 7.6, 10.6].entries()) { if (Math.abs(x) > 5) window_(m, d, x, f + 2.2, -3.58, 1.35, 4.2, { glass: mix(cols[k % 5], LIT, 0.5) }); window_(m, d, x, 10.6, -3.58, 1.15, 3.0); }
   for (const x of [-1.7, 0, 1.7]) window_(m, d, x, 11.2, -3.58, 0.95, 2.8);
   for (const s of [-1, 1]) { m.push(0, 0, -12, s * PI / 2); for (const [k, x] of [-6, -2, 2, 6].entries()) { if (d < 2 || k & 1) { window_(m, d, x, 11, 13.42, 1.15, 3.0); if (!(s < 0 && Math.abs(x - 2.6) < 3) && !(s > 0 && Math.abs(x) < 5)) window_(m, d, x, f + 2.2, 13.42, 1.3, 4.0, { glass: mix(cols[k], LIT, 0.5) }); } } m.pop(); }
   m.push(0, 0, -24, PI); for (const x of [-10, -6.4, 6.4, 10]) window_(m, d, x, 10.4, -3.58, 1.15, 3.0); m.pop();
   if (d < 2) { // bands, buttresses, a frieze of little arches below the eaves
     for (const [y, t] of [[f + 0.1, 0.16], [9.4, 0.12], [top - 0.25, 0.2]]) { m.color(TRIM); for (const [x, z, w, l] of [[0, -3.5, 27.1, 0.24], [0, -20.5, 27.1, 0.24], [-13.5, -12, 0.24, 17.1], [13.5, -12, 0.24, 17.1]]) if (!(y < 2 && z === -3.5)) m.box(x, y, z, w, t * 1.6, l); else for (const s of [-1, 1]) m.box(s * 8.2, y, z, 10.6, t * 1.6, l); }
-    for (const x of [-13.2, -9.1, -3.45, 3.45, 9.1, 13.2]) { m.color(WALL_LOW).box(x, -0.5, -3.3, 0.8, 9.2, 0.75); m.color(TRIM); m.quad([x - 0.45, 8.7, -2.86], [x + 0.45, 8.7, -2.86], [x + 0.45, 9.9, -3.55], [x - 0.45, 9.9, -3.55]); m.tri3([x + 0.4, 8.7, -2.92], [x + 0.4, 8.7, -3.6], [x + 0.4, 9.9, -3.6]); m.tri3([x - 0.4, 8.7, -3.6], [x - 0.4, 8.7, -2.92], [x - 0.4, 9.9, -3.6]); if (d === 0) { m.color(GOLD, 0.3).ball(x, 10.05, -3.4, 0.17, 0.24, 0.17, 8, 6); } }
+    for (const x of [-13.2, -9.1, 9.1, 13.2]) { m.color(WALL_LOW).box(x, -0.5, -3.3, 0.8, 9.2, 0.75); m.color(TRIM); m.quad([x - 0.45, 8.7, -2.86], [x + 0.45, 8.7, -2.86], [x + 0.45, 9.9, -3.55], [x - 0.45, 9.9, -3.55]); m.tri3([x + 0.4, 8.7, -2.92], [x + 0.4, 8.7, -3.6], [x + 0.4, 9.9, -3.6]); m.tri3([x - 0.4, 8.7, -3.6], [x - 0.4, 8.7, -2.92], [x - 0.4, 9.9, -3.6]); if (d === 0) { m.color(GOLD, 0.3).ball(x, 10.05, -3.4, 0.17, 0.24, 0.17, 8, 6); } }
     if (d === 0) for (let k = 0; k < 40; k++) { m.color(W).ball(-13 + k * 26 / 39, top - 0.75, -3.45, 0.26, 0.36, 0.2, 7, 5); }
   }
   // roof, dormers, corner turrets, chimney-flowers
@@ -223,6 +226,8 @@ function buildHall(m, d) {
   stairs(m, d, wallStairs, STONE, CREAM); for (const s of [-1, 1]) rail(m, d, [[s * RSTAIR.x0, 1.0, RSTAIR.z - 0.9], [s * RSTAIR.x1, WALLTOP + 0.95, RSTAIR.z - 0.9]], 9, 0.95);
   interior(m, d);
 }
+/** a flat band along points with outward directions: [[point, normal], ...] */
+function ribbon(m, pts, w, col) { m.color(col, 0.15); const b = m.count; for (const [p, n] of pts) for (const e of [-0.5, 0.5]) m.v(p[0], p[1] + e * w, p[2], ...n); for (let k = 0; k < pts.length - 1; k++) { const q = b + k * 2; m.quadI(q, q + 2, q + 3, q + 1); } }
 function stepSlab(m, d, z, w, y) { const n = S(d, 14, 8, 1); m.quad([-w, y, z + 0.42], [w, y, z + 0.42], [w, y, z - 0.42], [-w, y, z - 0.42]); m.quad([-w, -0.6, z + 0.42], [w, -0.6, z + 0.42], [w, y, z + 0.42], [-w, y, z + 0.42]); for (const s of [-1, 1]) m.quad([s * w, -0.6, z + s * 0.42], [s * w, -0.6, z - s * 0.42], [s * w, y, z - s * 0.42], [s * w, y, z + s * 0.42]); if (d === 0) m.color(GOLD, 0.1).tube(Array.from({ length: n }, (_, k) => [-w + 2 * w * k / (n - 1), y - 0.03, z + 0.42]), 0.035, 5); }
 function squareTower(m, d) {
   const { x, z, half: q, h } = SQUARE; m.push(x, 0, z);
@@ -261,7 +266,11 @@ function rail(m, d, pts, posts, h, col = GOLD) {
 
 // ---------------------------------------------------------------- inside the great hall
 function interior(m, d) {
-  if (d > 1) return; const H = HALL, f = H.floor, x = 12.6, z0 = -19.6, z1 = -4.4, up = H.spring - f, e = 0.16;
+  if (d > 1) return; const first = m.count; furnish(m, d);
+  for (let k = first; k < m.count; k++) { const n = m.n, q = k * 3; if (n[q + 1] < -0.4) { m.c[k * 4 + 3] = Math.max(m.c[k * 4 + 3], 0.55); continue; } const x = n[q] * 0.5, y = n[q + 1] * 0.5 + 0.62, z = n[q + 2] * 0.5, l = Math.hypot(x, y, z); n[q] = x / l; n[q + 1] = y / l; n[q + 2] = z / l; }
+}
+function furnish(m, d) {
+  const H = HALL, f = H.floor, x = 12.6, z0 = -19.6, z1 = -4.4, up = H.spring - f, e = 0.16;
   const paper = (u, v) => mix(hex('#FFE0EC'), hex('#FFF6F0'), v), low = hex('#F3C6DC');
   // floor: cream and blush, with a great star in the middle to dance on
   { const nx = S(d, 18, 9), nz = S(d, 11, 5), w = 25.2 / nx, l = 15.2 / nz; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = -12.6 + i * w, b = z0 + j * l; m.color((i + j) & 1 ? hex('#FFD9E6') : hex('#FFF7EF'), 0.12); m.quad([a, f + 0.01, b + l], [a + w, f + 0.01, b + l], [a + w, f + 0.01, b], [a, f + 0.01, b]); } }
@@ -279,18 +288,21 @@ function interior(m, d) {
     for (let j = 0; j <= n; j++) for (let i = 0; i <= nx; i++) { const [y, z, a] = P(j), c = mix(hex('#FFC4DD'), NIGHT, Math.sin(a) ** 0.8); m.emissive = 0.22; m.v(-x + 2 * x * i / nx, y, z, 0, -Math.sin(a) * 0.9, -Math.cos(a) * 0.45, 0, 0, c); } m.emissive = 0;
     for (let j = 0; j < n; j++) for (let i = 0; i < nx; i++) { const q = base + j * (nx + 1) + i; m.quadI(q, q + nx + 1, q + nx + 2, q + 1); }
     for (const s of [-1, 1]) { m.push(s * x, 0, -12, -s * PI / 2); m.color(hex('#FFD3E4'), e); const pts = [[-7.6, H.spring], [7.6, H.spring]]; for (let k = 1; k < n; k++) { const a = k / n * PI; pts.push([Math.cos(a) * 7.6, H.spring + Math.sin(a) * (H.crown - H.spring)]); } face(m, pts, 0); roseWindow(m, 1, 0, H.spring + 0.95, 0.06, 0.9); m.pop(); }
-    for (const X of [-12.4, -7.4, -2.5, 2.5, 7.4, 12.4]) m.color(GOLD, 0.25).tube(Array.from({ length: S(d, 15, 8) }, (_, k, l = S(d, 15, 8)) => { const a = k / (l - 1) * PI; return [X, H.spring + Math.sin(a) * (H.crown - H.spring - 0.06), -12 + Math.cos(a) * 7.5]; }), 0.12, S(d, 7, 4));
-    if (d === 0) for (let k = 0; k < 46; k++) { const a = 0.5 + (k * 0.618 % 1) * 2.14, X = -11.8 + (k * 0.387 % 1) * 23.6, y = H.spring + Math.sin(a) * (H.crown - H.spring - 0.08), z = -12 + Math.cos(a) * 7.45, r = 0.1 + (k % 4) * 0.05, c = m.v(X, y, z, 0, -1, 0, 0, 0, C.butter); m.emissive = 1; m.color(C.butter, 1); const o = starOutline(r, r * 0.45), b = m.count; for (const [p, q] of o) m.v(X + p, y, z + q, 0, -1, 0); for (let i = 0; i < o.length; i++) m.tri(c, b + i, b + (i + 1) % o.length); m.emissive = 0; } }
+    for (const X of [-12.4, -7.4, -2.5, 2.5, 7.4, 12.4]) { const l = S(d, 18, 9), at = (k, w, g) => { const a = k / l * PI; return [X + w, H.spring + Math.sin(a) * (H.crown - H.spring - g), -12 + Math.cos(a) * (7.6 - g)]; }; m.color(GOLD, 0.35); for (let k = 0; k < l; k++) { m.quad(at(k, -0.16, 0.22), at(k + 1, -0.16, 0.22), at(k + 1, 0.16, 0.22), at(k, 0.16, 0.22)); for (const e of [-1, 1]) m.quad(...(e > 0 ? [at(k, 0.16, 0.22), at(k + 1, 0.16, 0.22), at(k + 1, 0.16, 0), at(k, 0.16, 0)] : [at(k, -0.16, 0), at(k + 1, -0.16, 0), at(k + 1, -0.16, 0.22), at(k, -0.16, 0.22)])); } }
+    if (d === 0) for (let k = 0; k < 60; k++) { const a = 0.5 + (k * 0.618 % 1) * 2.14, X = -11.8 + (k * 0.387 % 1) * 23.6, y = H.spring + Math.sin(a) * (H.crown - H.spring - 0.08), z = -12 + Math.cos(a) * 7.45, r = 0.14 + (k % 4) * 0.07; m.emissive = 1; const c = m.v(X, y, z, 0, -1, 0, 0, 0, C.butter); m.emissive = 1; m.color(C.butter, 1); const o = starOutline(r, r * 0.45), b = m.count; for (const [p, q] of o) m.v(X + p, y, z + q, 0, -1, 0); for (let i = 0; i < o.length; i++) m.tri(c, b + i, b + (i + 1) % o.length); m.emissive = 0; } }
   // windows as seen from inside
-  const cols = [C.rose, C.sky, C.butter, C.lilac, C.mint]; m.push(0, 0, -8.8, PI); for (const [k, X] of [-10.6, -7.6, -4.7, 4.7, 7.6, 10.6].entries()) window_(m, d, X, f + 2.2, -4.42, 1.35, 4.2, { glass: mix(cols[(5 - k) % 5], LIT, 0.45), sill: false }); m.pop();
+  const cols = [C.rose, C.sky, C.butter, C.lilac, C.mint]; m.push(0, 0, -8.8, PI); for (const [k, X] of [-10.6, -7.6, 7.6, 10.6].entries()) window_(m, d, X, f + 2.2, -4.42, 1.35, 4.2, { glass: mix(cols[[0, 4, 1, 0][k]], LIT, 0.45), sill: false }); m.pop();
   // columns with gold capitals
-  for (const [X, Z] of COLUMNS) { const t = H.spring + Math.sqrt(1 - ((Z + 12) / 7.6) ** 2) * (H.crown - H.spring); m.color(WALL, 0.12).lathe(X, f, Z, [[0, 0.72], [0.25, 0.72], [0.32, 0.52], [0.5, 0.46], [t - f - 1.3, 0.4], [t - f - 1.2, 0.5]], S(d, 20, 10), { capB: false }); m.set({ gloss: 0.6 }).color(GOLD, 0.3).lathe(X, f, Z, [[t - f - 1.3, 0.4], [t - f - 1.2, 0.56], [t - f - 1.05, 0.46], [t - f - 0.4, 0.72], [t - f, 1.0]], S(d, 20, 10), { capB: false }).set({ gloss: 0 }); if (d === 0) for (let k = 0; k < 9; k++) { const a = k * 0.9; m.color(k & 1 ? C.rose : C.blush, 0.1).ball(X + Math.sin(a) * 0.47, f + 0.9 + k * 0.62, Z + Math.cos(a) * 0.47, 0.13, 0.11, 0.13, 7, 5); } }
+  for (const [X, Z] of COLUMNS) { const t = H.spring + Math.sqrt(1 - ((Z + 12) / 7.6) ** 2) * (H.crown - H.spring); m.color(WALL, 0.12).lathe(X, f, Z, [[0, 0.72], [0.25, 0.72], [0.32, 0.52], [0.5, 0.46], [t - f - 1.3, 0.4], [t - f - 1.2, 0.5]], S(d, 20, 10), { capB: false }); m.set({ gloss: 0.6 }).color(GOLD, 0.3).lathe(X, f, Z, [[t - f - 1.3, 0.4], [t - f - 1.2, 0.56], [t - f - 1.05, 0.46], [t - f - 0.4, 0.72], [t - f, 1.0]], S(d, 20, 10), { capB: false }).set({ gloss: 0 }); { const n = S(d, 40, 14); ribbon(m, Array.from({ length: n + 1 }, (_, k) => { const u = k / n, a = u * TAU * 2.5, q = 0.475 - u * 0.06; return [[X + Math.sin(a) * q, f + 0.75 + u * (t - f - 2.3), Z + Math.cos(a) * q], [Math.sin(a), 0, Math.cos(a)]]; }), 0.2, C.blush); } }
   // stairs to the gallery, the gallery itself
   stairs(m, d, hallStairs, hex('#F6D3E2'), CREAM); for (const s of [-1, 1]) { rail(m, d, [[s * (HSTAIR.x - HSTAIR.w - 0.1), f + 1.1, HSTAIR.z0], [s * (HSTAIR.x - HSTAIR.w - 0.1), GALLERY + 0.95, HSTAIR.z1]], 15, 0.95); m.color(CARPET, 0.1); if (d === 0) for (const q of hallStairs.filter((q) => Math.sign(q.x) === s)) m.quad([q.x - 0.75, q.y1 + 0.02, q.z + q.hz], [q.x + 0.75, q.y1 + 0.02, q.z + q.hz], [q.x + 0.75, q.y1 + 0.02, q.z - q.hz], [q.x - 0.75, q.y1 + 0.02, q.z - q.hz]); }
   m.color(CREAM, 0.1); sheet(m, d, [-12.6, GALLERY, -16.3], [25.2, 0, 0], [0, 0, -3.3], 14, 2); m.color(hex('#F9CFE0'), 0.14); sheet(m, d, [-12.6, GALLERY - 0.35, -19.6], [25.2, 0, 0], [0, 0, 3.3], 14, 2); m.color(TRIM, 0.1); sheet(m, d, [-12.6, GALLERY - 0.4, -16.28], [25.2, 0, 0], [0, 0.42, 0], 14, 1); m.color(CARPET, 0.1).quad([-9.6, GALLERY + 0.02, -17.3], [9.6, GALLERY + 0.02, -17.3], [9.6, GALLERY + 0.02, -18.7], [-9.6, GALLERY + 0.02, -18.7]);
   rail(m, d, [[-9.6, GALLERY + 0.95, -16.4], [9.6, GALLERY + 0.95, -16.4]], 27, 0.95);
   // the dais and one throne for every child
   m.color(hex('#D9CBFF'), 0.12); sheet(m, d, [-6.4, DAIS, -16.2], [12.8, 0, 0], [0, 0, -3.4], 8, 2); m.color(GOLD, 0.2); sheet(m, d, [-6.4, f, -16.2], [12.8, 0, 0], [0, DAIS - f, 0], 8, 1); for (const s of [-1, 1]) m.quad([s * 6.4, f, s > 0 ? -16.2 : -19.6], [s * 6.4, f, s > 0 ? -19.6 : -16.2], [s * 6.4, DAIS, s > 0 ? -19.6 : -16.2], [s * 6.4, DAIS, s > 0 ? -16.2 : -19.6]);
+  for (let k = 0; k <= THRONES.length; k++) { const X = (THRONES[Math.min(k, THRONES.length - 1)] ?? 0) + (k === THRONES.length ? 1.2 : -1.2), n = S(d, 12, 5), b = m.count; m.emissive = 0.14; for (const y of [DAIS, DAIS + 2.2, GALLERY - 0.5]) for (let q = 0; q <= n; q++) { const u = q / n - 0.5, pinch = y === DAIS + 2.2 ? 0.55 : 1, fold = Math.sin(q * 2.6); m.v(X + u * 1.25 * pinch, y, -19.42 + fold * 0.07, fold * 0.45, 0, 0.9, 0, 0, mix(CARPET, C.plum, 0.12 - fold * 0.12)); } m.emissive = 0; for (let j = 0; j < 2; j++) for (let q = 0; q < n; q++) { const o = b + j * (n + 1) + q; m.quadI(o, o + 1, o + n + 2, o + n + 1); } m.color(GOLD, 0.25).box(X, DAIS + 2.1, -19.34, 0.8, 0.2, 0.2); }
+  for (const X of THRONES) window_(m, d, X, DAIS + 0.5, -19.52, 1.0, 4.1, { glass: mix(C.sky, W, 0.55), sill: false }); m.color(GOLD, 0.2).box(0, GALLERY - 0.62, -19.4, Math.abs(THRONES[0]) * 2 + 3.7, 0.24, 0.3);
+  for (const [k, X] of [-9.6, -5.6, 5.6, 9.6].entries()) { m.push(X, GALLERY + 0.9, -19.5); m.color(GOLD, 0.2).box(0, 0, 0, 2.5, 1.9, 0.12); m.color([C.sky, C.blush, C.mint, C.lilac][k], 0.3).box(0, 0.16, 0.04, 2.16, 1.58, 0.12); m.color(W, 0.4); face(m, (k & 1 ? heartOutline(0.55, 20) : starOutline(0.6, 0.28)).map(([a, c]) => [a, c + 0.95]), 0.12); m.pop(); }
   THRONES.forEach((X, k) => throne(m, d, X, DAIS, THRONE_Z, PLAYERS[k]));
   for (const X of [-6.5, 0, 6.5]) chandelier(m, d, X, 8.6, -10.6, X ? 0.8 : 1.15);
   // garlands and banners between the windows; roses by the door
@@ -302,12 +314,12 @@ function throne(m, d, x, y, z, p) {
   m.set({ gloss: 0.6 }).color(GOLD, 0.2); for (const s of [-1, 1]) { m.lathe(s * 0.6, 0, 0.38, [[0, 0.13], [0.08, 0.13], [0.14, 0.07], [0.62, 0.09], [0.95, 0.07], [1.0, 0.14], [1.12, 0.12], [1.18, 0.02]], S(d, 12, 6), { capB: false }); m.tube([[s * 0.6, 1.02, 0.38], [s * 0.64, 1.06, 0], [s * 0.6, 1.1, -0.4]], 0.075, S(d, 8, 5)); }
   m.color(GOLD, 0.2).extrude(gothic(1.5, 2.75, n), 0.2, 0, 0, -0.52).set({ gloss: 0 }); m.color(c, 0.12).extrude(gothic(1.14, 2.35, n).map(([a, b]) => [a, b + 0.12]), 0.14, 0, 0, -0.4);
   m.color(dk, 0.1).box(0, 0, -0.05, 1.1, 0.4, 0.85); m.color(c, 0.12).ball(0, 0.46, 0, 0.62, 0.17, 0.5, S(d, 16, 9), S(d, 8, 5));
-  m.set({ gloss: 0.8 }).color(GOLD, 0.45); const o = p.emblem === 'heart' ? heartOutline(0.34, 20) : p.emblem === 'star' ? starOutline(0.36, 0.17) : Array.from({ length: 20 }, (_, k) => [Math.cos(k / 20 * TAU) * 0.3, Math.sin(k / 20 * TAU) * 0.3]); m.extrude(o, 0.16, 0, 3.0, -0.5); m.set({ gloss: 0 });
+  m.set({ gloss: 0.8 }).color(GOLD, 0.45); const o = p.emblem === 'heart' ? heartOutline(0.34, 20) : p.emblem === 'star' ? starOutline(0.36, 0.17) : p.emblem === 'diamond' ? [[0, -0.4], [0.3, 0], [0, 0.4], [-0.3, 0]] : p.emblem === 'clover' ? Array.from({ length: 32 }, (_, k) => { const a = k / 32 * TAU, q = 0.2 + 0.15 * Math.abs(Math.sin(a * 2)); return [Math.cos(a) * q, Math.sin(a) * q]; }) : [...Array.from({ length: 14 }, (_, k) => { const a = 0.75 + k / 13 * 4.78; return [Math.cos(a) * 0.33, Math.sin(a) * 0.33]; }), ...Array.from({ length: 9 }, (_, k) => { const a = 5.0 - k / 8 * 3.7; return [0.13 + Math.cos(a) * 0.23, Math.sin(a) * 0.23]; })]; m.extrude(o, 0.16, 0, 3.0, -0.5); m.set({ gloss: 0 });
   if (d === 0) for (const [a, b] of [[-0.25, 1.1], [0.25, 1.1], [0, 1.45], [-0.25, 1.8], [0.25, 1.8]]) m.color(GOLD, 0.3).ball(a, b, -0.32, 0.05, 0.05, 0.04, 6, 4); m.pop();
 }
 function chandelier(m, d, x, y, z, s) {
   m.set({ gloss: 0.7 }).color(GOLD, 0.3); m.cyl(x, y, z, 0.05, HALL.crown - y, 6); m.lathe(x, y - 0.9 * s, z, [[0, 0.03], [0.12 * s, 0.16 * s], [0.5 * s, 0.1 * s], [0.8 * s, 0.24 * s], [1.0 * s, 0.05]], S(d, 14, 8), { capB: false });
-  for (const [r, h, n] of [[1.75, -0.55, 12], [1.05, 0.25, 8]]) { m.color(GOLD, 0.3).torus(x, y + h * s, z, r * s, 0.07 * s, S(d, 36, 18), S(d, 7, 4), 0, TAU, 'y'); for (let k = 0; k < n; k += S(d, 1, 2)) { const a = k / n * TAU, X = x + Math.cos(a) * r * s, Z = z + Math.sin(a) * r * s, Y = y + h * s; m.color(CREAM, 0.4).cyl(X, Y + 0.04, Z, 0.055, 0.26, 6); m.color(LIT, 1).ball(X, Y + 0.42, Z, 0.075, 0.13, 0.075, S(d, 8, 5), S(d, 6, 4)); if (d === 0) { m.set({ sparkle: 0.8 }).color(hex('#DDF1FF'), 0.5).ball(X, Y - 0.24, Z, 0.07, 0.15, 0.07, 6, 5).set({ sparkle: 0 }); m.color(GOLD, 0.3).tube([[x, y - 0.35 * s, z], [x + Math.cos(a) * r * s * 0.55, Y - 0.1, z + Math.sin(a) * r * s * 0.55], [X, Y, Z]], 0.035, 5); } } } m.set({ gloss: 0 });
+  for (const [r, h, n] of [[1.75, -0.55, 12], [1.05, 0.25, 8]]) { m.color(GOLD, 0.3).torus(x, y + h * s, z, r * s, 0.07 * s, S(d, 28, 16), S(d, 5, 4), 0, TAU, 'y'); for (let k = 0; k < n; k += S(d, 1, 2)) { const a = k / n * TAU, X = x + Math.cos(a) * r * s, Z = z + Math.sin(a) * r * s, Y = y + h * s; m.color(CREAM, 0.4).cyl(X, Y + 0.04, Z, 0.055, 0.26, 5); m.color(LIT, 1).ball(X, Y + 0.42, Z, 0.075, 0.13, 0.075, 6, 4); if (d === 0) { m.set({ sparkle: 0.8 }).color(hex('#DDF1FF'), 0.5).ball(X, Y - 0.24, Z, 0.07, 0.15, 0.07, 5, 4).set({ sparkle: 0 }); m.color(GOLD, 0.3).tube([[x, y - 0.35 * s, z], [x + Math.cos(a) * r * s * 0.55, Y - 0.1, z + Math.sin(a) * r * s * 0.55], [X, Y, Z]], 0.035, 5); } } } m.set({ gloss: 0 });
 }
 
 // ---------------------------------------------------------------- gatehouse, great tower, courtyard
@@ -316,7 +328,7 @@ function buildGate(m, d) {
   for (const s of [-1, 1]) round(m, d, s * G.x, 0, { r: G.r, h: G.h, roof: 10, col: 'slate', wall: BLUSHWALL, low: BLUSH_LOW, windows: 2, turn: 0, flag: s < 0 ? C.butter : C.mint });
   for (const s of [1, -1]) { m.push(0, 0, 0, s > 0 ? 0 : PI); m.color(BLUSHWALL); sheet(m, d, [-w, G.high, 2], [w * 2, 0, 0], [0, G.top - G.high, 0], 6, 4);
     if (d < 2) { const n = S(d, 9, 5), a = gothic(G.pass * 2, G.high, n).slice(2); for (let k = 0; k < a.length - 1; k++) { const p = a[k], q = a[k + 1], X = p[0] + q[0] > 0 ? w : -w; m.color(BLUSHWALL); m.tri3([X, G.high, 2], X > 0 ? [q[0], q[1], 2] : [p[0], p[1], 2], X > 0 ? [p[0], p[1], 2] : [q[0], q[1], 2], true); }
-      const o = gothic(G.pass * 2, G.high, n); m.color(TRIM).tube([...o.slice(1), o[0]].map(([x, y]) => [x, y, 2.08]), 0.24, S(d, 8, 5)); m.set({ gloss: 0.7 }).color(GOLD, 0.35).extrude(heartOutline(0.75, 24), 0.28, 0, G.high + 1.7, 2.12); for (const e of [-1, 1]) m.extrude(starOutline(0.4, 0.19), 0.2, e * 1.75, G.high + 1.55, 2.08); m.set({ gloss: 0 });
+      const o = gothic(G.pass * 2, G.high, n).slice(2); m.color(TRIM).tube(o.map(([x, y]) => [x, y, 2.1]), 0.3, S(d, 10, 6)); for (const e of [-1, 1]) { m.color(BLUSH_LOW).box(e * 3.05, -1, 2.0, 0.62, o[0][1] + 0.75, 0.62); m.color(TRIM).box(e * 3.05, o[0][1] - 0.25, 2.02, 0.84, 0.34, 0.84); } m.set({ gloss: 0.7 }).color(GOLD, 0.35).extrude(heartOutline(0.75, 24), 0.28, 0, G.high + 1.7, 2.12); for (const e of [-1, 1]) m.extrude(starOutline(0.4, 0.19), 0.2, e * 1.75, G.high + 1.55, 2.08); m.set({ gloss: 0 });
       m.color(TRIM).box(0, G.high + 0.35, 2.02, w * 2, 0.2, 0.22); }
     m.color(STONE).quad([-w, G.top - 0.7, 2], [w, G.top - 0.7, 2], [w, G.top - 0.1, 2.35], [-w, G.top - 0.1, 2.35]); m.color(BLUSHWALL).quad([-w, G.top - 0.1, 2.35], [w, G.top - 0.1, 2.35], [w, G.top + 0.4, 2.35], [-w, G.top + 0.4, 2.35]); if (d < 2) for (let k = 0; k < 5; k++) block(m, d, -w + 0.66 + k * 1.32, G.top + 0.38, 2.12, 0.85, 0.85, 0.44, BLUSHWALL); m.pop(); }
   m.color(BLUSH_LOW, 0.05); { const n = S(d, 10, 6, 3), a = gothic(G.pass * 2, G.high, n).slice(1, -1); for (let k = 0; k < a.length - 1; k++) m.quad([a[k][0], a[k][1], 2], [a[k][0], a[k][1], -2], [a[k + 1][0], a[k + 1][1], -2], [a[k + 1][0], a[k + 1][1], 2]); const l = gothic(G.pass * 2, G.high, n), z = l[l.length - 1]; m.quad([z[0], z[1], 2], [z[0], z[1], -2], [l[0][0], 0, -2], [l[0][0], 0, 2]); }
@@ -327,7 +339,7 @@ function buildGate(m, d) {
 }
 function buildTower(m, d) {
   const { r } = TOWER, B = BELVEDERE, seg = S(d, 36, 22, 12), rows = S(d, 16, 6, 2), wall = (y) => r * (1 - 0.02 * y / B);
-  m.lathe(0, 0, 0, [[-5, r * 1.32, STONE], [-1, r * 1.22, STONE], [2.4, r * 1.06, WALL_LOW], [4, r * 1.01, WALL_LOW], ...Array.from({ length: rows }, (_, k) => { const y = 4 + (B - 4.6) * (k + 1) / rows; return [y, wall(y), WALL]; })], seg, { capB: false });
+  m.emissive = 0; m.lathe(0, 0, 0, [[-5, r * 1.32, STONE], [-1, r * 1.22, STONE], [2.4, r * 1.06, WALL_LOW], [4, r * 1.01, WALL_LOW], ...Array.from({ length: rows }, (_, k) => { const y = 4 + (B - 4.6) * (k + 1) / rows; return [y, wall(y), WALL]; })], seg, { capB: false });
   for (let y = 9.8, k = 0; y < B - 5; y += 6.15, k++) for (let q = 0; q < (d === 2 ? 2 : 3); q++) { const a = stepAngle((y - GALLERY) / UP) + PI + (q - 1) * 1.05; m.push(0, 0, 0, a); window_(m, d, 0, y + 1, wall(y) - 0.02, 1.15, 3.1); m.pop(); }
   if (d < 2) for (const y of [4.2, 17, 29.3, 41.6]) m.color(TRIM).lathe(0, y, 0, [[-0.2, wall(y)], [-0.1, wall(y) + 0.18], [0.12, wall(y) + 0.18], [0.2, wall(y)]], seg, { capB: false });
   // the stair winding up outside, on brackets, with a rail of little columns
@@ -344,7 +356,7 @@ function buildTower(m, d) {
     for (let k = 0; k < 24; k++) { const a = END + (TAU - GAP) * (k + 0.5) / 24; if (d === 0) m.color(W).tube([at(a, r * 0.98, B - 3.4), at(a, r + 1.6, B - 2.0), at(a, 8.3, B - 0.6)], 0.2, 7, 0.14); }
     for (const s of [-1, 1]) { const p = at(s * (LEAP + 0.05), 8.55, B); m.set({ gloss: 0.6 }).color(GOLD, 0.35).cyl(p[0], B, p[2], 0.11, 2.2, 8).ball(p[0], B + 2.35, p[2], 0.3, 0.3, 0.3, S(d, 12, 7), S(d, 8, 5)).set({ gloss: 0 }); } m.color(C.rose, 0.3).push(0, B + 0.03, 7.6); { const o = heartOutline(0.7, 22), c0 = m.v(0, 0, 0, 0, 1, 0), a = m.count; for (const [x, y] of o) m.v(x, 0, -y, 0, 1, 0); for (let k = 0; k < o.length; k++) m.tri(c0, a + k, a + (k + 1) % o.length); } m.pop(); }
   // the lantern storey, a skirt of small turrets, and the great spire
-  m.lathe(0, B, 0, [[0, 3.75, WALL_LOW], [0.5, 3.5, WALL], [8.6, 3.4, WALL], [9.4, 4.1, STONE], [10.1, 4.35, TRIM], [10.5, 4.35, TRIM]], seg, { capB: false });
+  m.emissive = 0; m.lathe(0, B, 0, [[0, 3.75, WALL_LOW], [0.5, 3.5, WALL], [8.6, 3.4, WALL], [9.4, 4.1, STONE], [10.1, 4.35, TRIM], [10.5, 4.35, TRIM]], seg, { capB: false });
   for (let q = 0; q < S(d, 8, 8, 4); q++) { m.push(0, 0, 0, q * TAU / S(d, 8, 8, 4)); window_(m, d, 0, B + 1.9, 3.46, 1.25, 5.2); m.pop(); }
   if (d < 2) for (let k = 0; k < 12; k++) { const a = k / 12 * TAU; m.push(0, 0, 0, a); m.color(W).ball(0, B + 9.3, 3.95, 0.3, 0.5, 0.26, S(d, 8, 5), S(d, 6, 4)); m.pop(); }
   spire(m, d, 0, B + 10.4, 0, 4.9, 17.5, 'slate', { ball: 0.5 }); for (let k = 0; k < 4; k++) { const a = k * PI / 2 + PI / 4; turret(m, d, Math.sin(a) * 4.0, B + 8.6, Math.cos(a) * 4.0, 0.85, 4.4, 5.4, 'rose'); }
@@ -361,7 +373,7 @@ function buildYard(m, d) {
 }
 function bed(m, d, x, z, w, l) {
   m.push(x, 0, z); const n = S(d, 24, 12, 8); m.color(STONE); const pow = (t) => 1 / (Math.abs(Math.cos(t)) ** 4 + Math.abs(Math.sin(t)) ** 4) ** 0.25;
-  m.loft([[-0.3, 1], [0.32, 1], [0.42, 0.95], [0.42, 0.86], [0.3, 0.84]].map(([y, k]) => ({ p: [0, y, 0], rx: w / 2 * k, rz: l / 2 * k })), n, { flat: true, wave: (_, t) => [pow(t)], capA: false, capB: true });
+  m.loft([[-0.3, 1], [0.32, 1], [0.42, 0.95], [0.42, 0.86], [0.3, 0.84]].map(([y, k]) => ({ p: [0, y, 0], rx: w / 2 * k, rz: l / 2 * k })), n, { flat: true, wave: (_, t) => [pow(t)], capA: false, capB: false });
   const N = S(d, 34, 16, 6), R = d === 2 ? 0.5 : 0.24; for (let k = 0; k < N; k++) { const a = (k * 0.618 % 1 - 0.5) * w * 0.74, b = (k * 0.382 % 1 - 0.5) * l * 0.68; if (d < 2 || k % 2 === 0) m.color(mix(hex('#6CCB9F'), W, (k % 4) * 0.06)).ball(a, 0.42, b, R * 1.15, R * 0.8, R * 1.15, S(d, 8, 5, 4), S(d, 5, 4, 3)); m.set({ sway: 0.12 }).color([C.rose, C.butter, W, C.lilac, C.blush][k % 5]).ball(a + 0.08, 0.7 + (k % 3) * 0.07, b, R * 0.72, R * 0.6, R * 0.72, S(d, 9, 6, 4), S(d, 6, 4, 3)).set({ sway: 0 }); }
   m.pop();
 }
