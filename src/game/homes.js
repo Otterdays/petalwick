@@ -1,7 +1,7 @@
 // Visiting the homes: knock on a door and somebody waves hello; stand at the boutique mirror to dress up.
 // The shapes and what you can climb are in src/world/homes.js.
 import { TAU } from '../core/math.js';
-import { C, mix } from '../brand.js';
+import { C, mix, PLAYERS } from '../brand.js';
 import { Rig } from '../actors/rig.js';
 import { PUFF } from '../actors/friends.js';
 import { house, MIRROR, FLOOR } from '../world/homes.js';
@@ -13,8 +13,8 @@ const TINTS = [C.butter, C.blush, C.mint, C.lilac, C.sky, C.peach];
 
 export class Homes {
   constructor(game) {
-    this.g = game; this.doors = []; this.shop = null; this.inside = [false, false, false, false];
-    this.greet = [0, 1, 2, 3].map((k) => ({ t: 0, x: 0, y: 0, z: 0, yaw: 0, tint: C.butter, rig: new Rig(PUFF, GREET_ROW + k) }));
+    this.g = game; this.doors = []; this.shop = null; this.inside = PLAYERS.map(() => false);
+    this.greet = PLAYERS.map((_, k) => ({ t: 0, x: 0, y: 0, z: 0, yaw: 0, tint: C.butter, rig: new Rig(PUFF, k < 4 ? GREET_ROW + k : 141 + k) }));
     for (const h of game.world.props) {
       if (h.type === 'house') {
         const front = house.frontFor(h.v);
