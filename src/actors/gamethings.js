@@ -10,9 +10,9 @@ import { RUN, FLOWER_COL } from '../world/gameroom.js';
 const W = C.white, INK = hex('#3A1F33'), CREAM = C.cream, GOLD = C.gold;
 const M = { cloth: 0, skin: 1, gloss: 5, glow: 6 };
 
-// one colour and one shape for each child, in seat order. A fifth seat takes brand.js's colour when there is one.
-export const SEAT_COL = Array.from({ length: 5 }, (_, k) => PLAYERS[k]?.color || hex('#FF8E55'));
-export const SEAT_EMBLEM = Array.from({ length: 5 }, (_, k) => PLAYERS[k]?.emblem || 'flower');
+// one colour and one shape for each child, in seat order
+export const SEAT_COL = PLAYERS.slice(0, 5).map((p) => p.color);
+export const SEAT_EMBLEM = PLAYERS.slice(0, 5).map((p) => p.emblem);
 
 /** bone rows 140..143 and who has which bones in them */
 export const ROWS_USED = { dance: 140, bowl: 141, paint: 142, garden: 143 };
@@ -45,6 +45,7 @@ export function emblemParts(kind, s, n = 16) {
       .concat({ pts: ring(0, 0, s * 0.45, n), c: [0, 0] });
   }
   if (kind === 'spark') return [{ pts: starOutline(s * 1.2, s * 0.32, 4), c: [0, 0] }];
+  if (kind === 'diamond') return [{ pts: [[0, s * 1.2], [-s * 0.82, 0], [0, -s * 1.2], [s * 0.82, 0]], c: [0, 0] }];
   // moon: a crescent, cut into slices so it can be filled
   const out = arc(-s * 0.08, 0, s * 1.02, -Math.PI * 0.62, Math.PI * 0.62, n), from = out[0], to = out[out.length - 1];
   const bite = out.map((_, k) => { const t = k / (n - 1), y = from[1] + (to[1] - from[1]) * t; return [from[0] + Math.sin(t * Math.PI) * s * 0.42, y]; });

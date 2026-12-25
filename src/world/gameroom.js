@@ -9,7 +9,7 @@
 //   middle           the glow dance floor under a mirror ball
 //   right (+x)       the bowling lane, rolled from the front
 import { TAU } from '../core/math.js';
-import { hex, mix, C } from '../brand.js';
+import { hex, mix, C, PLAYERS } from '../brand.js';
 import { heartOutline, starOutline } from '../gfx/meshbuilder.js';
 import { PROPS, rbox, puff, bowShape } from './props.js';
 
@@ -221,7 +221,7 @@ PROPS.gamerack = { // where the plush balls wait
 };
 
 // ---------------------------------------------------------------- the paint wall (origin on the floor, in the middle of the canvas)
-const POTCOL = [hex('#FF4F9A'), hex('#FFB82E'), hex('#8E6BFF'), hex('#17C3A2'), C.sky];
+const POTCOL = PLAYERS.slice(0, 5).map((p) => p.color);
 PROPS.gamewall = {
   shadows: [],
   solids: [...[-1.8, -0.9, 0, 0.9, 1.8].map((x) => ({ x, z: 0, hx: 0.45, hz: 0.14, y0: 0, y1: 3.4 })), ...[-1.2, 0, 1.2].map((x) => ({ x, z: 0.3, hx: 0.6, hz: 0.14, y0: 0, y1: 0.6, platform: 1 }))],

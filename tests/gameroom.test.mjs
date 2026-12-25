@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 globalThis.addEventListener ??= () => { }; // Input registers key listeners in the browser
 const { World } = await import('../src/world/world.js'), { Paint } = await import('../src/world/paint.js'),
-  { Game } = await import('../src/game/game.js'), { Player } = await import('../src/game/player.js'), { Pad, BTN } = await import('../src/core/input.js'),
+  { Game } = await import('../src/game/game.js'), { Pad, BTN } = await import('../src/core/input.js'),
   { ROWS, ROW_W, BONE0 } = await import('../src/gfx/layout.js'), { rng } = await import('../src/core/math.js'),
   { MeshBuilder } = await import('../src/gfx/meshbuilder.js'), { PROPS } = await import('../src/world/props.js'),
   { FRAME, spots, layoutGameroom, toWorld, toLocal, RUN } = await import('../src/world/gameroom.js'),
@@ -42,12 +42,7 @@ const place = (p, a, b) => {
 };
 let pads = 0;
 const join = (g, a = 0, b = 3.5) => {
-  const pad = new Pad('p' + pads++, 'pad');
-  let p = g.join(pad);
-  if (!p) { // a fifth child, until the game itself seats five
-    const used = new Set(g.players.map((q) => q.slot)), slot = [0, 1, 2, 3, 4].find((k) => !used.has(k));
-    p = new Player(0, pad, [F.x, F.z], F.y, 0); p.slot = slot; p.brand = { id: slot, color: [1, 0.55, 0.33], name: 'Flower', emblem: 'flower' }; g.players.push(p);
-  }
+  const pad = new Pad('p' + pads++, 'pad'), p = g.join(pad);
   p.ui = null; place(p, a, b); return { p, pad };
 };
 const solo = (a, b) => { const g = make(); return { g, ...join(g, a, b) }; };
@@ -283,7 +278,7 @@ test('five children mash everything for two minutes, joining and leaving: nothin
     if (r() < 0.004 && kids.length > 1) { const c = kids.splice(Math.floor(r() * kids.length), 1)[0]; g.leave(c.p); goal.delete(c); }
     if (r() < 0.008 && kids.length < 5) add();
     g.clock.v += 0.05; g.update(0.05); g.events.length = 0;
-    if (k % 40 === 0) { finite(g, k); g.room.draw([], () => { }); }
+    if (k % 40 === 0) { finite(g, k); g.frame(16 / 9); }
     for (const { p } of kids) {
       const [a, b] = toLocal(F, p.x, p.z);
       assert.ok(Math.abs(a) < S.hw + 0.05 && Math.abs(b) < S.hd + 0.05 && p.y > F.y - 0.5, `pushed out of the room at ${a.toFixed(2)},${b.toFixed(2)},${(p.y - F.y).toFixed(2)}`);
