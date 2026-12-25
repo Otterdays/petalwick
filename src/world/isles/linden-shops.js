@@ -147,7 +147,7 @@ function furnish(m, d) {
   for (const [x, z, s] of [[-4.2, -2.9, 1], [-3.45, -3.2, 0.82], [-4.25, -2.1, 0.7]]) { m.color(hex('#F1DCC0')); m.lathe(x, F, z, [[0, 0.32 * s], [0.2 * s, 0.42 * s], [0.6 * s, 0.32 * s], [0.74 * s, 0.14 * s], [0.9 * s, 0.22 * s]], S(d, 12, 7), { capB: false }); if (d === 0) { m.color(ROSE); m.torus(x, F + 0.73 * s, z, 0.15 * s, 0.035, 10, 4, 0, TAU, 'y'); } }
   m.color(pale(C.rose, 0.4)); disc(m, 0, F + 0.012, 0.7, 1.55, seg); m.color(CREAM); disc(m, 0, F + 0.02, 0.7, 1.1, seg); m.color(pale(C.butter, 0.2)); m.push(0, F + 0.03, 0.7); lie(m, heartOutline(0.6, S(d, 16, 10))); m.pop();
   for (const x of [-2.6, 2.6]) { m.color(IRON); m.cyl(x, 3.55, 0.3, 0.02, 0.8, 3); lantern(m, d, x, 3.6, 0.3, 0.3, GLOW); }
-  if (d === 0) { garland(m, 1, [-4.6, 3.9, -3.55], [4.6, 3.9, -3.55], 0.55, 9, 0.16); for (const [x, c] of [[-2.9, C.rose], [2.6, C.sky]]) { m.color(GOLD); fan(m, arch(1.0, 1.15, 8), x, 1.75, -3.66); m.color(pale(c, 0.6)); fan(m, arch(0.82, 0.96, 8), x, 1.84, -3.645); m.color(c); fan(m, heartOutline(0.22, 12), x, 2.3, -3.63); } }
+  if (d === 0) { garland(m, 1, [-4.6, 3.9, -3.55], [4.6, 3.9, -3.55], 0.55, 7, 0.17); for (const [x, c] of [[-2.9, C.rose], [2.6, C.sky]]) { m.color(GOLD); fan(m, arch(1.0, 1.15, 8), x, 1.75, -3.66); m.color(pale(c, 0.6)); fan(m, arch(0.82, 0.96, 8), x, 1.84, -3.645); m.color(c); fan(m, heartOutline(0.22, 12), x, 2.3, -3.63); } }
 }
 /** an outline laid flat on the floor, its top toward the back */
 function lie(m, pts) {

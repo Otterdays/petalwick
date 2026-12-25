@@ -114,7 +114,7 @@ export function roof(m, d, { w, len, y, rise, over = 0.45, gover = 0.35, col, wa
   if (wall) { // the triangle of wall under each end
     let t0 = 0; for (let k = 0; k <= 40; k++) { const t = k / 40; if (P(t)[0] >= w / 2 - 0.02) t0 = t; }
     const side = []; for (let i = 0; i <= N; i++) { const t = i / N; if (t > t0) side.push(P(t)); }
-    const ys = P(t0)[1] - 0.05, pts = [[w / 2, y], [w / 2, ys], ...side.map(([px, py]) => [px, py - 0.05]), ...side.slice(0, -1).reverse().map(([px, py]) => [-px, py - 0.05]), [-w / 2, ys], [-w / 2, y]];
+    const ys = Math.max(y, P(t0)[1] - 0.05), pts = [[w / 2, y], [w / 2, ys], ...side.map(([px, py]) => [px, Math.max(y, py - 0.05)]), ...side.slice(0, -1).reverse().map(([px, py]) => [-px, Math.max(y, py - 0.05)]), [-w / 2, ys], [-w / 2, y]];
     m.color(wall);
     for (const s of [-1, 1]) {
       const z = s * len / 2, c = m.v(0, y, z, 0, 0, s), a = m.count;

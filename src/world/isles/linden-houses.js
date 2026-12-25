@@ -73,7 +73,7 @@ export const lindengable = {
       pane(m, d, 0, 0.95, dd / 2 + 0.02, 1.4, 1.1, { box: p.bloom });
       pane(m, d, 0, 5.3, dd / 2 + 0.01, 0.9, 1.0, { round: true });
       m.pop();
-      for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); pane(m, d, -1.1, 3.05, w / 2 + 0.02, 0.85, 1.05, { shutter: p.shut }); pane(m, d, 1.1, 1.0, w / 2 + 0.02, 0.85, 1.05, { shutter: p.shut, box: p.bloom }); m.pop(); }
+      for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); pane(m, d, -1.1, 3.05, w / 2 + 0.02, 0.85, 1.05, { shutter: p.shut }); pane(m, d, 1.1, 1.0, w / 2 + 0.02, 0.85, 1.05, { shutter: p.shut,  }); m.pop(); }
       m.set({ gloss: 1 }).color(GOLD, 0.3); gem(m, 0, h + 4.62, dd / 2 + 0.3, 0.14, 0.34, 0.14); m.set({ gloss: 0 });
     }
     chimney(m, d, 1.5, h + 1.3, -1.3, p.roof);
@@ -108,7 +108,7 @@ export const lindendormer = {
     pane(m, d, 0, 2.75, dd / 2 + 0.03, 0.8, 0.85, { round: true });
     for (const x of [-1.75, 1.75]) dormer(m, d, x, 2.42, 4.62, p);
     if (d < 2) {
-      m.push(0, 0, 0, Math.PI); for (const x of [-2.3, 0, 2.3]) pane(m, d, x, 1.0, dd / 2 + 0.02, 0.9, 1.0, { box: x ? p.bloom : null }); for (const x of [-2.3, 2.3]) pane(m, d, x, 2.75, dd / 2 + 0.03, 0.85, 0.85, {}); m.pop();
+      m.push(0, 0, 0, Math.PI); for (const x of [-2.3, 0, 2.3]) pane(m, d, x, 1.0, dd / 2 + 0.02, 0.9, 1.0, {  }); for (const x of [-2.3, 2.3]) pane(m, d, x, 2.75, dd / 2 + 0.03, 0.85, 0.85, {}); m.pop();
       for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); pane(m, d, 0, 2.9, w / 2 + 0.02, 0.95, 1.05, { round: true, shutter: p.shut }); pane(m, d, 0, 4.9, w / 2 + 0.02, 0.7, 0.8, { round: true }); m.pop(); }
     }
     for (const s of [-1, 1]) chimney(m, d, s * 2.9, h + 1.9, -0.6, p.roof);
@@ -157,8 +157,8 @@ export const lindenoriel = {
       flowerBox(m, 0, 3.22, z0 + push - 0.02, 1.3, p.bloom, d);
       pane(m, d, 0, 6.1, D2 / 2 + 0.01, 0.8, 0.9, { round: true });
       for (const s of [-1, 1]) { pane(m, d, s * 2.2, 3.4, D2 / 2 + 0.03, 0.72, 1.15, { shutter: null, box: p.bloom }); }
-      m.push(0, 0, 0, Math.PI); for (const x of [-1.5, 1.5]) pane(m, d, x, 3.4, D2 / 2 + 0.02, 0.95, 1.15, { shutter: p.shut, box: p.bloom }); pane(m, d, 0, 0.9, dd / 2 + 0.02, 1.2, 1.1, {}); pane(m, d, 0, 6.0, D2 / 2 + 0.01, 0.75, 0.85, { round: true }); m.pop();
-      for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); pane(m, d, -1.2, 3.4, W2 / 2 + 0.02, 0.85, 1.15, { shutter: p.shut }); pane(m, d, 1.2, 3.4, W2 / 2 + 0.02, 0.85, 1.15, { shutter: p.shut }); pane(m, d, 0, 0.9, w / 2 + 0.02, 1.0, 1.05, { box: p.bloom }); m.pop(); }
+      m.push(0, 0, 0, Math.PI); for (const x of [-1.5, 1.5]) pane(m, d, x, 3.4, D2 / 2 + 0.02, 0.95, 1.15, { shutter: p.shut,  }); pane(m, d, 0, 0.9, dd / 2 + 0.02, 1.2, 1.1, {}); pane(m, d, 0, 6.0, D2 / 2 + 0.01, 0.75, 0.85, { round: true }); m.pop();
+      for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); pane(m, d, -1.2, 3.4, W2 / 2 + 0.02, 0.85, 1.15, { shutter: p.shut }); pane(m, d, 1.2, 3.4, W2 / 2 + 0.02, 0.85, 1.15, { shutter: p.shut }); pane(m, d, 0, 0.9, w / 2 + 0.02, 1.0, 1.05, {  }); m.pop(); }
     }
     chimney(m, d, -1.7, h + 1.25, -1.2, p.roof);
     doorLamp(m, d, -0.48, 1.9, dd / 2);
@@ -193,8 +193,8 @@ export const lindenturret = {
     pane(m, d, 0.45, 2.75, dd / 2 + 0.03, 0.62, 1.0, { box: p.bloom });
     pane(m, d, 0.45, 0.9, dd / 2 + 0.02, 0.72, 1.05, { box: p.bloom });
     if (d < 2) {
-      m.push(0, 0, 0, Math.PI); for (const x of [-1.4, 1.4]) { pane(m, d, x, 0.95, dd / 2 + 0.02, 0.95, 1.05, { shutter: p.shut, box: p.bloom }); pane(m, d, x, 2.8, dd / 2 + 0.03, 0.95, 0.95, { shutter: p.shut }); } m.pop();
-      for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); pane(m, d, s > 0 ? 0.6 : -0.6, 2.8, w / 2 + 0.02, 0.9, 1.0, { shutter: p.shut, box: p.bloom }); pane(m, d, 0, 4.75, w / 2 + 0.02, 0.75, 0.85, { round: true }); m.pop(); }
+      m.push(0, 0, 0, Math.PI); for (const x of [-1.4, 1.4]) { pane(m, d, x, 0.95, dd / 2 + 0.02, 0.95, 1.05, { shutter: p.shut,  }); pane(m, d, x, 2.8, dd / 2 + 0.03, 0.95, 0.95, { shutter: p.shut }); } m.pop();
+      for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); pane(m, d, s > 0 ? 0.6 : -0.6, 2.8, w / 2 + 0.02, 0.9, 1.0, { shutter: p.shut,  }); pane(m, d, 0, 4.75, w / 2 + 0.02, 0.75, 0.85, { round: true }); m.pop(); }
     }
     chimney(m, d, -1.8, h + 1.4, -0.9, p.roof);
     doorLamp(m, d, -0.35, 1.95, dd / 2);
@@ -227,8 +227,8 @@ export const lindenstep = {
       m.color(TIMBER); block(m, 0, 7.95, dd / 2 + 0.25, 0.16, 0.16, 0.8, 0.03, 0); // the hoist beam
       lantern(m, d, 0, 7.95, dd / 2 + 0.55, 0.24, GLOW);
       faces(m, w, dd, (half, z, k) => { if (k === 0) return; frame(m, d, half, 0.5, 2.6, z, [0]); frame(m, d, half, 2.6, h, z, [0]); });
-      for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); for (const x of [-1.4, 1.4]) { pane(m, d, x, 1.0, w / 2 + 0.02, 0.85, 1.1, { shutter: p.shut }); pane(m, d, x, 3.1, w / 2 + 0.02, 0.85, 1.05, { shutter: p.shut, box: p.bloom }); } m.pop(); }
-      m.push(0, 0, 0, Math.PI); pane(m, d, 0, 3.1, dd / 2 + 0.02, 1.2, 1.1, { box: p.bloom }); pane(m, d, 0, 5.5, dd / 2 - 0.27, 0.8, 0.9, { round: true }); m.pop();
+      for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); for (const x of [-1.4, 1.4]) { pane(m, d, x, 1.0, w / 2 + 0.02, 0.85, 1.1, { shutter: p.shut }); pane(m, d, x, 3.1, w / 2 + 0.02, 0.85, 1.05, { shutter: p.shut,  }); } m.pop(); }
+      m.push(0, 0, 0, Math.PI); pane(m, d, 0, 3.1, dd / 2 + 0.02, 1.2, 1.1, {  }); pane(m, d, 0, 5.5, dd / 2 - 0.27, 0.8, 0.9, { round: true }); m.pop();
     }
     chimney(m, d, -1.3, h + 1.5, -1.6, p.roof);
     for (const s of [-1, 1]) doorLamp(m, d, s * 1.0, 2.0, dd / 2);

@@ -81,8 +81,8 @@ export const lindenclock = {
       for (const s of [-1, 1]) { pane(m, d, s * 2.85, 1.6, 3.81, 0.75, 1.5, { round: true, box: C.lilac }); pane(m, d, s * 2.55, 5.5, 3.81, 1.0, 1.35, { round: true, shutter: ROSE, box: C.rose }); doorLantern(m, d, s * 2.0, 3.9, 3.8); }
       pane(m, d, 0, 5.5, 3.81, 1.3, 1.55, { round: true, box: C.butter });
       frame(m, d, 4.0, 5.1, 8.45, 3.81, [-1.25, 1.25]);
-      for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); frame(m, d, 3.8, 5.1, 8.45, 4.02, [0]); if (d < 2) for (const x of [-1.8, 1.8]) pane(m, d, x, 6.0, 4.02, 0.95, 1.3, { round: true }); m.pop(); }
-      m.push(0, 0, 0, Math.PI); frame(m, d, 4.0, 0.5, 4.5, 3.82, [-1.3, 1.3]); frame(m, d, 4.0, 4.5, 8.45, 3.82, [-1.3, 1.3]); if (d < 2) for (const x of [-2.6, 0, 2.6]) { pane(m, d, x, 1.6, 3.82, 1.0, 1.4, { round: true, box: C.peach }); pane(m, d, x, 5.6, 3.82, 1.0, 1.4, { round: true }); } m.pop();
+      for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); frame(m, d, 3.8, 5.1, 8.45, 4.02, [0]); if (d === 0) for (const x of [-1.8, 1.8]) pane(m, d, x, 6.0, 4.02, 0.95, 1.3, { round: true }); m.pop(); }
+      m.push(0, 0, 0, Math.PI); frame(m, d, 4.0, 0.5, 4.5, 3.82, [-1.3, 1.3]); frame(m, d, 4.0, 4.5, 8.45, 3.82, [-1.3, 1.3]); if (d === 0) for (const x of [-2.6, 0, 2.6]) { pane(m, d, x, 1.6, 3.82, 1.0, 1.4, { round: true, box: C.peach }); pane(m, d, x, 5.6, 3.82, 1.0, 1.4, { round: true }); } m.pop();
     }
 
     // ---- the balcony where the little figures walk
@@ -104,7 +104,7 @@ export const lindenclock = {
     clockFace(m, d, TOWER.faceY, 2.95, TOWER.faceR, false);
     for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); if (d < 2) { clockFace(m, d, TOWER.faceY, 3.1, 1.7, true); pane(m, d, 0, 10.2, 3.11, 0.9, 1.5, { round: true, box: C.sky }); frame(m, d, 3.1, 8.7, 12.4, 3.1, [-1.2, 1.2], false); } m.pop(); }
     m.push(0, 0, 0, Math.PI); if (d < 2) { clockFace(m, d, TOWER.faceY, 2.96, 1.7, true); pane(m, d, 0, 10.2, 2.96, 1.1, 1.6, { round: true }); frame(m, d, 3.1, 8.7, 12.4, 2.96, [-1.2, 1.2]); } m.pop();
-    if (d < 2) for (const [y, over] of [[12.45, 0.14], [17.9, 0.14], [19.4, 0.5]]) { m.color(TIMBER); block(m, 0, y, 0, 6.2 + over, 0.3, 5.9 + over, 0.2, S(d, 2, 1), { under: true }); m.color(CREAM); block(m, 0, y + 0.28, 0, 6.34 + over, 0.12, 6.04 + over, 0.22, S(d, 2, 1)); }
+    if (d < 2) for (const [y, over] of d ? [[19.4, 0.5]] : [[12.45, 0.14], [17.9, 0.14], [19.4, 0.5]]) { m.color(TIMBER); block(m, 0, y, 0, 6.2 + over, 0.3, 5.9 + over, 0.2, S(d, 2, 1), { under: true }); m.color(CREAM); block(m, 0, y + 0.28, 0, 6.34 + over, 0.12, 6.04 + over, 0.22, S(d, 2, 1)); }
 
     // ---- the bell loft, open on four sides
     m.color(wall); block(m, 0, 19.7, 0, 5.2, 3.3, 5.0, 0.16, S(d, 2, 0, 0), { top: false });
@@ -118,7 +118,6 @@ export const lindenclock = {
       m.color(pale(wall, 0.3)).lathe(x, 17.6, z, [[0, 0.1], [0.9, 0.66], [1.0, 0.62], [4.7, 0.62], [4.85, 0.82]], S(d, 12, 8, 5), { capB: false });
       m.color(TEAL).lathe(x, 22.4, z, [[0, 0.95], [0.3, 0.76], [1.25, 0.35], [2.6, 0.03]], S(d, 12, 8, 5), { capB: false });
       if (d < 2) { m.color(GOLD, 0.4); gem(m, x, 25.1, z, 0.14, 0.26, 0.14); }
-      if (d === 0) { m.push(x, 0, z, Math.atan2(x, z)); pane(m, d, 0, 20.3, 0.61, 0.34, 0.85, { round: true, cross: false }); m.pop(); }
     }
     // ---- the onion roof, the spire and the weathercock
     m.color(TIMBER).lathe(0, 22.95, 0, [[0, 3.15], [0.14, 3.75], [0.34, 3.7]], g, { capB: false });
@@ -378,10 +377,10 @@ export const lindenwall = {
       m.color(CREAM); for (const z of [-1.24, 1.24]) m.tube([[-L / 2, WALK, z], [L / 2, WALK, z]], 0.12, S(d, 5, 3));
       for (const s of [1, -1]) {
         m.push(0, 0, 0, s > 0 ? 0 : Math.PI);
-        stones(m, d, 0, 2.0, 1.2, L);
+        stones(m, d, 0, 2.0, 1.2, L * 0.55);
         m.color(TIMBER); rect(m, -L / 2, 3.25, L / 2, 3.42, 1.215);
         if (s < 0) for (const x of [-1.5, 1.5]) { m.color(TIMBER); rect(m, x - 0.08, 3.42, x + 0.08, WALK - 0.1, 1.215); }
-        pane(m, d, 0, 2.0, 1.21, 0.5, 0.9, { round: true, cross: false });
+        if (d === 0 || s > 0) pane(m, d, 0, 2.0, 1.21, 0.5, 0.9, { round: true, cross: false });
         if (s > 0) for (const x of [-1.5, 1.5]) { // ribbon banners on the outer side
           const col = x < 0 ? C.rose : BLUE, z = 1.245; m.color(col); rect(m, x - 0.42, 1.9, x + 0.42, 3.85, z); m.tri3([x - 0.42, 1.9, z], [x, 1.45, z], [x + 0.42, 1.9, z]);
           m.color(C.butter); rect(m, x - 0.42, 3.62, x + 0.42, 3.75, z + 0.008); m.color(CREAM); if (d === 0) fan(m, heartOutline(0.24, 12), x, 2.8, z + 0.012);
