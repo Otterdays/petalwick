@@ -44,8 +44,8 @@ function fall(m, d, x, y0, z, drop, width, yaw = 0) {
     const a = -width / 2 + (k * width) / n, w = width / n, off = (k & 1) * 0.12;
     m.color(k & 1 ? mix(WATER, W, 0.55) : WATER, 0.45);
     for (let q = 0; q < steps; q++) {
-      const t0 = q / steps, t1 = (q + 1) / steps, at = (t) => [y0 - drop * t * t * 0.35 - drop * t * 0.65, 1.5 * Math.sqrt(t) + off];
-      const [ya, za] = at(t0), [yb, zb] = at(t1), sa = 1 + t0 * 0.5, sb = 1 + t1 * 0.5;
+      const t0 = q / steps, t1 = (q + 1) / steps, at = (t) => [y0 - drop * t * t * 0.35 - drop * t * 0.65, 2.4 * Math.sqrt(t) + off + Math.sin(t * 11 + k * 1.9) * 0.22 * t];
+      const [ya, za] = at(t0), [yb, zb] = at(t1), sa = 1 + t0 * t0 * 1.3, sb = 1 + t1 * t1 * 1.3;
       m.quad([a * sb, yb, zb], [(a + w) * sb, yb, zb], [(a + w) * sa, ya, za], [a * sa, ya, za], true);
     }
   }
@@ -181,10 +181,10 @@ PROPS.isletvolcano = { // origin = the crater floor
     if (d < 2) for (let k = 0; k < 18; k++) { const a = k * 2.4, r = Math.sqrt(k / 18) * 1.8; m.color(k & 1 ? C.peach : C.butter, 0.3).ball(Math.cos(a) * r, 1.05 - r * r * 0.07, Math.sin(a) * r, 0.17, 0.14, 0.17, S(d, 6, 5, 4), 4); }
     // streams of blossom tumbling down the sides
     for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * TAU + 0.5, col = k & 1 ? C.rose : C.peach, n = S(d, 9, 6, 4);
-      for (let q = 0; q < n; q++) {
-        const t = (q + 0.3) / n, r = CONE.rim + t * 8, wob = Math.sin(t * 7 + k * 2) * (0.3 + t), x = Math.sin(a) * r + Math.cos(a) * wob, z = Math.cos(a) * r - Math.sin(a) * wob;
-        m.set({ sparkle: 0.4 }); daisy(m, x, slopeAt(r) + 0.3, z, (0.5 + t * 0.55) * (12 / n) ** 0.45, q % 3 === 2 ? mix(col, W, 0.55) : col, 5, q * 1.7 + k, q % 3 ? null : GOLD); m.set({ sparkle: 0 });
+      const a = (k / 5) * TAU + 0.5, col = k & 1 ? C.rose : C.peach, n = S(d, 7, 4, 3);
+      for (let q = 0; q < n * 2; q++) {
+        const t = (q * 0.5 + 0.2) / n, r = CONE.rim + t * 8, wob = Math.sin(t * 7 + k * 2) * (0.3 + t) + (q & 1 ? 0.55 : -0.55) * (0.4 + t), x = Math.sin(a) * r + Math.cos(a) * wob, z = Math.cos(a) * r - Math.sin(a) * wob;
+        m.set({ sparkle: 0.4 }); daisy(m, x, slopeAt(r) + 0.3 + (q % 3) * 0.04, z, (0.45 + t * 0.45 + (q % 3) * 0.1) * (7 / n) ** 0.45, q % 3 === 2 ? mix(col, W, 0.55) : col, 6, q * 1.7 + k, q % 4 ? null : GOLD, 0.74); m.set({ sparkle: 0 });
       }
     }
     // big blooms standing round the rim
@@ -362,8 +362,12 @@ PROPS.isletarch = {
   build(m, d) {
     const G = ARCH.gap, g = S(d, 16, 11, 7), n = S(d, 16, 10, 6);
     for (const s of [-1, 1]) {
-      boulder(m, s * G, -0.6, 0, [[0, 3.6], [1.6, 2.6], [2.6, 2.55, STONE[2]], [3.0, 2.35, STONE[1]], [5, 2.2, mix(ROCK, W, 0.2)], [5.4, 2.4, STONE[2]], [5.9, 2.25, STONE[1]], [8, 2.5], [8.8, 1.6]], g, ROCK, s * 3, 0.13);
-      if (d < 2) for (let k = 0; k < 4; k++) { const a = k * 1.9 + s, r = 2.55, y = 1.8 + k * 1.5; blob(m, s * G + Math.sin(a) * r, y, Math.cos(a) * r, 0.75, 0.34, 0.75, hex('#A6EBC0'), S(d, 8, 6, 4), 4); daisy(m, s * G + Math.sin(a) * (r + 0.25), y + 0.36, Math.cos(a) * (r + 0.25), 0.45, RAINBOW[(k * 2 + s + 1) % 6], 5, k); }
+      boulder(m, s * G, -0.6, 0, [[0, 3.6], [1.6, 2.6], [2.6, 2.55, STONE[2]], [3.0, 2.35, STONE[1]], [5, 2.2, mix(ROCK, W, 0.2)], [5.4, 2.4, STONE[2]], [5.9, 2.25, STONE[1]], [8, 2.5], [8.8, 1.6]], g, ROCK, s * 3, 0.055);
+      if (!d) for (const q of [-1, 1]) { // ivy winding up, with blossom on it
+        const at = (t) => { const a = q * (0.5 + t * 2.2) + (s > 0 ? Math.PI : 0), r = 3.4 - Math.min(1, t * 2.4) * 0.9; return [s * G + Math.sin(a) * r, 0.2 + t * 7.4, Math.cos(a) * r]; };
+        m.color(LEAF2).tube([0, 0.2, 0.4, 0.6, 0.8, 1].map(at), 0.2, S(d, 5, 4, 3), 0.09);
+        for (let k = 1; k < S(d, 7, 4, 0); k++) { const [x, y, z] = at(k / S(d, 7, 4, 0)); blob(m, x, y, z, 0.42, 0.3, 0.42, k & 1 ? LEAF : LEAF2, 6, 4); blob(m, x + (x - s * G) * 0.14, y + 0.2, z * 1.14, 0.24, 0.22, 0.24, RAINBOW[(k * 2 + q + 1) % 6], 6, 4); }
+      }
     }
     // the span
     const path = Array.from({ length: n + 1 }, (_, k) => { const a = Math.PI * (1 - k / n), c = Math.cos(a), s = Math.sin(a); return { p: [c * G, 6 + s * 4.1, 0], rx: 1.45 + Math.abs(c) * 0.75, rz: 2.0, col: mix(ROCK, STONE[2], s) }; });
@@ -378,9 +382,8 @@ PROPS.isletarch = {
     m.color(C.rose, 0.7); heart3(m, 0, 7.3, 0, 0.75, 0.35, C.rose, S(d, 24, 14, 10));
     if (d < 2) for (let k = 0; k < 16; k++) { // flowers trailing from the span
       const t = (k + 0.5) / 16, a = Math.PI * (1 - t), x = Math.cos(a) * G * 0.93, y = 6 + Math.sin(a) * 4.1 - 1.3, len = 0.7 + (k * 7 % 5) * 0.32, z = k & 1 ? 1.7 : -1.7;
-      ribbon(m, [[x, y + 0.8, z], [x + 0.14, y - len * 0.5, z], [x, y - len, z]], [0.22, 0.3, 0.05], LEAF2, LEAF, 0.8);
-      daisy(m, x, y - len - 0.05, z, 0.5, RAINBOW[k % 6], 5, k);
-      daisy(m, x + 0.12, y - len * 0.45, z + Math.sign(z) * 0.14, 0.34, RAINBOW[(k + 3) % 6], 5, k + 1, null);
+      ribbon(m, [[x, y + 0.8, z], [x + 0.14, y - len * 0.5, z], [x, y - len, z]], [0.1, 0.13, 0.04], LEAF2, LEAF, 0.8);
+      m.set({ sway: 0.5 }); blob(m, x, y - len - 0.12, z, 0.3, 0.3, 0.3, RAINBOW[k % 6], 7, 5); blob(m, x + 0.16, y - len * 0.45, z + Math.sign(z) * 0.08, 0.2, 0.2, 0.2, RAINBOW[(k + 3) % 6], 6, 4); m.set({ sway: 0 });
     }
     posies(m, d, [[-G - 0.4, 2.4, 2.9], [G + 0.4, 2.4, 2.9], [0, ARCH.top, 1.4], [1.8, ARCH.top, 1], [-1.4, ARCH.top, 1.3]], 0.34);
   },
@@ -549,13 +552,18 @@ PROPS.isletstep = { // one stone, at sea level: swimmers walk straight up onto i
 // ================================================================== the floating gardens
 /** a lawn on a point of rock, with roots and trailing vines. The lawn's top is y = 0. */
 function floatRock(m, d, R, seed, rock = STONE[0], lawn = hex('#A6EBC0')) {
-  const g = S(d, 22, 15, 11);
+  const g = S(d, 22, 13, 9);
   m.ao = null;
   full(m, () => {
     boulder(m, 0, 0, 0, [[-R * 1.25, 0.15, mix(rock, C.plum, 0.25)], [-R * 0.92, R * 0.3, mix(rock, C.plum, 0.14)], [-R * 0.62, R * 0.55], [-R * 0.3, R * 0.8, mix(rock, W, 0.12)], [-1.0, R * 0.98, mix(rock, W, 0.3)]], g, rock, seed, 0.11);
-    m.color(lawn).lathe(0, 0, 0, [[-1.25, R * 0.95, mix(lawn, C.plum, 0.2)], [-0.75, R * 1.06], [-0.2, R * 1.04, mix(lawn, W, 0.2)], [0, R * 0.95], [0.02, 0.05]], g);
+    boulder(m, 0, 0, 0, [[-1.25, R * 0.95, mix(lawn, C.plum, 0.2)], [-0.75, R * 1.05], [-0.2, R * 1.03, mix(lawn, W, 0.25)], [0, R * 0.95, mix(lawn, W, 0.08)], [0.01, R * 0.72, mix(lawn, C.butter, 0.24)], [0.015, R * 0.42, mix(lawn, C.sky, 0.14)], [0.02, 0.05, mix(lawn, C.butter, 0.18)]], g, lawn, seed * 2, 0.035);
   });
-  for (let k = 0; k < S(d, 4, 3, 2); k++) { const a = k * 1.9 + seed, r = R * (0.42 + (k % 2) * 0.16), x = Math.cos(a) * r, z = Math.sin(a) * r; boulder(m, x, 0, z, [[-R * (1.0 + (k % 3) * 0.18), 0.05], [-R * 0.7, R * 0.16], [-R * 0.35, R * 0.3]], S(d, 8, 6, 4), mix(rock, W, k * 0.07), k, 0.18); }
+  if (!d) for (let k = 0; k < 16; k++) { // tufts of grass and small flowers over the lawn
+    const a = k * 2.4 + seed, r = R * 0.83 * Math.sqrt((k + 0.6) / 16), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (k % 2) daisy(m, x, 0.12, z, 0.24 + (k % 3) * 0.06, k % 4 === 1 ? W : RAINBOW[k % 6], 5, a, null);
+    else for (let q = 0; q < 2; q++) ribbon(m, [[x, -0.05, z], [x + Math.cos(a + q * 2.6) * 0.42, 0.42, z + Math.sin(a + q * 2.6) * 0.42]], [0.14, 0.01], LEAF2, mix(lawn, C.butter, 0.3), 0.3);
+  }
+  for (let k = 0; k < S(d, 4, 3, 1); k++) { const a = k * 1.9 + seed, r = R * (0.42 + (k % 2) * 0.16), x = Math.cos(a) * r, z = Math.sin(a) * r; full(m, () => boulder(m, x, 0, z, [[-R * (1.0 + (k % 3) * 0.18), 0.05], [-R * 0.82, R * 0.12], [-R * 0.62, R * 0.2], [-R * 0.3, R * 0.3]], S(d, 8, 6, 5), mix(rock, W, k * 0.07), k, 0.08)); }
   if (d > 1) return;
   for (let k = 0; k < S(d, 8, 4, 0); k++) { // hanging roots
     const a = k * 2.4 + seed, r = R * (0.45 + (k % 4) * 0.13), x = Math.cos(a) * r, z = Math.sin(a) * r, top = -R * 0.55 + (r / R) * R * 0.35, len = 2.2 + (k * 7 % 5) * 0.8;
@@ -590,7 +598,7 @@ PROPS.isletcascade = {
     m.set({ gloss: 1, sparkle: 1 }).color(WATER, 0.3).lathe(1, 0, 3, [[0.12, 3.8], [0.14, 0.05]], g);
     for (let z = 6; z < 12; z += 1.5) { m.color(WATER, 0.35).quad([0.1, 0.1, z + 1.5], [1.9, 0.1, z + 1.5], [1.9, 0.1, z], [0.1, 0.1, z]); }
     m.set({ gloss: 0, sparkle: 0 });
-    fall(m, d, 1, 0.1, 11.9, deckY, 2.4);
+    fall(m, d, 1, 0.1, 11.9, deckY, 3.4);
     if (d < 2) { fall(m, d, -12.2, -0.3, -1, deckY - 0.3, 0.9, -Math.PI / 2); }
     // a willow of blossom, a little arched bridge over the stream and a second tree
     willow(m, d, -5.5, -4.5, 7.4, C.blush); puffTree(m, d, 7.6, 0, -2.6, 5.2, hex('#8FE3A8'));
@@ -655,8 +663,10 @@ PROPS.isletteapot = {
   build(m, d, v) {
     const R = 10, g = S(d, 30, 18, 10), china = hex('#CDEBFF'), deckY = this.deck?.(v) ?? 23;
     floatRock(m, d, R, 5.4, STONE[0], hex('#B4EC9C'));
-    m.set({ gloss: 0.9 }).color(china).lathe(-1.5, 0, -2, [[0, 2.2], [0.5, 3.0], [1.8, 3.85], [3.3, 3.7], [4.7, 2.7], [5.2, 1.8], [5.25, 1.6]], g, { capB: false });
-    m.color(C.rose).lathe(-1.5, 0, -2, [[5.2, 1.9], [5.5, 1.75], [6.1, 0.9], [6.2, 0.05]], g); blob(m, -1.5, 6.55, -2, 0.55, 0.5, 0.55, GOLD, S(d, 12, 8, 6), S(d, 8, 6, 4));
+    full(m, () => {
+      m.set({ gloss: 0.9 }).color(china).lathe(-1.5, 0, -2, [[0, 2.2], [0.5, 3.0], [1.8, 3.85], [3.3, 3.7], [4.7, 2.7], [5.2, 1.8], [5.25, 1.6]], S(d, 24, 13, 9), { capB: false });
+      m.color(C.rose).lathe(-1.5, 0, -2, [[5.2, 1.9], [5.5, 1.75], [6.1, 0.9], [6.2, 0.05]], S(d, 24, 13, 9));
+    }); blob(m, -1.5, 6.55, -2, 0.55, 0.5, 0.55, GOLD, S(d, 12, 8, 6), S(d, 8, 6, 4));
     m.color(china).tube([[1.6, 2.0, -0.4], [3.6, 2.9, 1.3], [4.3, 4.6, 2.1], [5.3, 5.2, 3.0]], 0.85, S(d, 12, 8, 6), 0.45);
     m.torus(-5.2, 2.9, -2, 1.75, 0.42, S(d, 20, 12, 8), S(d, 8, 6, 4), Math.PI * 0.42, Math.PI * 1.58, 'z'); m.set({ gloss: 0 });
     if (d < 2) for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; m.push(-1.5, 0, -2, a); m.color(k & 1 ? C.rose : C.butter, 0.1); heart3(m, 0, 2.4, 3.72, 0.55, 0.25, k & 1 ? C.rose : C.butter, S(d, 16, 10, 8)); m.pop(); }
@@ -879,7 +889,7 @@ export function layoutSmall(world, star) {
   at(P.pads, 0, 1.2, 1.3, P.pads.y + 0.3);
 
   // rose mounds round the heart, urchins round the starfish, stepping stones for hopscotch
-  const heart = SMALL.find((i) => i.id === 'heart'), ring = heartOutline(heart.r * 0.82 - 3.8, 10);
+  const heart = SMALL.find((i) => i.id === 'heart'), ring = heartOutline(heart.r * 0.82 - 3.8, 9);
   for (const [k, [a, b]] of ring.entries()) { const x = heart.x + a, z = heart.z - b; if (world.height(x, z) > 0.55) put('isletheartrose', x, z, { v: (k * 0.21) % 1, ry: k, s: 0.85 + (k % 3) * 0.15 }); }
   for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + 0.63, x = P.star.x + Math.sin(a) * 7.6, z = P.star.z + Math.cos(a) * 7.6; put('isleturchin', x, z, { v: k / 5, s: 1 + (k % 2) * 0.35 }); }
   for (let k = 0; k < 13; k++) { const a = k * 0.68 + 0.3, d = 8.2 + k * 0.76, x = P.pads.x + Math.sin(a) * d, z = P.pads.z + Math.cos(a) * d; put('isletstep', x, z, { y: 0, v: (k * 0.167 + 0.01) % 1, ry: a }); }

@@ -281,10 +281,10 @@ export function layoutFoliage(world) {
   budget(400, 8, () => { const a = r() * TAU, d = 24 + r() * 12, x = lake.x + Math.cos(a) * d, z = lake.z + Math.sin(a) * d; return group(x, z, 'plantreeds', ['plantreeds', 'plantfern'], 1); });
   budget(400, 5, () => { const a = r() * TAU, d = 23 + r() * 9, x = lake.x + Math.cos(a) * d, z = lake.z + Math.sin(a) * d; return plant('plantreeds', x, z, { v: 0.67 + r() * 0.32 }, { wet: true }); });
   // --- the sea shore
-  budget(900, 9, () => { const a = r() * TAU; for (let d = 236; d > 150; d -= 1) { const x = Math.cos(a) * d, z = Math.sin(a) * d, h = world.height(x, z); if (h > 0.5 + r() * 1.2) return group(x, z, r() < 0.5 ? 'plantpampas' : 'plantreeds', ['plantpampas', 'plantreeds'], 1); } return 0; });
+  budget(900, 8, () => { const a = r() * TAU; for (let d = 236; d > 150; d -= 1) { const x = Math.cos(a) * d, z = Math.sin(a) * d, h = world.height(x, z); if (h > 0.5 + r() * 1.2) return group(x, z, r() < 0.5 ? 'plantpampas' : 'plantreeds', ['plantpampas', 'plantreeds'], 1); } return 0; });
   // --- at the foot of trees
   const trees = world.props.slice(0, world.plantFrom).filter((p) => BIG.includes(p.type) && Math.hypot(p.x, p.z) < 205);
-  budget(600, 18, () => {
+  budget(600, 16, () => {
     const t = trees[Math.floor(r() * trees.length)], a = r() * TAU, wood = Math.hypot(t.x + 138, t.z - 58) < 55;
     const lead = wood ? (r() < 0.5 ? 'planttoad' : r() < 0.7 ? 'plantfern' : 'plantlog') : ['plantfern', 'plantfern', 'planthydrangea', 'planttoad', 'plantrose'][Math.floor(r() * 5)];
     const d = (t.type === 'bigshroom' ? 1.6 : 1.1) + R_OF[lead] * 0.8;
@@ -296,7 +296,7 @@ export function layoutFoliage(world) {
     const a = road[k - 5], b = road[k], c = road[k + 5], t = Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]));
     if (Math.abs(t) > 0.16) { const dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz) || 1, side = t > 0 ? 1 : -1; bends.push([b[0] + dz / l * side * (ROAD_HALF + 3), b[1] - dx / l * side * (ROAD_HALF + 3)]); }
   }
-  budget(300, 7, () => { const [x, z] = bends[Math.floor(r() * bends.length)]; const lead = ['plantbed', 'plantbed', 'plantrose', 'planthydrangea'][Math.floor(r() * 4)]; return group(x + (r() - 0.5) * 4, z + (r() - 0.5) * 4, lead, [lead === 'plantbed' ? 'plantrose' : lead, 'plantbed'], lead === 'plantbed' ? 1 : 2); });
+  budget(300, 6, () => { const [x, z] = bends[Math.floor(r() * bends.length)]; const lead = ['plantbed', 'plantbed', 'plantrose', 'planthydrangea'][Math.floor(r() * 4)]; return group(x + (r() - 0.5) * 4, z + (r() - 0.5) * 4, lead, [lead === 'plantbed' ? 'plantrose' : lead, 'plantbed'], lead === 'plantbed' ? 1 : 2); });
   // --- willows where there is room, each with something soft at its feet
   budget(900, 8, () => { const [x, z] = onIsland(50, 196); return group(x, z, 'plantwisteria', ['plantfern', 'planthydrangea', 'plantbed'], 2); });
   // --- ivy stones, plume grass and lavender out in the open

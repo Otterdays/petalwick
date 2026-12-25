@@ -44,10 +44,10 @@ export function ribbon(m, pts, wid, col, tip = col, sway = 0, lift = 0.7) {
 }
 
 /** a flat flower that looks up: n petals and a golden eye, 2n + 1 vertices (plus 5 for the eye) */
-export function daisy(m, x, y, z, r, col, n = 5, a0 = 0, eye = GOLD) {
+export function daisy(m, x, y, z, r, col, n = 5, a0 = 0, eye = GOLD, notch = 0.64) {
   const c = m.v(x, y + r * 0.22, z, 0, 1, 0, 0, 0, mix(col, W, 0.45)), ids = [];
   for (let k = 0; k < n * 2; k++) {
-    const a = a0 + (k / (n * 2)) * TAU, q = k & 1 ? r * 0.52 : r, cx = Math.cos(a), cz = Math.sin(a);
+    const a = a0 + (k / (n * 2)) * TAU, q = k & 1 ? r * notch : r, cx = Math.cos(a), cz = Math.sin(a);
     ids.push(m.v(x + cx * q, y + (k & 1 ? r * 0.1 : r * 0.16), z + cz * q, cx * 0.25, 0.97, cz * 0.25, 0, 0, col));
   }
   for (let k = 0; k < n * 2; k++) face(m, c, ids[k], ids[(k + 1) % (n * 2)]);
