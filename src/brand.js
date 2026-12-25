@@ -167,6 +167,7 @@ export const BUDDIES = [
 export const CRITTER = {
   fur: ['#FFF4EC', '#F3D3B8', '#D9B8CF', '#C9BFEA', '#FFD3E4'].map(hex), cat: ['#FFD9B0', '#FFF4EC', '#B9A6D8', '#F7B58C', '#8E7FA8'].map(hex), deer: ['#F0BE98', '#E8AE9C', '#F6D2B0'].map(hex),
   bird: ['#7CCBFF', '#FFA8CB', '#FFE08A', '#8FE3C8', '#B79CFF', '#FFB199'].map(hex), frog: ['#7FDDB0', '#A7E58A', '#6FD3C8'].map(hex), crab: ['#FF8E72', '#FF7BAC', '#FFB36B'].map(hex),
+  dusk: hex('#6E4660'), fox: ['#FF9A5E', '#FFB27C', '#EDE6FB'].map(hex), owl: ['#B9A1E0', '#EBC3A0', '#F5CFE0'].map(hex), squirrel: ['#EE9C6E', '#C79CCB', '#F3BD83'].map(hex), panda: ['#E5764A', '#EC8A55'].map(hex), cygnet: hex('#DCD3F0'), turtle: ['#8FE3B4', '#86D9D6', '#BDE88C'].map(hex), shell: ['#3FB394', '#C8F0B8'].map(hex), seal: ['#CFC8EE', '#FFF4EC', '#E3C9D8'].map(hex), foal: ['#FFF6FB', '#EFE7FF', '#FFEADB'].map(hex), wool: ['#FFF8FA', '#FFDCEB', '#E7DCFF', '#DCF5E9'].map(hex), peacock: ['#35B7C8', '#4F86EA', '#F2EEFF'].map(hex),
   spine: hex('#A9808F'), spine2: hex('#C79FA6'), face: hex('#FFE9D6'), coat: hex('#5D5FA8'), whale: hex('#A9C4FF'), dolphin: hex('#8FB8F2'), belly: hex('#FFF6FA'), beak: hex('#FFB04D'), duck: hex('#FFE46E'), nose: hex('#FF7FA0'), iris: hex('#A9714F'), ink: hex('#3A1F33'), glow: hex('#FFF0A0'), hoof: hex('#8A5F6E'),
 };
 
