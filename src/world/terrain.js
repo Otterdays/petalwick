@@ -14,7 +14,7 @@ export const SUN = (() => { const v = [-0.52, 0.72, 0.46], l = Math.hypot(...v);
 // r = blooming area used for the "awake" meter. lantern = the Heart Lantern spot.
 export const REGIONS = [
   { id: 'plaza',  name: 'Ribbon Plaza',     icon: '🎀', x: 0,    z: 10,   r: 46, lantern: [12, -8],     color: hex('#FF8FBE') },
-  { id: 'palace', name: 'Starlace Palace',  icon: '👑', x: 0,    z: -140, r: 44, lantern: [9, -122],    color: hex('#C3A4FF') },
+  { id: 'palace', name: 'Starlace Castle',  icon: '👑', x: 0,    z: -140, r: 44, lantern: [9, -122],    color: hex('#C3A4FF') },
   { id: 'peak',   name: 'Sugarfrost Peak',  icon: '❄️', x: 122,  z: -98,  r: 46, lantern: [122, -98],   color: hex('#9BD8FF') },
   { id: 'cove',   name: 'Pearly Cove',      icon: '🐚', x: 150,  z: 52,   r: 44, lantern: [140, 40],    color: hex('#FFD08A') },
   { id: 'meadow', name: 'Pony Meadow',      icon: '🐴', x: 25,   z: 135,  r: 46, lantern: [25, 128],    color: hex('#FFE27A') },

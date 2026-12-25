@@ -4,16 +4,23 @@ import { BTN, KEYS, MOUSE } from '../core/input.js';
 import { PLAYERS } from '../brand.js';
 import { Hold, gridMove } from './logic.js';
 
-export const TABS = [{ id: 'visuals', icon: '🎨', text: 'Visuals' }, { id: 'audio', icon: '🔊', text: 'Audio' }, { id: 'game', icon: '🧸', text: 'Game' }, { id: 'controls', icon: '🎮', text: 'Controls' }];
+export const TABS = [{ id: 'visuals', icon: '🎨', text: 'Picture' }, { id: 'screen', icon: '📺', text: 'Screen' }, { id: 'audio', icon: '🔊', text: 'Audio' }, { id: 'game', icon: '🧸', text: 'Game' }, { id: 'controls', icon: '🎮', text: 'Controls' }];
 // kind: level (min..max, drawn as steps) | switch | pick (one of a few words). own: each child has their own; the rest are shared by the whole screen.
 const row = (tab, kind, icon, text, def, more = {}) => ({ tab, kind, icon, text, def, ...more });
 export const SETTINGS = {
-  picture: row('visuals', 'pick', '🖼️', 'Picture', 0, { min: 0, max: 2, words: ['Auto', 'Faster', 'Sharper'] }),
+  picture: row('visuals', 'pick', '🖼️', 'Picture', 0, { min: 0, max: 3, words: ['Auto', 'Faster', 'Sharper', 'Finest'] }),
+  edges: row('visuals', 'pick', '🫧', 'Smooth edges', 1, { min: 0, max: 2, words: ['Off', 'Smooth', 'Silky'] }),
+  detail: row('visuals', 'level', '🏰', 'Detail far away', 3, { min: 1, max: 4 }),
   flowers: row('visuals', 'level', '🌼', 'Flowers', 3, { min: 1, max: 3 }),
+  sparkles: row('visuals', 'level', '🎇', 'Sparkles', 3, { min: 1, max: 3 }),
   glow: row('visuals', 'level', '✨', 'Glow', 2, { min: 0, max: 3 }),
-  flash: row('visuals', 'switch', '📸', 'Bright flashes', true),
-  big: row('visuals', 'level', '🔠', 'Word size', 1, { min: 1, max: 3 }),
-  full: row('visuals', 'switch', '📺', 'Full screen', null, { live: true }), // the window knows; nothing to keep
+  full: row('screen', 'switch', '🖥️', 'Full screen', null, { live: true }), // the window knows; nothing to keep
+  bright: row('screen', 'level', '🔆', 'Brightness', 3, { min: 1, max: 5 }),
+  colour: row('screen', 'level', '🌈', 'Colours', 2, { min: 1, max: 3 }),
+  big: row('screen', 'level', '🔠', 'Word size', 1, { min: 1, max: 3 }),
+  pace: row('screen', 'pick', '🎞️', 'Movement', 0, { min: 0, max: 1, words: ['Smooth 60', 'Calm 30'] }),
+  flash: row('screen', 'switch', '📸', 'Bright flashes', true),
+  meter: row('screen', 'switch', '⏱️', 'Show speed', false),
   master: row('audio', 'level', '🔊', 'Everything', 2, { min: 0, max: 3 }),
   music: row('audio', 'level', '🎵', 'Music', 2, { min: 0, max: 3 }),
   sound: row('audio', 'level', '🔔', 'Sounds', 2, { min: 0, max: 3 }),
@@ -29,7 +36,8 @@ export const SETTINGS = {
   swap: row('controls', 'switch', '🕹️', 'Swap sticks', false, { own: true, pad: true }),
 };
 export const LEVELS = [0, 0.45, 1, 1.35], GLOW = [0, 0.5, 1, 1.4], FLOWERS = [0, 0.4, 0.7, 1], BIG = [0, 1, 1.15, 1.3], RUMBLE = [0, 0.5, 1, 1.5], SPEED = [0, 0.5, 0.75, 1, 1.4, 1.9], FAR = [0, 0.75, 0.87, 1, 1.18, 1.4];
-export const PICTURE = [{ lo: 0.5, hi: 1 }, { lo: 0.5, hi: 0.75 }, { lo: 0.85, hi: 1 }]; // how far the governor may lower the resolution
+export const EDGES = [1, 2, 4], DETAIL = [0, 1.6, 1.25, 1, 0.75], SPARKLES = [0, 0.35, 0.7, 1], BRIGHT = [0, -0.06, -0.03, 0, 0.035, 0.07], COLOUR = [0, 0.98, 1.14, 1.28], PACE = [60, 30];
+export const PICTURE = [{ lo: 0.5, hi: 1 }, { lo: 0.5, hi: 0.75 }, { lo: 0.85, hi: 1 }, { lo: 1, hi: 1 }]; // how far the governor may lower the resolution
 
 // ---------------------------------------------------------------- buttons that can be changed
 export const ACTIONS = [

@@ -3,6 +3,7 @@ import { lookOf, keyName, mouseOf } from '../core/input.js';
 import { keyHTML, mouseHTML } from './icons.js';
 import { TABS, SETTINGS, ACTIONS, pageRows, valueOf } from './settings.js';
 import { ringHTML, lightRing } from './title.js';
+import { paint } from './dom.js';
 
 const NOTES = { bound: ['👍', 'Got it'], swapped: ['🔁', 'Swapped'], same: ['👍', 'Already there'], reset: ['🌷', 'Back to normal'] };
 
@@ -26,7 +27,7 @@ export function drawPanel(t, p, s, dev, more) {
     const act = m.listen && ACTIONS.find((a) => a.id === m.listen.act), it = m.listen && (act || rows.flat().find((q) => q.id === m.listen.act)), note = NOTES[m.note];
     const over = it ? `<div class="listen"><i>${it.icon}</i><h3>${it.text}</h3><p>Press the new ${dev.pad ? 'button' : 'key'}</p><div><span class="cap">${dev.pad ? keyHTML(pad, 'menu').replace(/<[^>]+>/g, '') : keyName(dev.half === 'kb1' ? 'Escape' : 'Backspace')}</span><i>↩️</i></div></div>` : note ? `<div class="noted-ok"><i>${note[0]}</i>${note[1]}</div>` : '';
     const lock = tab.id === 'controls' ? `<span class="fixed">${keyHTML(pad, 'menu')}<i>🔒</i></span>` : ''; // the menu button never changes
-    t.panel.innerHTML = `<header class="tabs${m.sel === 'tabs' ? ' on' : ''}"><b class="badge" style="--c:${p.brand.css}">${p.brand.glyph}</b><span data-go="btn:prev">${keyHTML(pad, 'prev')}</span>${TABS.map((q, k) => `<div class="tab${k === m.tab ? ' on' : ''}" data-go="tab:${k}"><i>${q.icon}</i><span>${q.text}</span></div>`).join('')}<span data-go="btn:next">${keyHTML(pad, 'next')}</span></header><div class="page ${tab.id}">${body}</div><div class="tips"><span>${keyHTML(pad, 'ok')}<i>${m.sel === 'reset' ? '✊' : '✔️'}</i></span><span data-go="btn:no">${keyHTML(pad, 'no')}<i>↩️</i></span>${lock}</div>${over}`;
+    paint(t, `${tab.id}${m.listen ? 'l' : ''}`, `<header class="tabs${m.sel === 'tabs' ? ' on' : ''}"><b class="badge" style="--c:${p.brand.css}">${p.brand.glyph}</b><span data-go="btn:prev">${keyHTML(pad, 'prev')}</span>${TABS.map((q, k) => `<div class="tab${k === m.tab ? ' on' : ''}" data-go="tab:${k}"><i>${q.icon}</i><span>${q.text}</span></div>`).join('')}<span data-go="btn:next">${keyHTML(pad, 'next')}</span></header><div class="page ${tab.id}">${body}</div><div class="tips"><span>${keyHTML(pad, 'ok')}<i>${m.sel === 'reset' ? '✊' : '✔️'}</i></span><span data-go="btn:no">${keyHTML(pad, 'no')}<i>↩️</i></span>${lock}</div>${over}`);
     t.ring = t.panel.querySelector('.foot.on .ring');
   }
   if (t.ring) lightRing(t.ring, Math.min(1, m.hold.t / 0.8));
