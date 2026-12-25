@@ -31,7 +31,7 @@ export class Companions {
 
   update(dt) {
     this.t += dt; const P = this.g.players;
-    for (let k = 0; k < 4; k++) if (this.s[k] && !P.some((p) => p.slot === k)) this.s[k] = null;
+    for (let k = 0; k < this.s.length; k++) if (this.s[k] && !P.some((p) => p.slot === k)) this.s[k] = null;
     for (const p of P) {
       const kind = this.kind(p); if (!kind) { this.s[p.slot] = null; continue; }
       let s = this.s[p.slot];

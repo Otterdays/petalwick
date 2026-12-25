@@ -27,7 +27,9 @@ export const PLAYERS = [
   { id: 1, emblem: 'star',   name: 'Star',   glyph: '★', color: hex('#FFB82E'), css: '#FFB82E' },
   { id: 2, emblem: 'moon',   name: 'Moon',   glyph: '☾', color: hex('#8E6BFF'), css: '#8E6BFF' },
   { id: 3, emblem: 'clover', name: 'Clover', glyph: '♣', color: hex('#17C3A2'), css: '#17C3A2' },
+  { id: 4, emblem: 'diamond', name: 'Diamond', glyph: '♦', color: hex('#2FA8FF'), css: '#2FA8FF' },
 ];
+export const SEATS_MAX = PLAYERS.length; // four controllers and the keyboard with the mouse
 
 // Saved looks keep a colour's place in its list: only ever add at the END. The wardrobe sorts skin tones for the eye.
 export const SKIN = ['#FFE3D1', '#FAD1B5', '#EDB98F', '#D99A6C', '#BD7A4E', '#97592F', '#70401F', '#4E2A17',

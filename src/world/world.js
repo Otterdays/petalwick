@@ -10,6 +10,7 @@ import { layoutFlight } from './flight.js';
 import { homeStars } from './homes.js';
 import { layoutFarm, farmClear } from './farm.js';
 
+import { layoutCastle } from './castle.js';
 import { layoutIsles } from './isles/index.js';
 import { layoutSky } from './sky.js';
 
@@ -58,7 +59,7 @@ export class World {
     const place = (type, x, z, rad, o) => { reserve(x, z, rad); return this.put(type, x, z, o); };
     const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
     // keep every place where somebody starts, parks or poses free of trees
-    this.spawn = [[-4, 19], [4, 19], [-7, 21], [7, 21]];
+    this.spawn = [[-4, 19], [4, 19], [-7, 21], [7, 21], [0, 21]];
     this.ponySpots = [[18, 140], [30, 146], [24, 150], [-14, 24], [-96, -58], [14, -114]];
     this.carSpots = [[12, 25, 2.2], [130, 32, 0], [-118, 44, 1.2], [6, -106, 1.5]];
     this.npcSpots = [[-10, 2], [14, 4], [-15, 22], [30, 122], [146, 46], [-6, -118], [-126, 52], [-84, -72]];
@@ -145,7 +146,7 @@ export class World {
       // the newer places clear their own ground. Dice and space are used up as before,
       // so every tree elsewhere stays exactly where children know it.
       const ry = r() * TAU; made++; reserve(x, z, rad * 0.75);
-      if (!cleared(x, z) && !farmClear(x, z) && T.pathDist(x, z) > 5.4) this.put(type, x, z, { v, s, ry });
+      if (!cleared(x, z) && !farmClear(x, z) && T.pathDist(x, z) > 5.4 && Math.hypot(x, z + 170) > 15) this.put(type, x, z, { v, s, ry });
     }
 
     // --- wish stars
@@ -160,6 +161,7 @@ export class World {
     layoutPlayground(this, star); // the playthings by spawn: placed last, with no dice, so nothing else moves
     layoutFlight(this); // sky rings and updraft flowers: nothing solid, no dice
     layoutFarm(this, star); // the farm by the barn: after that, also with no dice
+    layoutCastle(this, star); // the rest of the castle round the palace
     layoutIsles(this, star); // the far isles, each from its own file
     layoutSky(this, star);   // everything high above
   }
