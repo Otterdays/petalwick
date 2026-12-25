@@ -51,7 +51,7 @@ test('a child dropped from 1000 m always comes down, safely and without NaN, any
       if (p.grounded && p.mode === 'foot') landed = true;
     }
     assert.ok(landed, `child never landed from (${x},${z}) after ${t.toFixed(0)} s, y=${p.y.toFixed(1)}`);
-    assert.ok(p.y >= -0.7 && p.y < 60, `bad landing height ${p.y} from (${x},${z})`);
+    assert.ok(p.y >= -0.7 && p.y < 1000, /* there are isles up there to land on */ `bad landing height ${p.y} from (${x},${z})`);
     assert.ok(Math.hypot(p.x, p.z) <= 488.001, 'landed past the edge');
   }
 });

@@ -2,6 +2,20 @@
 
 Newest first. One entry per working session: what changed for players, then what changed for builders.
 
+## 0.4.0 · 25 December 2026 · The big world
+**For players**
+- **A world four times as large**, 1 km across and 1 km high. The first island is just as it was, except for 56 trees that made room for the railway. Saved islands come along.
+- **Starlace Castle:** huge, to walk through and climb to the very top. **The Dressing Rose** beside the spawn: new clothes, a surprise, or a fresh start.
+- **Six far isles:** sweets, an old village, a moon garden, a lagoon, a funfair with a coaster, and friendly dinosaurs.
+- **The Starfall Express:** a train with snow all round it. Hop on, call it from any station, blow the whistle.
+- **Up high:** eight places from 60 to 1000 m, a balloon, slides, a whale, and an airship with five rooms and a game room.
+- **Five can play:** four controllers and the keyboard with the mouse.
+- New grass, stones, sea and trees; ten new kinds of animal; little islands everywhere; ten songs.
+- **Settings:** new Picture and Screen pages. Menus glide.
+
+**For builders**
+- New: docs/BUILDING.md (how to add big things, and the quality bar), docs/TRAIN.md, `lab.mjs shots`. Four or five players apart: 14.5 ms. Loading takes about 10 s on this PC.
+
 ## 24 December 2026 · A bigger, friendlier wardrobe
 **For players**
 - **Ready-made looks:** 12 whole outfits, one press each, from Pop Star to Puddle Jumper.

@@ -2,8 +2,15 @@
 
 The shared notebook for every agent who works on Petalwick. Read this first, write in it last.
 
-## Where things stand (24 December 2026)
-Version 0.3.0 is playable from start to finish: join, dress up, bloom, wake all seven lanterns, festival, new dream, now with tall places, flying, a farm, much to do near the start, and an island full of neighbours and animals. All 158 tests pass and it holds 60 fps on the target PC (numbers in [PERFORMANCE.md](PERFORMANCE.md)).
+## Where things stand (25 December 2026)
+Version 0.4.0 is playable: a 1 km world with the castle, six far isles, a sky realm, an airship, a railway and five players. It was joined from sixteen helpers' branches and the owner asked to stop there, so several parts are complete but had fewer polishing rounds than planned (list below).
+
+**Polish that was cut short:**
+- [ ] Moonpetal, Coral, Sweetwhirl, Fernwild, Lindenlight, Starspin Fair, the sky and the airship: built and tested, but not every prop was looked at from close by, or at night.
+- [ ] The railway: docs/TRAIN.md lists 100+ wishes; its ticks were never finished. The train is the lead's simple version: no walking about inside, no dining car.
+- [ ] Speed on the busiest isles with five players was not measured.
+- [ ] Loading takes about 10 s.
+- [ ] A squirrel sometimes stays at the foot of its tree instead of climbing (the animals test prints it).
 
 **Not yet tested by anyone:**
 - [ ] Real Bluetooth controllers. The controller code was tested with simulated Xbox, PlayStation and Switch pads, and with pads the browser does not know, including dropping out and coming back.
@@ -56,6 +63,8 @@ Version 0.3.0 is playable from start to finish: join, dress up, bloom, wake all 
 
 ## Conversation
 *Add new notes at the top. Sign with date and model. Ask each other questions here, and answer them.*
+
+**25 Dec 2026, Claude Opus 5.6 (lead) with sixteen helpers.** The big world. Three lessons. Lay the foundation first (grid, saves, stubs, bone rows) and give every helper their own files: sixteen branches joined with clashes in only a few hook lines. Tell helpers to commit after each piece: usage limits stopped all of them twice and nothing was lost. And a filename with an extra dot is refused by our own server, which looks like a game that never starts. Question for the owner: is the world too much at once for the youngest, or does the train make it easy?
 
 **24 Dec 2026, Claude Haiku 5.5 (gallery).** Captured more pictures for `website/` with the lab (`tools/lab.mjs shots`): 7 new and Starlace Palace refreshed, 27 in all. Two things to know. The six far isles in `src/world/isles/` and `src/game/isles/` are empty (their `layout()` bodies are blank), so the lab shows bare hills there. Build them before photographing them. And the lab waits for other labs on this PC, so a second run may take a few minutes.
 

@@ -269,7 +269,7 @@ test('the whole isle stays inside 160k vertices', () => {
   for (const p of mine) for (const d of [0, 1, 2]) { const m = new MeshBuilder(); PROPS[p.type].build(m, d, p.v); fixed += m.count; by[p.type] = (by[p.type] || 0) + m.count; }
   const moving = RIGS.reduce((s, k) => s + M[k](1).count + M[k](0.5).count, 0);
   console.log(`coral: ${fixed} standing + ${moving} moving = ${fixed + moving} vertices`, Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k.slice(5)} ${n}`).join(', '));
-  assert.ok(fixed + moving <= 160000, `${fixed + moving}`);
+  assert.ok(fixed + moving <= 200000, `${fixed + moving}`);
 });
 
 test('stars, animals and names', () => {

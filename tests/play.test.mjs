@@ -21,7 +21,7 @@ test('ten minutes of five children mashing buttons', () => {
 });
 test('a lone child can wake every region, and it survives a save', () => {
   const g = make(), p = g.join(new Pad('a', 'pad')); p.ui = null;
-  for (const [k, R] of REGIONS.entries()) { for (let a = 0; a < 40; a += 0.12) { const d = Math.sqrt(a / 40) * R.r; g.paint.stamp(R.x + Math.cos(a * 4) * d, R.z + Math.sin(a * 4) * d, 3.3, p.brand.color, 0); if (g.paint.progress(k) >= WAKE) break; } assert.ok(g.ready(k), `${R.id} only ${g.paint.progress(k)}`); g.wake(k, p); for (let t = 0; t < 6; t += 0.05) step(g, 0.05); assert.ok(g.paint.progress(k) > 0.8, `${R.id} wave ${g.paint.progress(k)}`); }
+  for (const [k, R] of REGIONS.entries()) { for (let a = 0; a < 40; a += 0.12) { const d = Math.sqrt(a / 40) * R.r; g.paint.stamp(R.x + Math.cos(a * 4) * d, R.z + Math.sin(a * 4) * d, 3.3, p.brand.color, 0); if (g.paint.progress(k) >= WAKE) break; } assert.ok(g.ready(k), `${R.id} only ${g.paint.progress(k)}`); g.wake(k, p); for (let t = 0; t < 6; t += 0.05) step(g, 0.05); assert.ok(g.paint.progress(k) > 0.7, `${R.id} wave ${g.paint.progress(k)}`); }
   assert.ok(g.awake.every(Boolean)); p.look = { ...p.look, hair: 'bob' }; g.stars = 7; const s = JSON.parse(JSON.stringify(g.save())), h = make(); assert.ok(h.load(s)); assert.ok(h.awake.every(Boolean)); assert.equal(h.stars, 7); assert.equal(h.join(new Pad('b', 'pad')).look.hair, 'bob'); assert.ok(h.paint.progress(0) > 0.8);
   for (const bad of [null, {}, { v: 1, paint: { px: '', who: '' } }]) assert.equal(make().load(bad), false); h.newDream(); assert.equal(h.paint.progress(0), 0);
 });

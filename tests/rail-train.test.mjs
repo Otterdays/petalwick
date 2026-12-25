@@ -1,0 +1,15 @@
+// The Starfall Express: a whole lap with five riders, stopping for a child on the line, calling it, hopping off anywhere.
+import test from 'node:test'; import assert from 'node:assert/strict'; globalThis.addEventListener ??= () => { };
+const { World } = await import('../src/world/world.js'), { Paint } = await import('../src/world/paint.js'), { Game } = await import('../src/game/game.js'), { Pad } = await import('../src/core/input.js'), { ROWS, ROW_W } = await import('../src/gfx/layout.js'), X = await import('../src/actors/rail/express.js');
+const world = new World(), make = (n) => { const g = new Game({ world, paint: new Paint((x, z) => world.height(x, z)), gfx: { bones: new Float32Array(ROWS * ROW_W * 4), W: 1920, H: 1080, scale: 1, spawn() { }, setFixed() { }, addBlob() { }, setMesh() { } }, sound: { fx() { }, update() { }, beat: () => 0, level: [0, 0, 0, 0, 0] }, input: { rumble() { } } }); g.dress = () => { }; for (let k = 0; k < n; k++) g.join(new Pad('r' + k, 'pad')).ui = null; return g; };
+test('five children ride a whole lap: smooth, finite, stopping at every station', () => {
+  const g = make(5), R = g.rail; g.players.forEach((p, k) => R.board(p, R.cars[k % 5])); assert.ok(g.players.every((p) => p.mode === 'ride')); let last = null, stops = 0, waited = false;
+  for (let t = 0, gone = 0; t < 400 && gone < R.line.len + 20; t += 0.05) { const a = R.s; R.update(0.05); gone += R.line.ahead(a, R.s); for (const p of g.players) p.update(g, 0.05); const p = g.players[1], q = [p.x, p.y, p.z]; assert.ok(q.every(Number.isFinite)); if (last && t > 1) assert.ok(Math.hypot(q[0] - last[0], q[1] - last[1], q[2] - last[2]) < 1.2, `jump at ${t.toFixed(1)}`); last = q; if (R.wait > 0 && !waited) stops++; waited = R.wait > 0; }
+  assert.ok(stops >= 8, `stops ${stops}`); assert.ok(g.gfx.bones.every(Number.isFinite)); for (const p of [...g.players]) { p.host.unride(p); assert.equal(p.mode, 'foot'); for (let k = 0; k < 60; k++) p.update(g, 1 / 30); assert.ok(Number.isFinite(p.y)); } assert.ok(R.cars.every((c) => c.seats.every((s) => !s.who)));
+});
+test('it stops for a child on the line, and comes when it is called', () => {
+  const g = make(1), R = g.rail, p = g.players[0]; R.wait = 0; for (let t = 0; t < 12; t += 0.05) { p.x = p.z = 0; R.update(0.05); } const f = R.line.beside(R.s + 30, 0, 0); let min = 99;
+  for (let t = 0; t < 25; t += 0.05) { [p.x, p.y, p.z] = f; R.update(0.05); min = Math.min(min, R.line.ahead(R.s + 4.2, R.line.nearest(f[0], f[2], 6).s)); } assert.ok(R.v < 0.9, `still at ${R.v}`); assert.ok(min > 0.5 && min < 30, `came to ${min}`);
+  const q = R.route.stations.find((s) => R.line.ahead(R.s, s.s) > 400), at = R.line.beside(q.s, 4, 1); R.called = q.id; R.wait = 0; let ok = false; for (let t = 0; t < 200 && !ok; t += 0.05) { [p.x, p.y, p.z] = at; p.y += 9; R.update(0.05); ok = R.called === null && R.wait > 0; } assert.ok(ok, 'it came');
+});
+test('the models fit their budget', () => { for (const [f, a, b] of [[X.buildEngine, 45000, 0.7], [X.buildCarriage, 14000, 0.8]]) { const n = f(1).count, l = f(0.5).count; console.log(n, l); assert.ok(n < a && l < n * b); } });

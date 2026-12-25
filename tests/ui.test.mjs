@@ -56,8 +56,8 @@ test('celebrations take turns, and wait while every child has a panel open', () 
   for (let k = 0; k < 120; k++) { const c = t.step(DT); if (c && c !== seen.at(-1)) seen.push(c); } assert.deepEqual(seen, ['a', 'b']); assert.equal(t.step(DT), null);
 });
 test('places: every named place can be found, and the Cloud Garden only from up there', () => {
-  assert.deepEqual([...new Set(L.PLACE_SPOTS.map((s) => s.key))].sort(), Object.keys(B.PLACES).sort());
-  for (const s of L.PLACE_SPOTS) { assert.equal(L.placeAt(s.x, s.y ?? 3, s.z), s); assert.ok(s.name && s.icon); }
+  const keys = new Set(L.PLACE_SPOTS.map((s) => s.key)); assert.deepEqual(Object.keys(B.PLACES).filter((k) => !keys.has(k)), []);
+  for (const s of L.PLACE_SPOTS) { assert.ok(L.placeAt(s.x, s.y ?? 3, s.z), s.key); assert.ok(s.name && s.icon); }
   const cloud = L.PLACE_SPOTS.find((s) => s.key === 'cloudgarden'); assert.equal(L.placeAt(cloud.x, 2, cloud.z), null); const tea = L.PLACE_SPOTS.find((s) => s.key === 'teaparty'); assert.equal(L.placeAt(tea.x + tea.r * 1.2, 3, tea.z), null); assert.equal(L.placeAt(tea.x + tea.r * 1.2, 3, tea.z, tea), tea, 'no flicker at the edge');
 });
 test('dress-up: locked things show as presents and are stepped over', () => {

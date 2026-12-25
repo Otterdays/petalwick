@@ -1,6 +1,6 @@
 # Petalwick: rules for every agent
 
-A couch co-op open world for the owner's daughters and their friends. 1 to 4 Bluetooth controllers, one PC, one screen.
+A couch co-op open world for the owner's daughters and their friends. 1 to 5 players: four Bluetooth controllers and the keyboard with the mouse. One PC, one screen.
 **Read [docs/HANDOFF.md](docs/HANDOFF.md) first.** When you finish, add a note there and a line in [UPDATES.md](UPDATES.md).
 
 **Asked for more features, content, items, clothes, animals, people, places or assets?** [docs/FEATURELIST.md](docs/FEATURELIST.md) is the central list of everything in the game, with a final count. Read it before you plan, and [docs/BUILDING.md](docs/BUILDING.md) for the quality bar. Adding, changing or removing content is not done until that file and its counts are updated in the same piece of work; `npm test` checks them.
@@ -18,7 +18,7 @@ A couch co-op open world for the owner's daughters and their friends. 1 to 4 Blu
 - Colours come from `src/brand.js`. GLSL lives only in `src/gfx/shaders.js`.
 - `src/world`, `src/actors` and `src/game` must run in Node without a DOM (`paintFace` is the one exception). The tests depend on it.
 - UI animates `transform` and `opacity` only, and touches a DOM node only when its value changes.
-- Bone rows are fixed: see `ROW` in `src/game/game.js` and `src/gfx/layout.js`. 144 rows in total: see the table in docs/ARCHITECTURE.md.
+- Bone rows are fixed: see `ROW` in `src/game/game.js` and `src/gfx/layout.js`. 160 rows in total: see the table in docs/ARCHITECTURE.md.
 - If you change the save format, bump `v` and migrate. Never throw away a child's island.
 
 ## Before you say it is done

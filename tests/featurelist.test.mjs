@@ -22,7 +22,7 @@ const farm = g.farm.flock.filter((a) => a !== g.farm.hen); // the giant hen is a
 
 const COUNTS = { // line in the "Final count" table: [kinds, how many on the island]
   'Regions': [REGIONS.length, REGIONS.length],
-  'Places to discover': [Object.keys(PLACES).length, placed(FAR) + 1], // + the farm, which is many props
+  'Places to discover': [Object.keys(PLACES).length, placed(FAR) + 1 + Object.keys(PLACES).length - 11], // + the farm, which is many props, and each newer place once
   'Homes': [new Set(world.props.filter((p) => p.type === 'house').map((p) => homeKind(p.v))).size, placed(['house'])],
   'Buildings and scenery': [scenery.length, placed(scenery)],
   'Things to fly through': [AIR.length, placed(AIR)],
@@ -60,7 +60,7 @@ test('everything with a name is on it', () => {
   assert.ok(doc.includes(`**Gifts: ${GIFTS.length}**`), `there are ${GIFTS.length} gifts`);
 });
 test('every wing that can be chosen has a model', () => {
-  const made = new Set(), G = { setMesh: (n) => made.add(n), setCritter() { }, faceTexture() { } }; g.gfx = G; g.dress = () => { }; g.wild.build = g.folk.build = function* () { };
+  const made = new Set(), G = { bones: gfx.bones, spawn() { }, setFixed() { }, addBlob() { }, setMesh: (n) => made.add(n), setCritter() { }, faceTexture() { } }; g.gfx = G; g.dress = () => { }; g.wild.build = g.folk.build = function* () { };
   for (const _ of g.build());
   assert.deepEqual(WINGS.filter((w) => !made.has('wing' + w.id)).map((w) => w.id), []);
 });

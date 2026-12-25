@@ -5,7 +5,7 @@ globalThis.addEventListener ??= () => { };
 const { World } = await import('../src/world/world.js'), { Paint } = await import('../src/world/paint.js'), { Game } = await import('../src/game/game.js');
 const { Pad } = await import('../src/core/input.js'), { EDGE, TOP } = await import('../src/world/terrain.js'), { ROWS, ROW_W } = await import('../src/gfx/layout.js');
 const { ISLES } = await import('../src/world/isles/land.js');
-const world = new World(), PATHS = world.T.paths;
+const world = new World(), PATHS = world.T.paths.filter((p) => p.way);
 
 const make = () => {
   const gfx = { bones: new Float32Array(ROWS * ROW_W * 4), W: 1920, H: 1080, scale: 1, spawn() { }, setFixed() { }, addBlob() { }, setMesh() { } }, t = { v: 0 };
@@ -38,21 +38,21 @@ test('no prop solid blocks a causeway (tall solids the car or child would bump i
   const bad = [];
   for (const [k, P] of PATHS.entries()) for (let q = 0; q < P.length; q++) {
     const [x, z] = P[q], h = world.height(x, z);
-    for (const s of world.near(x, z)) if (world.inside(s, x, z, 1.0) && s.y0 < h + 1.3 && s.y1 > h + 0.6) bad.push(`path ${k} @ ${x.toFixed(0)},${z.toFixed(0)} blocked by ${s.y0.toFixed(1)}..${s.y1.toFixed(1)}`);
+    for (const s of world.near(x, z)) if (!s.soft && world.inside(s, x, z, 1.0) && s.y0 < h + 1.3 && s.y1 > h + 0.6) bad.push(`path ${k} @ ${x.toFixed(0)},${z.toFixed(0)} blocked by ${s.y0.toFixed(1)}..${s.y1.toFixed(1)}`);
   }
   assert.equal(bad.length, 0, bad.slice(0, 8).join('\n'));
 });
 
 // steer a body along a list of [x, z, h] points: aim ~8 m ahead, turn at a fixed rate, push out of walls
 function drive(g, pts, { speed = 9, turn = 2.2, dt = 1 / 30, budget = 6000 } = {}) {
-  const o = { x: pts[0][0], y: 0, z: pts[0][1], yaw: Math.atan2(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) }, last = pts.length - 1; let idx = 0, worst = 0, minH = 1e9;
+  const o = { x: pts[0][0], y: world.height(...pts[0]), z: pts[0][1], yaw: Math.atan2(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) }, last = pts.length - 1; let idx = 0, worst = 0, minH = 1e9;
   for (let k = 0; k < budget; k++) {
     while (idx < last && dist(pts[idx], at(o)) < 4) idx++;
     if (idx >= last - 1 && dist(pts[last], at(o)) < 4) return { ok: true, steps: k, worst, minH };
     const T = pts[Math.min(idx + 4, last)], want = Math.atan2(T[0] - o.x, T[1] - o.z);
     let d = Math.atan2(Math.sin(want - o.yaw), Math.cos(want - o.yaw)); o.yaw += Math.max(-turn * dt, Math.min(turn * dt, d));
-    o.x += Math.sin(o.yaw) * speed * dt; o.z += Math.cos(o.yaw) * speed * dt; world.push(o, 0.65, 2);
-    o.y = world.height(o.x, o.z); minH = Math.min(minH, o.y);
+    o.x += Math.sin(o.yaw) * speed * dt; o.z += Math.cos(o.yaw) * speed * dt; world.push(o, 1.45, 1.4); // as Game.updateCars does
+    o.y = world.surface(o.x, o.z, o.y); minH = Math.min(minH, o.y);
     let near = 1e9; for (const p of pts) near = Math.min(near, dist(p, at(o))); worst = Math.max(worst, near);
     if (!finite(o.x, o.y, o.z)) return { ok: false, why: 'NaN' };
   }

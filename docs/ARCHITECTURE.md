@@ -33,7 +33,7 @@ Also: anything between camera and doll dissolves in a cone (`uCut` in the shader
 - **Figurines** (`thin.js`): `setMesh('xL', ...)` also makes `xT`, the same model with details under 5 cm melted away, used beyond `FIGURE` metres.
 - **Tiles need less detail.** `v.small` is 1 for a full screen and about 1.6 for a quarter tile; the island and figurines use it to pick detail.
 
-## Bone rows (144)
+## Bone rows (160)
 | Rows | Who |
 |---|---|
 | 0-3 | players |
@@ -50,9 +50,21 @@ Also: anything between camera and doll dissolves in a cone (`uCut` in the shader
 | 102-125 | far isles, four each: sweet 102, linden 106, moon 110, coral 114, fair 118, fern 122 |
 | 126-131 | the sky (`src/game/sky.js`) |
 | 132-135 | the castle |
-| 136-143 | free |
+| 136-139 | airship |
+| 140-143 | game room |
+| 144, 145 | player five, and the Puffkin that answers their knock |
+| 146-150 | the Starfall Express |
+| 151-159 | free |
 
 A row holds about 30 bones, so one row can move many small rigid things (see `bone()` in `activities.js`). Share a row before asking for more.
+
+## The parts of 0.4.0
+- **Far isles:** `src/world/isles/`, `src/game/isles/`; how to add one is in BUILDING.md. **Sky:** `sky*.js`. **Castle and Dressing Rose:** `castle.js`, `wardrobe.js`. **Airship and game room:** `airship*.js`, `gameroom.js`. **Little islands, plants:** `small*.js`, `foliage.js`.
+- **Railway:** `src/world/rail/` (line maths, routes as data, mounds, viaducts, stations), `src/actors/rail/express.js`, `src/game/rail/index.js`.
+- **Guard** (`src/core/guard.js`): each system runs inside it. One that fails is put to sleep and logged; the rest play on.
+- **Saves are `v: 2`:** the Bloom Map is kept in tiles of 32 cells. Version 1 is read and lands in the middle of the larger map.
+- **Rides:** `getOn` and `getOff` in `src/game/rides.js`.
+- **Panels** are drawn with `paint()` in `src/ui/dom.js`, which keeps the nodes that did not change, so highlights glide.
 
 ## Input and settings
 - **One Pad for everything** (`src/core/input.js`): four gamepads and two keyboard halves; the first keyboard player also has the mouse. Pads the browser does not call "standard" are read in their maker's raw order (`RAW`), with triggers or D-pad as axes.
@@ -65,7 +77,7 @@ A row holds about 30 bones, so one row can move many small rigid things (see `bo
 `DRESS_ROWS` (`src/ui/logic.js`) says what can be chosen; its order is fixed, add at the end. `DRESS_TABS` says where a child finds it. A row's `view` aims the mirror (`MIRROR` in `camera.js`). `STYLES` in `brand.js` are ready-made outfits: clothes only, nothing still wrapped as a gift. `p.past` is the undo list and is not saved. In a mirror view, moving things between camera and doll are not drawn (`v.clear`).
 
 ## Saving
-`src/ui/save.js` reads the island once and writes it back only if it could open it. The server gives every save a `rev`; a window holding an older one is refused, so two windows cannot overwrite each other. Unreadable files are kept as `island.json.damaged-<time>`, never deleted. The format is still `v: 1`; `rev` and new look fields are optional.
+`src/ui/save.js` reads the island once and writes it back only if it could open it. The server gives every save a `rev`; a window holding an older one is refused, so two windows cannot overwrite each other. Unreadable files are kept as `island.json.damaged-<time>`, never deleted. The format is `v: 2`; `rev` and new look fields are optional.
 
 ## Recipes
 After any of these, update [FEATURELIST.md](FEATURELIST.md): the item, its count and TOTAL. `tests/featurelist.test.mjs` checks.

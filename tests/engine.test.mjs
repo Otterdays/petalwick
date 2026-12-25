@@ -9,7 +9,8 @@ const world = new World();
 test('the first island has not moved, and neither has one tree of it', () => { // children know them all
   let h = 0; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (Math.hypot(i * CELL - HALF, j * CELL - HALF) <= 190) h = (Math.imul(h, 31) + Math.round(world.T.H[j * N + i] * 1000)) | 0;
   let t = 0, n = 0; for (const p of world.props) if (['blossom', 'swirl', 'pine', 'palm', 'bigshroom', 'bush'].includes(p.type) && Math.hypot(p.x, p.z) < 213) { n++; t = (Math.imul(t, 31) + Math.round(p.x * 1000) + Math.round(p.z * 1000) * 7) | 0; }
-  assert.equal(h, 1486523730, 'the shape'); assert.deepEqual([t, n], [-1345497609, 536], 'the trees');
+  // 536 before the railway came: 56 trees gave way to the track, none has moved
+  assert.equal(h, 1486523730, 'the shape'); assert.deepEqual([t, n], [777967847, 480], 'the trees');
 });
 test('a helper that only gets numbers knows the same land', () => {
   const T = revive(structuredClone(terrainData(world.T))), r = rng(3);

@@ -103,7 +103,7 @@ test('rigged meshes: four bone rows, no bone used twice, wound outward, small', 
 });
 
 test('props: three levels that get cheaper, wound outward, in the room, none hides another', () => {
-  const mine = world.props.filter((q) => q.type.startsWith('game') && q.type !== 'gamefloor');
+  const mine = world.props.filter((q) => q.type.startsWith('game') && q.type !== 'gamefloor' && Math.hypot(q.x - F.x, q.z - F.z) < 12); // not the ones that stand in the airship
   let total = 0; const counts = {};
   for (const q of mine) {
     counts[q.type] = (counts[q.type] || 0) + 1;

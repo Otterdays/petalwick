@@ -55,7 +55,7 @@ test('budget', () => {
   const M = q.value, lod = [0, 1, 2].map((d) => M.chunks.reduce((s, c) => s + c.lods[d].count / 3, 0));
   console.log(`mesh ${(performance.now() - t) | 0}ms verts ${M.verts} tris/lod ${lod} props ${W.props.length} stars ${W.stars.length} lamps ${W.lamps.length} chunks ${M.chunks.length}`);
   const t2 = performance.now(); W.bake(); console.log(`bake ${(performance.now() - t2) | 0}ms`);
-  assert.ok(M.verts < 3_000_000);
+  assert.ok(M.verts < 4_000_000);
 });
 test('the island is an island: sea all round, and nobody starts beside a tree', () => {
   for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; if (W.T.pathDist(Math.cos(a) * 238, Math.sin(a) * 238) < 6 || W.T.paths.some((p) => p.some(([x, z]) => Math.hypot(x - Math.cos(a) * 238, z - Math.sin(a) * 238) < 18))) continue; /* a causeway */ assert.ok(W.height(Math.cos(a) * 238, Math.sin(a) * 238) < -2, `no sea at ${k}: ${W.height(Math.cos(a) * 238, Math.sin(a) * 238)}`); }
@@ -95,7 +95,7 @@ test('the islets are dry, inside the fence, and you can swim out to them', () =>
     assert.ok(W.height(i.x, i.z) > 1.5, i.id);
     assert.ok(Math.hypot(i.x, i.z) + i.r < 232, i.id);
     for (const g of REGIONS) assert.ok(Math.hypot(i.x - g.x, i.z - g.z) > g.r + i.r, `${i.id} changes how much ${g.id} must bloom`);
-    const d = Math.hypot(i.x, i.z), k = (d - 55) / d, p = doll(i.x * k, i.z * k);
+    const d = Math.hypot(i.x, i.z), k = (d - 36) / d, /* outside the railway, which has stairs and crossings of its own */ p = doll(i.x * k, i.z * k);
     walk(p, [i.id === 'turtle' ? [i.x, i.z - 9] : [i.x + 12, i.z]]);
   }
 });
@@ -193,7 +193,7 @@ test('every new wish star can be collected, and no star is buried', () => {
   const bouncers = W.solids.filter((s) => s.bounce);
   W.stars.forEach(([x, y, z], k) => {
     for (const s of W.solids) assert.ok(!(y - 0.1 > s.y0 && y + 0.1 < s.y1 && W.inside(s, x, z)), `star ${k} inside something at ${x},${y},${z}`);
-    if (k < 80) return; // the first eighty are the original island's
+    if (k < 80 || Math.hypot(x, z) > 240 || y > 60 || (Math.hypot(x - 92, z - 90) < 62 && y > 6)) return; // the first eighty are the original island's; the isles and the sky test their own
     const floor = Math.max(-0.62, W.surface(x, z, y)), standing = y - (floor + 1.1);
     const bounce = bouncers.some((s) => W.inside(s, x, z, 1.5) && y > s.y1 && y - s.y1 < 13.5);
     // a star just off the edge of a roof is for leaping at

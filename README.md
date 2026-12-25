@@ -2,7 +2,7 @@
 
 *Everywhere you go, something blooms.*
 
-An original open-world dress-up adventure for **1 to 4 players on one screen**, made for one family's living room. The island is asleep, as pale as porcelain. Wherever a child runs, dances, rides or drives, it wakes up in her own colour. Where two friends go together, the flowers glow.
+An original open-world dress-up adventure for **1 to 5 players on one screen**, made for one family's living room. The island is asleep, as pale as porcelain. Wherever a child runs, dances, rides or drives, it wakes up in her own colour. Where two friends go together, the flowers glow.
 
 ## Play
 

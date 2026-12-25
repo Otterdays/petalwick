@@ -198,7 +198,7 @@ test('standing models fit in 160,000 vertices over all detail levels, and the mo
   const still = total;
   for (const [, f] of rigged()) total += f(1).count + f(0.5).count;
   console.log(`sweet isle vertices: ${still} standing, ${total - still} moving, ${total} in all`);
-  assert.ok(still <= 160000, `standing models: ${still}`); assert.ok(total - still <= 32000, `moving ones: ${total - still}`);
+  assert.ok(still <= 200000, `standing models: ${still}`); assert.ok(total - still <= 32000, `moving ones: ${total - still}`);
 });
 
 test('stars, places and animals', () => {

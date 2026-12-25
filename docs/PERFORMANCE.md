@@ -66,6 +66,9 @@ Real pacing, governor on, four players running, measured while another program k
 Characters cost 1.5 ms even at a quarter of the resolution: it was triangles smaller than a pixel, not pixels. Intel's guides warn about exactly this.
 `Math.hypot` is many times slower than `Math.sqrt` in V8. Fine for a few hundred calls a frame, not in a mesher.
 
+## Measured 25 December 2026, version 0.4.0
+`LAB.bench(25)`, 1080p, MSAA 2, old test spots: four apart 14.5 ms, five apart 14.6 ms, CPU 1.5 ms a frame for five players, ready in 10.5 s. Not measured yet: the worst spots on the far isles, and real pacing over minutes.
+
 ## Rules
 - No `discard` in a shader that covers the screen.
 - Keep `skyFS` to one line. On this chip, code in it costs time even behind a branch that is never taken. Sun, moon, stars and aurora are small geometry instead.

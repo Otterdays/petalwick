@@ -158,7 +158,7 @@ function clearPlants(world, R) {
 
 /** put one of our props with its own solids (world coordinates) and ground shadows */
 function place(world, type, index, at, solids, shadows, item) {
-  item.local = solids.map((q) => ({ ...q, x: q.x - at.x, z: q.z - at.z, y0: q.y0 - at.y, y1: q.y1 - at.y, bounce: 0 }));
+  item.local = solids.map((q) => ({ ...q, x: q.x - at.x, z: q.z - at.z, y0: q.y0 - at.y, y1: q.y1 - at.y, bounce: 0, soft: type === 'railbed' || type === 'railcross' ? 1 : 0 }));
   const p = world.put(type, at.x, at.z, { y: at.y, v: index });
   p.shadows = shadows;
   return p;
@@ -172,7 +172,7 @@ export function layoutRail(world, star) {
     clearPlants(world, R);
     for (const g of R.segments) {
       const shade = [];
-      if (g.kind !== 'deck') for (let s = g.s0 + 1.5; s < g.s1; s += 3) { const f = frameAt(line, s); shade.push({ x: f.x, z: f.z, r: 3.2, h: 1.2, k: 0.2, solid: 1 }); }
+      if (g.kind !== 'deck') for (let s = g.s0 + 1.5; s < g.s1; s += 3) { const f = frameAt(line, s); shade.push({ x: f.x, z: f.z, r: 3.2, h: 1.2, k: 0.05, solid: 1 }); }
       const solids = g.kind === 'deck' ? viaductSolids(line, g) : earthSolids(line, g, ground);
       place(world, 'railbed', SEGS.push(g) - 1, g, solids, shade, g);
     }

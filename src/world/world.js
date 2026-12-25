@@ -16,7 +16,8 @@ import { layoutWardrobe } from './wardrobe.js';
 import { layoutIsles } from './isles/index.js';
 import { layoutSky } from './sky.js';
 import { layoutSmall } from './small.js';
-import { layoutAirship } from './airship.js';
+import { layoutAirship, GAMEROOM } from './airship.js';
+import { layoutGameroom } from './gameroom.js';
 import { layoutRail } from './rail/index.js';
 
 export const CHUNK = 32, CN = SIZE / CHUNK;
@@ -43,7 +44,7 @@ export class World {
     const tf = (a, b) => [x + (a * c + b * sn) * s, z + (-a * sn + b * c) * s];
     for (const q of def.solidsFor?.(v) ?? def.solids) {
       const [wx, wz] = tf(q.x, q.z);
-      this.addSolid({ x: wx, z: wz, r: q.r ? q.r * s : 0, hx: (q.hx || 0) * s, hz: (q.hz || 0) * s, ry: ry + (q.ry || 0), y0: Y + q.y0 * s, y1: Y + q.y1 * s, bounce: q.bounce || 0, platform: q.platform || 0 });
+      this.addSolid({ x: wx, z: wz, r: q.r ? q.r * s : 0, hx: (q.hx || 0) * s, hz: (q.hz || 0) * s, ry: ry + (q.ry || 0), y0: Y + q.y0 * s, y1: Y + q.y1 * s, soft: q.soft || 0, bounce: q.bounce || 0, platform: q.platform || 0 });
     }
     p.shadows = def.shadows.map((q) => { const [wx, wz] = tf(q.x, q.z); return { x: wx, z: wz, r: q.r * s, h: q.h * s, k: q.k, solid: q.solid }; });
     if (def.lamp) this.lamps.push([x, Y + def.lamp * s, z]);
@@ -174,7 +175,10 @@ export class World {
     layoutSky(this, star);   // everything high above
     layoutSmall(this, star); // the little islands, floating gardens and greenery: last, with their own dice
     layoutAirship(this, star); // the great airship by the first island
+    layoutGameroom(this, GAMEROOM, star); // and the games in it
+    const first = this.props[this.smallFrom];
     layoutRail(this, star);  // the Starfall Express, last: it makes room among the trees and moves nothing else
+    if (first) this.smallFrom = this.props.indexOf(first); // some trees before it made room
   }
 
   // ---------------------------------------------------------------- physics queries
@@ -194,7 +198,7 @@ export class World {
   push(p, r, tall = 1.3, step = 0.6) {
     let hit = false;
     for (const s of this.near(p.x, p.z)) {
-      if (s.y1 <= p.y + step || s.y0 >= p.y + tall) continue;
+      if (s.y1 <= p.y + step || s.y0 >= p.y + tall || (s.soft && r > 1.2)) continue; // soft: a mound of earth. Cars drive up it
       const dx = p.x - s.x, dz = p.z - s.z;
       if (s.r) {
         const R = s.r + r, d2 = dx * dx + dz * dz; if (d2 >= R * R) continue;
@@ -244,7 +248,7 @@ export class World {
           const v0 = m.count; m.set({ glow: this.glowAt(p.x, p.z, p.y) * 0.8, sway: 0, gloss: 0, sparkle: 0, emissive: 0 });
           m.ao = [p.y, p.y + 1.4 * p.s, 0.8];
           m.push(p.x, p.y, p.z, p.ry, p.s); PROPS[p.type].build(m, d, p.v); m.pop();
-          if (d === 1) { let t = -1e9; for (let k = v0 * 3; k < m.count * 3; k += 3) { const X = m.p[k] - x0, Y = m.p[k + 1], Z = m.p[k + 2] - z0; if (Y > t) t = Y; if (Y > top) top = Y; if (!land && Y < low) low = Y; const r = X * X + Z * Z; if (r > rad * rad) rad = Math.sqrt(r); } p.tall = t - p.y > TALL || !land; }
+          if (d === 1) { let t = -1e9; for (let k = v0 * 3; k < m.count * 3; k += 3) { const X = m.p[k] - x0, Y = m.p[k + 1], Z = m.p[k + 2] - z0; if (Y > t) t = Y; if (Y > top) top = Y; if (!land && Y < low) low = Y; const r = X * X + Z * Z; if (r > rad * rad) rad = Math.sqrt(r); } p.tall = t - p.y > TALL || !land || p.type === 'railbed'; }
         };
         if (d < 2) for (const p of list) build(p);
         else { for (const p of list) if (p.tall) build(p); far = m.i.length; for (const p of list) if (!p.tall) build(p); }

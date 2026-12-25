@@ -124,7 +124,7 @@ export function buildTerrain() {
   for (const i of ISLES) for (const [n, local] of [i.way, ...i.paths].entries()) {
     const pts = spline(n ? local.map(([a, b]) => [i.x + a, i.z + b]) : local), hs = pts.map((p) => Math.max(1.7, T.height(p[0], p[1])));
     for (let k = 0; k < 40; k++) for (let q = 1; q < hs.length - 1; q++) hs[q] = Math.max(1.5, (hs[q - 1] + hs[q] * 2 + hs[q + 1]) / 4);
-    T.paths.push(pts.map((p, k) => [p[0], p[1], hs[k]]));
+    const path = pts.map((p, k) => [p[0], p[1], hs[k]]); path.way = !n; T.paths.push(path); // way: the causeway itself, not a path on the isle
   }
   for (const lines of [T.roads, T.paths]) {
   const far = lines === T.paths, D = far ? PD : RD; RW.fill(99);

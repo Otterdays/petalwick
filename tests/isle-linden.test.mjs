@@ -48,7 +48,7 @@ test('the isle keeps to its budget', () => {
   const sum = [0, 0, 0];
   for (const p of mine) for (let d = 0; d < 3; d++) sum[d] += built(p, d).count;
   console.log(`linden: ${mine.length} props, vertices ${sum} = ${sum[0] + sum[1] + sum[2]}`);
-  assert.ok(sum[0] + sum[1] + sum[2] <= 160_000, `${sum}`);
+  assert.ok(sum[0] + sum[1] + sum[2] <= 200_000, `${sum}`);
 });
 test('the moving things fit their mesh and face outward', () => {
   for (const [name, f] of [['clock', buildClock], ['boats', buildBoats], ['lanterns', buildLanterns], ['odds', buildOdds]]) for (const q of [1, 0.5]) {

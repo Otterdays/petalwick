@@ -13,38 +13,42 @@
 **Cheap or costly?** Clothes, wild animals and scenery kinds are cheap. New people, rides and big moving things need a bone row, and all 96 are taken: share one. Anything big near the plaza costs frame time ([PERFORMANCE.md](PERFORMANCE.md)).
 
 ## Final count
-Counted 24 December 2026, version 0.3.0.
+Counted 25 December 2026, version 0.4.0.
 
 | Line | Kinds | On the island | Counted |
 |---|---|---|---|
-| Regions | 7 | 7 | code |
-| Places to discover | 11 | 13 | code |
+| Regions | 13 | 13 | code |
+| Places to discover | 27 | 29 | code |
 | Play spots by the start | 7 | 7 | by hand |
 | Homes | 5 | 7 | code |
-| Buildings and scenery | 35 | 1033 | code |
-| Things to fly through | 2 | 17 | code |
+| Buildings and scenery | 217 | 2000 | code |
+| Things to fly through | 2 | 21 | code |
 | Rides | 6 | 14 | code |
 | Neighbours | 2 | 40 | code |
-| Puffkins | 1 | 23 | code |
-| Wild animals | 14 | 330 | code |
+| Puffkins | 1 | 24 | code |
+| Wild animals | 24 | 586 | code |
 | Farm animals | 8 | 18 | code |
 | Surprise friends | 8 | 8 | code |
 | Farm surprises | 10 | 10 | code |
-| Things to find | 3 | 169 | code |
+| Things to find | 3 | 422 | code |
 | Dress-up choices | 194 | - | code |
 | Moves and poses | 18 | - | by hand |
 | Sky | 8 | - | by hand |
-| Sounds and music | 41 | - | by hand |
-| **TOTAL** | **380** | **1696** | sum |
+| Sounds and music | 62 | - | by hand |
+| New rides | 22 | 22 | by hand |
+| Things to do on the isles, in the sky and aboard | 58 | - | by hand |
+| **TOTAL** | **695** | **3221** | sum |
 
 ---
 
 # Places
 
-## Regions (7)
-Each has a Heart Lantern to wake: 🎀 Ribbon Plaza · 👑 Starlace Palace · ❄️ Sugarfrost Peak · 🐚 Pearly Cove · 🐴 Pony Meadow · 🍄 Whisperwood · 🪷 Mirror Lake
+## Regions (13)
+Each has a Heart Lantern to wake: 🎀 Ribbon Plaza · 👑 Starlace Castle · ❄️ Sugarfrost Peak · 🐚 Pearly Cove · 🐴 Pony Meadow · 🍄 Whisperwood · 🪷 Mirror Lake
 
-## Places to discover (11 kinds, 13 places)
+The six far isles, each over its own causeway, each with a lantern (extra: the festival belongs to the first seven): 🧁 Sweetwhirl Isle · 🏘️ Lindenlight · 🌙 Moonpetal Isle · 🐠 Coral Crown Lagoon · 🎢 Starspin Fair · 🦕 Fernwild Isle
+
+## Places to discover (27 kinds, 29 places)
 | Place | What it is |
 |---|---|
 | Petal Spire | spiral ramp to 34 m, bouncer on top |
@@ -68,7 +72,7 @@ Each has a Heart Lantern to wake: 🎀 Ribbon Plaza · 👑 Starlace Palace · �
 ## Homes (5 kinds, 7 houses)
 Mushroom (2) · teacup (2) · turret · flower-pot · cupcake. All climbable, with stars on the roof. Knock and a Puffkin hops out.
 
-## Buildings and scenery (35 kinds, 1033 placed)
+## Buildings and scenery (217 kinds, 2000 placed)
 Names are the ids in `PROPS`.
 - **Buildings (6):** `palace` 1, `barn` 1 (walk-in, with a hay loft), `lighthouse` 1, `pier` 1, `stage` 1, `hencoop` 1
 - **Farm (7):** `duckpond` 1, `mudpuddle` 1, `goattower` 1, `veggarden` 1, `treatstall` 1, `bale` 5, `fence` 29
@@ -80,6 +84,43 @@ The meadow flowers are drawn by maths and not counted.
 
 ## Things to fly through (2 kinds, 17 placed)
 **Sky rings** 13, in 4 routes · **Warm updrafts** 4
+
+# New in 0.4.0: the big world
+
+## Starlace Castle and the Dressing Rose
+A castle 74 m tall straight ahead of the spawn: gatehouse, ramparts to walk, a great hall with five thrones, a starry vault, two waltzing couples, side stairs to a gallery, 148 steps round the great tower, a leaping place and bells at the top, and a star on the floor that flies you up. `palace` 1, `castlegate` 1, `castletower` 1, `castleyard` 1.
+The Dressing Rose beside the spawn (`dressingrose` 1): dress up at the mirrors, a surprise outfit from the wardrobe, fresh clothes from the basket.
+
+## Named places
+Moon Observatory, Moonflower Garden, Crystal Cave, Moon Pool · Star Comet Station, Twinkle Big Top, Glow Skating Ring, Sky Swings · the stations Buttercup Meadow, Sweetwhirl Shore, Pearly Cove Halt, Sugarfrost Ledge, Lindenlight Halt, Moonpetal Shore, Whisperwood Halt, Coral Shore.
+
+## The far isles
+- **Sweetwhirl:** `sweetcake` 1, `sweetsoftserve` 1, `sweetriver` 1, `sweetmacaron` 5, `sweetlolly` 12, `sweetfloss` 10, `sweetgumdrop` 13, `sweetcottage` 3, `sweethouse` 1, `sweetdonut` 1, `sweetbakery` 1, `sweetteacups` 1, `sweetjelly` 6, `sweetlamp` 9
+- **Lindenlight:** `lindengable` 3, `lindendormer` 3, `lindenoriel` 2, `lindenturret` 2, `lindenstep` 3, `lindenclock` 1, `lindentree` 1, `lindengate` 1, `lindenwall` 8, `lindenbakery` 1, `lindenmill` 1, `lindenbridge` 2, `lindenjetty` 2, `lindenstall` 4, `lindenlamp` 13, `lindenbellpost` 5, `lindenmaypole` 1, `lindenlanterns` 1, `lindentub` 9, `lindengarland` 2, `lindenquay` 1
+- **Moonpetal:** `moonobservatory` 1, `moonorrery` 1, `moonflower` 5, `moonwillow` 1, `mooncave` 1, `moonstep` 9, `moonchime` 7, `moonarch` 1, `moonlamp` 15, `moonbloom` 26, `moonbell` 14, `mooncrystal` 25, `moondock` 1, `moonbench` 5
+- **Coral Crown Lagoon:** `coralpalace` 1, `coralbridge` 1, `coralslide` 1, `coraltwin` 1, `coralhut` 3, `coralwalk` 2, `coralsplash` 1, `coralsandpit` 1, `coralship` 1, `coralreef` 11, `coralclam` 5, `coralpalm` 10, `coralgate` 1, `coraljetty` 1
+- **Starspin Fair:** `fairtrack` 25, `fairstation` 1, `fairswingtower` 1, `fairswingframe` 1, `fairteadeck` 1, `fairbumper` 1, `fairrink` 1, `fairbounce` 1, `fairarch` 1, `fairbigtop` 1, `fairballoons` 1, `fairpopcorn` 1, `fairfloss` 1, `fairstarbutton` 1, `fairlamp` 10, `fairlights` 13
+- **Fernwild:** `fernfrond` 16, `fernmonstera` 9, `fernbloom` 7, `fernsprout` 24, `ferncrater` 1, `ferncanopy` 1, `fernfalls` 1, `fernpool` 1, `fernnest` 1, `ferndrum` 6, `fernmud` 1, `fernperch` 1
+
+## The sky, 60 to 1000 m
+Eight tiers: Cotton Hollow, Neverfall, Starfruit Orchard, Whale's Rest, Sleepybud Garden, Pinwheel Rise, Stargazer Dome, Moon Perch. `skyvillage` 1, `skyfalls` 1, `skyorchard` 1, `skywhalerest` 1, `skygarden` 1, `skypinwheel` 1, `skystars` 1, `skymoon` 1, `skylift` 1, `skydock` 1, `skyblossom` 7, `skyslide` 53, `skygate` 7, `windring` 56, `skypillow` 11, `skyislet` 10
+
+## The airship and its game room
+Five rooms: hall, game room, bunks, galley, bridge. `airBalloon` 1, `airBow` 1, `airMid` 1, `airStern` 1, `airBunks` 1, `airGalley` 1, `airHall` 1, `airGameRoom` 1, `airBridge` 1, `airLiftBed` 1, `airLaunch` 1, `airSlide` 1
+(`gamefloor` is a stand-in for tests and stands nowhere.) The game room: dance floor, soft bowling, paint wall, marble run, frog toss, singing flowers. `gamedance` 1, `gamelane` 1, `gamerack` 1, `gamewall` 1, `gamebutton` 5, `gamemarble` 1, `gamefrogpad` 1, `gameflower` 5, `gamepetal` 5, `gamelamp` 2, `gamepuff` 1
+
+## The railway
+The Starfall Express, an engine and four carriages (18 seats), runs round the world and stops at eight stations. `railbed` 128, `railstation` 8, `railcross` 5, `railarch` 6
+
+## Little islands and greenery
+`isletshell` 1, `isletheart` 1, `isletheartrose` 9, `isletstar` 1, `isleturchin` 4, `isletmush` 1, `isletvolcano` 1, `isletcat` 1, `isletteacup` 1, `isletstones` 1, `isletforest` 1, `isletlight` 1, `isletarch` 1, `islettwins` 1, `isletswing` 1, `isletgeode` 1, `isletbottle` 1, `isletpaper` 1, `isletpads` 1, `isletstep` 13, `isletcascade` 1, `isletroots` 1, `isletlantern` 1, `isletteapot` 1, `isletmoon` 1, `isletgazebo` 1, `isletcomet` 1, `isletdrift` 1, `isletraft` 6, `isletcoral` 6, `isletbuoy` 6, `isletneedle` 6, `isletboat` 5
+Plants: `plantfern` 44, `plantreeds` 25, `plantpampas` 30, `planthydrangea` 24, `plantrose` 21, `plantwisteria` 8, `plantivy` 8, `plantbed` 21, `planttoad` 6, `plantlog` 4
+
+## New wild animals (10 kinds more, 586 in all)
+`fox` 9, `squirrel` 15, `redpanda` 9, `lamb` 10, `unicorn` 7, `peacock` 7, `seal` 9, `owl` 9, `swan` 10, `seaturtle` 7. The older kinds also live on the far isles now, so the numbers in the older table are higher than printed there.
+
+## New rides (22, by hand)
+Starfall Express · star coaster, sky swings, teacups, swan boat, bumper clouds (fair) · teacup, chocolate river boat (sweet) · gondola (linden) · moon boat, moon swing (moon) · lagoon turtle, two water slides, hammocks (coral) · long-neck, three-horn, flyer (fern) · balloon, sky whale, Moonboat, cloud lift (sky).
 
 # Who lives here
 
@@ -179,9 +220,9 @@ Lists live in `src/brand.js`; tabs and rows in `src/ui/logic.js`. Five picture t
 ## Sky (8)
 Sun, crescent moon, stars, shooting stars, northern lights, clouds, floating isles, and a rainbow that grows brighter with every lantern.
 
-## Sounds and music (41)
-- **Music (5):** one song, and one instrument per player: harp, music box, strings, marimba
-- **Effects (24):** the entries in `Sound.fx`
+## Sounds and music (62)
+- **Music (15):** ten songs, one for each kind of place, and one instrument per player: harp, music box, strings, marimba, flute
+- **Effects (36):** the entries in `Sound.fx`
 - **Farm voices (10):** `VOICES` in `src/game/farm.js`
 - **Nature (2):** birds by day, crickets by night
 
@@ -189,10 +230,10 @@ Sun, crescent moon, stars, shooting stars, northern lights, clouds, floating isl
 Features rather than items, so not in the final count.
 
 - **The heart of it:** bloom the ground by moving, wake 7 lanterns, festival, then a new dream
-- **Together:** 1 to 4 players joining any time, split screen that melts into one, parades, dance ribbon, sky ribbon, fly to a friend, group photos
+- **Together:** 1 to 5 players joining any time, split screen that melts into one, parades, dance ribbon, sky ribbon, fly to a friend, group photos
 - **At the farm:** brush, pet, share treats, hatch eggs, water the garden, splash in mud, leap into the hay
 - **World:** 12-minute day and night, a sea to swim and float on, a live map
 - **Dress-up:** a whole look in one press, surprise dice, undo, turn the doll round, everything in pictures
-- **Screens:** title, dress-up, map, pause menu, settings (4 tabs, 19 settings, every button changeable)
-- **Playing with:** Xbox, PlayStation, Switch and other controllers, two on one keyboard, mouse
+- **Screens:** title, dress-up, map, pause menu, settings (5 tabs, 25 settings, every button changeable)
+- **Playing with:** Xbox, PlayStation, Switch and other controllers, two on one keyboard, five in all, mouse
 - **Looking after things:** saves by itself with a backup, holds 60 fps by itself

@@ -93,7 +93,7 @@ export function layoutSky(world, star) {
   for (const [k, [x, z, y, s, kind]] of ISLETS_UP.entries()) { world.put('skyislet', x, z, { y, s, ry: Math.atan2(-x, -z), v: (kind + 0.1 + 0.08 * (k % 9)) / 3 }); if (k > 5) { const a = Math.atan2(-x, -z); star(x + Math.sin(a) * 5 * s, z + Math.cos(a) * 5 * s, 1.3, y); } }
 
   // wish stars: five or six on every isle, and one wherever a child has climbed to
-  for (const t of TIERS) { const n = 4; for (let k = 0; k < n; k++) { const a = t.ry + (k - 1.5) * 0.5, [x, , z] = at(t, a, 5 + (k & 1) * 3.6); if (Math.hypot(x - t.x, z - t.z) > 0) star(x, z, 1.3, t.y); } }
+  for (const t of TIERS) { const n = 4; for (let k = 0; k < n; k++) { const a = t.ry + (k - 1.5) * 0.5, [x, , z] = at(t, a, 5 + (k & 1) * 3.6); if (Math.hypot(x - t.x, z - t.z) > 0) star(x, z, 1.3, Math.max(t.y, world.surface(x, z, t.y + 9))); /* on a rock, not in it */ } }
   for (const [x, z] of HOUSES) wish(T.village, x, z, 0); wish(T.village, 41, 0, 0); wish(T.village, -41, 0, 0); // one in every house
   wish(T.falls, 0, -13.5, 5.4); wish(T.orchard, 1.8, OLD_TREE.z + 1.6, NEST); wish(T.orchard, -1.8, OLD_TREE.z + 1.4, NEST); wish(T.whale, 0, -21, 0.3); wish(T.garden, 3.2, -10, 2.6);
   wish(T.pinwheel, 6, -6, 0); wish(T.stars, 3.2, -9, 0.44); wish(T.moon, PERCH.x, PERCH.z, PERCH.y); wish(T.moon, PERCH.x + 1.8, PERCH.z, PERCH.y); wish(T.moon, 5, -6, 0);
