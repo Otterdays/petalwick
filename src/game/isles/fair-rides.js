@@ -178,6 +178,7 @@ export class Boat extends Seats {
     if (this.freeNear(p, 12) < 0) return;
     put(this.x, this.y + 0.4, this.z, 4.4, { icon: '🦢', text: 'Ride the swan', go: () => { const i = this.freeNear(p); if (i >= 0) this.board(p, i); } });
   }
+  spot() { return [this.x, this.y + 2, this.z]; }
 }
 
 // ---------------------------------------------------------------- bumper clouds: soft little cars that only ever bounce
