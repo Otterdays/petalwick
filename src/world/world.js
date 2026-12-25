@@ -15,6 +15,7 @@ import { layoutCastle } from './castle.js';
 import { layoutWardrobe } from './wardrobe.js';
 import { layoutIsles } from './isles/index.js';
 import { layoutSky } from './sky.js';
+import { layoutSmall } from './small.js';
 
 export const CHUNK = 32, CN = SIZE / CHUNK;
 const HC = 8, HN = SIZE / HC;
@@ -169,6 +170,7 @@ export class World {
     layoutWardrobe(this);     // the dressing place beside the spawn
     layoutIsles(this, star); // the far isles, each from its own file
     layoutSky(this, star);   // everything high above
+    layoutSmall(this, star); // the little islands, floating gardens and greenery: last, with their own dice
   }
 
   // ---------------------------------------------------------------- physics queries

@@ -3,6 +3,7 @@
 import { clamp, lerp, sat, smooth, noise, fbm } from '../core/math.js';
 import { hex } from '../brand.js';
 import { ISLES } from './isles/land.js';
+import { smallHeight } from './small-land.js';
 
 export const N = 513, CELL = 2, HALF = 512, SIZE = 1024;
 export const GT = 2048;             // ground texture resolution (0.5 m per texel)
@@ -95,6 +96,7 @@ function rawHeight(x, z) {
     h = lerp(bowl, h, smooth(33, 56, q));
   }
   for (const i of ISLETS) h = Math.max(h, lerp(-9, i.top, 1 - smooth(i.r - 4, i.r + 8, Math.hypot(x - i.x, z - i.z))));
+  h = smallHeight(x, z, h); // the little islands of the empty sea (small-land.js), all beyond 213 m
   const isle = isleAt(x, z);
   if (isle) { // its own shape inside, one soft beach all round, the sea floor beyond
     const lx = x - isle.x, lz = z - isle.z, q = Math.hypot(lx, lz), a = Math.atan2(lz, lx), R = isle.r + 5 * Math.sin(a * 3 + isle.x) + 3 * Math.sin(a * 7 + isle.z);
