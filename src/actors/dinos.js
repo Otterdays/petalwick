@@ -95,7 +95,7 @@ export function buildBig(q = 1) {
     ...both((s) => [[1.35, 4.55, 0.7, 0.42], [1.62, 3.9, -0.35, 0.3], [1.1, 4.75, -1.5, 0.4], [1.45, 4.15, -2.1, 0.24], [1.3, 4.3, 1.7, 0.22], [0.55, 6.2, 3.45, 0.2], [0.5, 7.5, 4.15, 0.16], [0.62, 3.3, -3.4, 0.24]].map(([x, y, z, r]) => patch(s * x, y, z, r, r, r * 1.1, spot))),
     ...both((s) => [patch(...onBall([0, 9.66, 6.2], [0.98, 0.7, 0.9], [s * 0.78, -0.2, 0.52]), 0.24, 0.17, 0.2, BLUSH)]),
   ];
-  plush(shapes, { cell: 0.122, melt: 0.3, shade: 0.24 });
+  plush(shapes, { cell: 0.163, melt: 0.3, shade: 0.24 });
 
   eyes(6, EYE[0], EYE[1], EYE[2], 0.33, hex('#7A5FE0'), 0.66);
   smile(5, 9.46, 7.14, 0.45, 0.032, 0.42, 0.5);
@@ -163,12 +163,12 @@ export function buildTrike(q = 1, base = 0) {
     patch(0, 0.62, 0.0, 0.66, 0.42, 1.15, CREAM), patch(0, 0.9, 0.95, 0.5, 0.45, 0.4, CREAM), patch(0, 1.12, 2.1, 0.36, 0.2, 0.34, CREAM),
     ...both((s) => [[0.78, 1.68, -0.35, 0.22], [0.62, 1.9, -0.7, 0.16], [0.86, 1.45, 0.25, 0.14], [0.5, 1.55, -1.2, 0.14]].map(([x, y, z, r]) => patch(s * x, y, z, r, r, r, spot))),
     ...both((s) => [patch(...onBall(THEAD.c, THEAD.r, [s * 0.82, -0.28, 0.6]), 0.17, 0.12, 0.15, BLUSH)]),
-  ], { cell: 0.056, melt: 0.2, shade: 0.24 });
+  ], { cell: 0.07, melt: 0.2, shade: 0.24 });
 
   // the frill: a great soft fan with a scalloped edge and a flower in the middle of each side
   const rose = hex('#FF8FB8'), FY = 1.98, FZ = 0.98;
   plush([ball(0, FY, FZ, 1.0, 0.8, 0.17, B(1, { col: rose })), ball(0, FY - 0.5, FZ + 0.12, 0.66, 0.42, 0.22, B(1, { col, melt: 0.2 })),
-    patch(0, FY + 0.05, FZ, 0.7, 0.56, 0.5, hex('#D3A6FF')), patch(0, FY, FZ, 0.46, 0.36, 0.5, hex('#FFD9E8'))], { cell: 0.052, melt: 0.1, shade: 0.2 });
+    patch(0, FY + 0.05, FZ, 0.7, 0.56, 0.5, hex('#D3A6FF')), patch(0, FY, FZ, 0.46, 0.36, 0.5, hex('#FFD9E8'))], { cell: 0.065, melt: 0.1, shade: 0.2 });
   for (let k = 0; k < 9; k++) { const a = -0.22 + (k / 8) * (Math.PI + 0.44); use(SKIN, 1, k % 2 ? C.butter : mix(C.butter, W, 0.45)).ball(Math.cos(a) * 0.98, FY + Math.sin(a) * 0.78, FZ, 0.17, 0.17, 0.14, fine ? 12 : 7, fine ? 8 : 5); }
   if (fine) for (const s of [-1, 1]) for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; use(SKIN, 1, W).ball(s * 0.58 + Math.cos(a) * 0.09, 2.33 + Math.sin(a) * 0.09, FZ + 0.18, 0.07, 0.07, 0.035, 8, 5); use(GLOSS, 1, C.gold).ball(s * 0.58, 2.33, FZ + 0.21, 0.05, 0.05, 0.035, 8, 5); }
 
@@ -224,7 +224,7 @@ export function buildStego(q = 1, base = 0) {
     patch(0, 0.5, -0.05, 0.56, 0.42, 1.25, CREAM), patch(0, 0.82, 1.12, 0.42, 0.34, 0.42, CREAM), patch(0, 0.98, 2.3, 0.28, 0.16, 0.3, CREAM),
     ...both((s) => [[0.76, 1.3, -0.1, 0.2], [0.72, 1.12, -0.62, 0.13], [0.66, 1.55, 0.3, 0.13], [0.5, 1.02, -1.45, 0.14]].map(([x, y, z, r]) => patch(s * x, y, z, r, r, r, spot))),
     ...both((s) => [patch(...onBall(SHEAD.c, SHEAD.r, [s * 0.82, -0.3, 0.58]), 0.13, 0.09, 0.12, BLUSH)]),
-  ], { cell: 0.052, melt: 0.18, shade: 0.24 });
+  ], { cell: 0.062, melt: 0.18, shade: 0.24 });
   eyes(2, SEYE[0], SEYE[1], SEYE[2], 0.145, hex('#3FAE9A'), 0.55);
   smile(1, 1.04, 2.54, 0.17, 0.016, 0.5, 0.5);
   for (const s of [-1, 1]) use(SKIN, 1, mix(col, INK, 0.5)).ball(s * 0.09, 1.23, 2.55, 0.024, 0.02, 0.016, 7, 5);
