@@ -40,12 +40,12 @@ const SOLIDS = [
 
 /** a sponge tier: soft layers with a fillet of cream between them */
 function sponge(m, d, r, y0, y1, cake, filling) {
-  const seg = S(d, 56, 32, 16), h = y1 - y0;
+  const seg = S(d, 38, 18, 13), h = y1 - y0;
   const cuts = [0, 0.3, 0.38, 0.68, 0.76, 1];
   for (let k = 0; k < cuts.length - 1; k++) {
     const cream = k & 1, a = y0 + cuts[k] * h, b = y0 + cuts[k + 1] * h, col = cream ? filling : cake, bulge = cream ? 0.06 : 0.14;
     if (d === 2 && cream) { surf(m, seg, 1, (u, v) => { const t = u * TAU; return [Math.sin(t) * r, a + (b - a) * v, Math.cos(t) * r, Math.sin(t), 0, Math.cos(t), col]; }); continue; }
-    surf(m, seg, cream ? 1 : S(d, 4, 2, 1), (u, v) => {
+    surf(m, seg, cream ? 1 : S(d, 3, 2, 1), (u, v) => {
       const t = u * TAU, s = Math.sin(t), c = Math.cos(t), swell = cream ? 0.02 : Math.sin(v * Math.PI) * bulge, rr = r + swell - (cream ? 0.06 : 0);
       const tone = cream ? col : mix(mix(col, C.plum, 0.07), mix(col, W, 0.2), v);
       return [s * rr, a + (b - a) * v, c * rr, s, cream ? 0 : Math.cos(v * Math.PI) * -bulge * 3 / (b - a), c, tone];
@@ -56,10 +56,10 @@ function sponge(m, d, r, y0, y1, cake, filling) {
 /** one round candy-striped sweet on the wall, two shells and cream between */
 function wallMacaron(m, d, a, y, r, size, col) {
   m.push(Math.sin(a) * r, y, Math.cos(a) * r, a);
-  const seg = S(d, 12, 8, 6);
-  m.color(col).ball(0, 0, 0.1, size, size, size * 0.34, seg, S(d, 8, 5, 4));
-  m.color(mix(col, W, 0.7)).ball(0, 0, 0.32, size * 0.9, size * 0.9, size * 0.14, seg, 4);
-  m.color(col).ball(0, 0, 0.5, size * 0.96, size * 0.96, size * 0.3, seg, S(d, 8, 5, 4));
+  const seg = S(d, 10, 7, 5);
+  m.color(col).ball(0, 0, 0.1, size, size, size * 0.34, seg, S(d, 5, 4, 3));
+  m.color(mix(col, W, 0.7)).ball(0, 0, 0.32, size * 0.9, size * 0.9, size * 0.14, seg, 3);
+  m.color(col).ball(0, 0, 0.5, size * 0.96, size * 0.96, size * 0.3, seg, S(d, 5, 4, 3));
   if (d === 0) m.color(mix(col, W, 0.45), 0.2).ball(-size * 0.35, size * 0.35, 0.78, size * 0.2, size * 0.14, size * 0.06, 6, 4);
   m.pop();
 }
@@ -68,10 +68,10 @@ function buildCake(m, d) {
   const [T1, T2, T3] = TIERS;
   m.ao = null;
   // ---- the plate it stands on, rimmed in gold
-  const plate = S(d, 48, 28, 14);
+  const plate = S(d, 40, 24, 12);
   m.color(CREAM).lathe(0, 0, 0, [[-0.4, 12.7], [0.06, 12.75], [0.14, 12.4], [0.1, 9]], plate, { capB: false });
-  m.set({ gloss: 1 }).color(GOLD, 0.15).torus(0, 0.08, 0, 12.6, 0.14, S(d, 56, 32, 16), S(d, 6, 4, 3), 0, TAU, 'y').set({ gloss: 0 });
-  if (d === 0) for (let k = 0; k < 48; k++) { const a = (k / 48) * TAU; m.color(k & 1 ? W : PINK).ball(Math.sin(a) * 12.05, 0.14, Math.cos(a) * 12.05, 0.3, 0.14, 0.3, 7, 4); }
+  m.set({ gloss: 1 }).color(GOLD, 0.15).torus(0, 0.08, 0, 12.6, 0.14, S(d, 44, 28, 14), S(d, 4, 3, 3), 0, TAU, 'y'); m.set({ gloss: 0 });
+  if (d === 0) for (let k = 0; k < 36; k++) { const a = (k / 36) * TAU; m.color(k & 1 ? W : PINK).ball(Math.sin(a) * 12.05, 0.13, Math.cos(a) * 12.05, 0.34, 0.14, 0.34, 6, 3); }
   // ---- three tiers
   sponge(m, d, T1.r, 0, T1.top, hex('#FFB7CC'), FROST);
   sponge(m, d, T2.r, T1.top, T2.top, SPONGE, hex('#FF8FB4'));
@@ -80,50 +80,51 @@ function buildCake(m, d) {
   drip(m, 0, T2.top, 0, T2.r, 1.2, PINK, 20, d, 7, T3.r - 0.2);
   drip(m, 0, T3.top, 0, T3.r + 0.1, 1.5, CHOCO, 14, d, 5, 0.05);
   // the top floor: a ring of chocolate, then whipped pink frosting
-  m.color(mix(PINK, W, 0.55)).lathe(0, T3.top - 0.3, 0, [[0.3, TOP_R], [0.37, TOP_R - 0.12]], S(d, 40, 24, 14), { capB: false });
-  surf(m, S(d, 40, 24, 14), 1, (u, v) => { const a = u * TAU, r = (TOP_R - 0.12) * (1 - v) + 0.05 * v; return [Math.sin(a) * r, T3.top + 0.07, Math.cos(a) * r, 0, 1, 0, mix(mix(PINK, W, 0.55), W, v * 0.5)]; });
-  if (d < 2) m.color(CHOCO).torus(0, T3.top - 0.02, 0, TOP_R, 0.15, S(d, 48, 24), S(d, 6, 4), 0, TAU, 'y');
+  m.color(mix(PINK, W, 0.55)).lathe(0, T3.top - 0.3, 0, [[0.3, TOP_R], [0.37, TOP_R - 0.12]], S(d, 32, 20, 12), { capB: false });
+  surf(m, S(d, 32, 20, 12), 1, (u, v) => { const a = u * TAU, r = (TOP_R - 0.12) * (1 - v) + 0.05 * v; return [Math.sin(a) * r, T3.top + 0.07, Math.cos(a) * r, 0, 1, 0, mix(mix(PINK, W, 0.55), W, v * 0.5)]; });
+  if (d < 2) m.color(CHOCO).torus(0, T3.top - 0.02, 0, TOP_R, 0.15, S(d, 36, 20), S(d, 5, 3), 0, TAU, 'y');
 
   // ---- tier one: swags of piped icing with a sweet at every knot
-  const swags = 16;
+  const swags = 14;
   if (d < 2) for (let k = 0; k < swags; k++) {
     const a = (k / swags) * TAU, b = ((k + 1) / swags) * TAU, y = 3.55, pts = [];
-    for (let i = 0, n = S(d, 8, 4); i <= n; i++) { const t = i / n, q = a + (b - a) * t; pts.push([Math.sin(q) * (T1.r + 0.2), y - Math.sin(t * Math.PI) * 0.9, Math.cos(q) * (T1.r + 0.2)]); }
-    m.color(W, 0.08).tube(pts, 0.13, S(d, 6, 4));
+    for (let i = 0, n = S(d, 6, 3); i <= n; i++) { const t = i / n, q = a + (b - a) * t; pts.push([Math.sin(q) * (T1.r + 0.2), y - Math.sin(t * Math.PI) * 0.9, Math.cos(q) * (T1.r + 0.2)]); }
+    m.color(W, 0.08).tube(pts, 0.13, S(d, 4, 3));
     const mid = (a + b) / 2;
     m.push(Math.sin(a) * (T1.r + 0.22), y, Math.cos(a) * (T1.r + 0.22), a);
-    if (k & 1) bowShape(m, 0, 0, 0.12, 0.62, C.rose, d); else m.color(C.butter, 0.25).extrude(starOutline(0.45, 0.22), 0.2, 0, 0, 0.1);
+    if (k & 1 && !d) bowShape(m, 0, 0, 0.12, 0.62, C.rose, d + 1); else m.color(C.butter, 0.25).extrude(starOutline(0.45, 0.22), 0.2, 0, 0, 0.1);
     m.pop();
+    if (d) continue;
     m.push(Math.sin(mid) * (T1.r + 0.16), 1.75, Math.cos(mid) * (T1.r + 0.16), mid);
-    m.color(k & 1 ? PINK2 : C.lilac, 0.15).extrude(heartOutline(0.5, S(d, 18, 10)), 0.2, 0, 0, 0.04); m.pop();
+    m.color(k & 1 ? PINK2 : C.lilac, 0.15).extrude(heartOutline(0.5, S(d, 10, 8)), 0.2, 0, 0, 0.04); m.pop();
   }
   // strawberries and cream along the first ledge, wherever the steps leave room
   const ring = (n, r, y, lo, hi, f) => { for (let k = 0; k < n; k++) { const a = (k / n) * TAU + 0.1; if (!rampOver(a, lo, hi)) f(Math.sin(a) * r, y, Math.cos(a) * r, k, a); } };
-  if (d < 2) ring(22, T1.r - 0.45, T1.top + 0.04, T1.top - 0.4, T1.top + 2.4, (x, y, z, k, a) => {
+  if (d < 1) ring(13, T1.r - 0.45, T1.top + 0.04, T1.top - 0.4, T1.top + 2.4, (x, y, z, k, a) => {
     if (k & 1) strawberry(m, x, y - 0.05, z, 0.46, d, a); else dollop(m, x, y, z, 0.4, k % 4 ? W : PINK, d);
   });
   // ---- tier two: big macarons all round, and sprinkles
-  for (let k = 0, n = S(d, 14, 14, 8); k < n; k++) wallMacaron(m, d, (k / n) * TAU + 0.15, T1.top + 2.55, T2.r - 0.05, 0.72, RAINBOW[k % 6]);
+  for (let k = 0, n = S(d, 13, 9, 8); k < n; k++) wallMacaron(m, d, (k / n) * TAU + 0.15, T1.top + 2.55, T2.r - 0.05, 0.72, RAINBOW[k % 6]);
   if (d < 2) {
-    const R = rng(77), n = S(d, 110, 40);
+    const R = rng(77), n = S(d, 44, 14);
     for (let k = 0; k < n; k++) {
       const a = R() * TAU, up = R() < 0.5, y = up ? T1.top + 0.55 + R() * 1.0 : T1.top + 3.5 + R() * 0.55;
       sprinkle(m, [Math.sin(a) * (T2.r + 0.13), y, Math.cos(a) * (T2.r + 0.13)], [Math.sin(a), 0, Math.cos(a)], R() * TAU, 0.34, RAINBOW[k % 6]);
     }
-    ring(18, T2.r - 0.45, T2.top + 0.05, T2.top - 0.4, T2.top + 2.4, (x, y, z, k) => { dollop(m, x, y, z, 0.36, k & 1 ? W : C.butter, d); if (!(k & 1)) cherry(m, x, y + 0.4, z, 0.2, d); });
+    if (!d) ring(10, T2.r - 0.45, T2.top + 0.05, T2.top - 0.4, T2.top + 2.4, (x, y, z, k) => { dollop(m, x, y, z, 0.36, k & 1 ? W : C.butter, d); if (!(k & 1)) cherry(m, x, y + 0.4, z, 0.2, d); });
   }
   // ---- tier three: glowing sugar lanterns and candy buttons
   for (let k = 0; k < 10; k++) {
     const a = (k / 10) * TAU + 0.05, x = Math.sin(a) * (T3.r + 0.1), z = Math.cos(a) * (T3.r + 0.1);
     m.push(x, T2.top + 1.9, z, a);
-    m.set({ gloss: 1 }).color(k & 1 ? GLOW : hex('#FFD1E6'), 0.85).ball(0, 0, 0.12, 0.46, 0.62, 0.22, S(d, 12, 8, 6), S(d, 9, 6, 4)); m.set({ gloss: 0 });
-    if (d < 2) { m.color(W).torus(0, 0, 0.14, 0.58, 0.09, S(d, 18, 10), 5, 0, TAU, 'z'); }
+    m.set({ gloss: 1 }).color(k & 1 ? GLOW : hex('#FFD1E6'), 0.85).ball(0, 0, 0.12, 0.46, 0.62, 0.22, S(d, 9, 7, 6), S(d, 7, 5, 4)); m.set({ gloss: 0 });
+    if (d < 2) m.color(W).torus(0, 0, 0.14, 0.58, 0.09, S(d, 12, 8), 4, 0, TAU, 'z');
     m.pop();
-    if (d === 0) for (let j = 0; j < 3; j++) { const b = a + TAU / 20, y = T2.top + 0.8 + j * 1.05; m.color(RAINBOW[(k + j) % 6], 0.2).ball(Math.sin(b) * (T3.r + 0.16), y, Math.cos(b) * (T3.r + 0.16), 0.19, 0.19, 0.13, 7, 5); }
+    if (d === 0) for (let j = 0; j < 3; j++) { const b = a + TAU / 20, y = T2.top + 0.8 + j * 1.05; m.color(RAINBOW[(k + j) % 6], 0.2).ball(Math.sin(b) * (T3.r + 0.16), y, Math.cos(b) * (T3.r + 0.16), 0.19, 0.19, 0.13, 5, 3); }
   }
   // ---- the crown: candles round the edge and a tall one in the middle
-  if (d < 2) for (let k = 0; k < 14; k++) { // cream rosettes on the rim, open where the steps arrive
-    const a = (k / 14) * TAU + 0.35; if (rampOver(a, T3.top - 1.6, T3.top + 1)) continue;
+  if (d < 2) if (!d) for (let k = 0; k < 10; k++) { // cream rosettes on the rim, open where the steps arrive
+    const a = (k / 10) * TAU + 0.35; if (rampOver(a, T3.top - 1.6, T3.top + 1)) continue;
     const x = Math.sin(a) * (TOP_R - 0.5), z = Math.cos(a) * (TOP_R - 0.5); dollop(m, x, T3.top + 0.06, z, 0.36, k & 1 ? W : PINK, d); if (k & 1) cherry(m, x, T3.top + 0.46, z, 0.18, d);
   }
   for (let k = 0; k < CANDLES; k++) {
@@ -134,30 +135,30 @@ function buildCake(m, d) {
   dollop(m, 0, T3.top, 0, 1.15, W, d);
   candle(m, 0, T3.top + 0.5, 0, BIG_CANDLE - 0.5, 0.48, C.rose, d);
   if (d === 2) flame(m, 0, T3.top + BIG_CANDLE + 0.2, 0, 0.55, d);
-  m.set({ gloss: 1 }).color(GOLD, 0.5).extrude(heartOutline(0.62, S(d, 20, 12, 8)), 0.22, 0, T3.top + 2.6, 0.58).set({ gloss: 0 });
+  m.set({ gloss: 1 }).color(GOLD, 0.5).extrude(heartOutline(0.62, S(d, 14, 10, 8)), 0.22, 0, T3.top + 2.6, 0.58).set({ gloss: 0 });
   if (d < 2) for (let k = 0; k < 4; k++) { m.push(0, 0, 0, (k / 4) * TAU + 0.78); m.color(GOLD, 0.5).extrude(starOutline(0.3, 0.14), 0.12, 0, T3.top + 1.5, 0.6); m.pop(); }
 
   // ---- the spiral of biscuit steps
-  const stride = S(d, 1, 3, 6);
+  const stride = S(d, 1, 4, 7);
   for (let k = 0; k < SPIRAL.length; k += stride) {
     const g = SPIRAL.slice(k, k + stride), q = g[g.length >> 1], top = g.length > 1 ? q.top : q.top;
     const col = (k / stride) & 1 ? BISCUIT2 : BISCUIT;
     m.color(col);
     block(m, q.x, q.top < 2.2 ? -0.4 : top - 0.45 - (g.length - 1) * 0.14, q.z, HALF, q.hz * g.length - (d ? 0 : 0.06), top, q.ry, S(d, 0.09, 0.06, 0.03));
-    if (d === 0) { // a ripple of icing on the front of each step and a button of jam
+    if (d === 0) { // a ripple of icing on the front of each step and a button of jam on every other
       m.push(q.x, 0, q.z, q.ry);
-      m.color(k & 1 ? W : PINK).tube([[-HALF + 0.12, top - 0.1, -q.hz + 0.06], [HALF - 0.12, top - 0.1, -q.hz + 0.06]], 0.07, 4);
-      m.color(k % 3 ? BERRY : hex('#FFB347'), 0.1).ball((k & 1 ? 0.45 : -0.45), top, 0, 0.17, 0.045, 0.17, 7, 4);
+      m.color(k & 1 ? W : PINK).tube([[-HALF + 0.12, top - 0.1, -q.hz + 0.06], [HALF - 0.12, top - 0.1, -q.hz + 0.06]], 0.07, 3);
+      if (k & 1) m.color(k % 3 ? BERRY : hex('#FFB347'), 0.1).ball((k & 2 ? 0.45 : -0.45), top, 0, 0.19, 0.05, 0.19, 6, 3);
       m.pop();
     }
   }
   if (d < 2) {
-    const posts = SPIRAL.filter((_, k) => k > 1 && (k % 3 === 2 || k === STEPS - 1)), at = (q) => { const p = railAt(q); return [p.x, q.top + 0.86, p.z]; };
-    m.set({ gloss: 0.7 }).color(PINK2, 0.08).tube(posts.map(at), 0.1, S(d, 6, 4));
+    const posts = SPIRAL.filter((_, k) => k > 1 && (k % S(d, 3, 6) === 2 || k === STEPS - 1)), at = (q) => { const p = railAt(q); return [p.x, q.top + 0.86, p.z]; };
+    m.set({ gloss: 0.7 }).color(PINK2, 0.08).tube(posts.map(at), 0.1, S(d, 4, 3));
     m.set({ gloss: 0 });
     for (const [k, q] of posts.entries()) {
       const [x, y, z] = at(q);
-      if (d === 0) striped(m, [[x, q.top - 0.35, z], [x, y, z]], 0.1, W, C.rose, 6, 0.3); else m.color(W).cyl(x, q.top - 0.3, z, 0.1, 1.15, 4);
+      if (d === 0) striped(m, [[x, q.top - 0.35, z], [x, y, z]], 0.1, W, C.rose, 5, 0.42); else m.color(W).cyl(x, q.top - 0.3, z, 0.1, 1.15, 4);
       if (k % 2 === 0) gumdrop(m, x, y, z, 0.21, RAINBOW[(k / 2) % 6], d + 1);
     }
   }
@@ -236,7 +237,7 @@ function buildPeak(m, d) {
   // ---- the ice cream
   m.color(VAN).lathe(0, 1.4, 0, [[0, 3.6], [0.9, 3.3], [2.2, 2.2], [3.6, 1.35], [5, 0.5]], g);
   m.set({ gloss: 0.45 });
-  surf(m, S(d, 150, 60, 26), S(d, 26, 14, 8), (u, v) => {
+  surf(m, S(d, 90, 36, 22), S(d, 21, 10, 7), (u, v) => {
     const phi = v * TAU, q = swirlPoint(u, phi);
     q.push(mix(VAN, STRAWB, smooth(-0.15, 0.45, Math.sin(phi * 2 + u * 9))));
     return q;
@@ -246,7 +247,7 @@ function buildPeak(m, d) {
   m.color(VAN).ball(tip[0], tip[1], tip[2], swirlThick(1), swirlThick(1), swirlThick(1), 8, 5);
   cherry(m, 0.05, 7.95, 0.05, 0.95, d);
   if (d < 2) {
-    const R = rng(12), n = S(d, 90, 30);
+    const R = rng(12), n = S(d, 60, 16);
     for (let k = 0; k < n; k++) {
       const u = 0.04 + R() * 0.72, phi = R() * TAU, q = swirlPoint(u, phi, 1.01);
       if (q[4] < -0.1) continue;
@@ -261,7 +262,7 @@ function buildPeak(m, d) {
   const O = [HILL.x, SERVE_Y, HILL.z];
   const at = (t) => { const p = slidePoint(t); return [p[0] - O[0], p[1] - O[1], p[2] - O[2]]; };
   const frame = (t) => { const a = at(Math.max(0, t - 0.01)), b = at(Math.min(1, t + 0.01)), dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1; return { p: at(t), side: [-dz / l, dx / l] }; };
-  const nu = S(d, 48, 24, 10);
+  const nu = S(d, 36, 18, 10);
   const lane = (from, to, yf, yt, col, nx = 0, ny = 1) => surf(m, nu, 1, (u, v) => {
     const { p, side } = frame(u), o = from + (to - from) * v;
     return [p[0] + side[0] * o, p[1] + yf + (yt - yf) * v, p[2] + side[1] * o, side[0] * nx, ny, side[1] * nx, typeof col === 'function' ? col(u, v) : col];

@@ -13,17 +13,17 @@ import LAND, { CHOC, POOLS, riverDist } from '../../world/isles/sweet-land.js';
 import { CAKE, TOP_Y, BIG_CANDLE, CANDLES, candleAt, slidePoint, SLIDE } from '../../world/isles/sweet-cake.js';
 import { riverLine, JETTY, CUPCAKE, CUP_R, CUP_DECK, JELLY_H } from '../../world/isles/sweet-props.js';
 import { TEACUPS, BAKERY, JELLIES } from '../../world/isles/sweet.js';
-import { buildCups, buildBoats, buildCupcake, buildJellies, buildFlames, PART, CUPS, BOATS, JELLY_TONES } from './sweet-meshes.js';
+import { buildCups, buildBoats, buildCupcake, buildToppers, buildJellies, buildFlames, PART, CUPS, BOATS, JELLY_TONES } from './sweet-meshes.js';
 
 export const ROWS = [102, 103, 104, 105]; // bone rows of this isle
-const [CUP_ROW, BOAT_ROW, BAKE_ROW, BITS_ROW] = ROWS; // jellies and candle flames share the last: jellies first
+const [CUP_ROW, BOAT_ROW, BAKE_ROW, BITS_ROW] = ROWS; // the last is shared: jellies, then candle flames, then the cupcake's toppers
 const RAINBOW = [C.rose, C.peach, C.butter, C.mint, C.sky, C.lilac];
 const CHOC_DROP = [0.66, 0.42, 0.3];
 const SAIL = 3.6, BOAT_GAP = 3.3, SEAT_CUP = 0.62, SEAT_BOAT = 0.55, SERVE_FOR = 11;
 const STEPS = [{ icon: '🧁', text: 'Add sponge' }, { icon: '🍦', text: 'Add icing' }, { icon: '⭐', text: 'Add a topping' }, { icon: '✨', text: 'Sprinkles!' }];
 
 const put3 = (B, row, b, x, y, z, yaw = 0, roll = 0, s = 1) => aff(B, row * ROW_W * 4 + (BONE0 + b * 3) * 4, x, y, z, 0, yaw, roll, s);
-const rowTint = (B, row, glow) => { const o = row * ROW_W * 4; B[o] = B[o + 1] = B[o + 2] = 1; B[o + 3] = glow; B[o + 4] = 0; };
+const rowTint = (B, row, glow, col = C.white) => { const o = row * ROW_W * 4; B[o] = col[0]; B[o + 1] = col[1]; B[o + 2] = col[2]; B[o + 3] = glow; B[o + 4] = 0; };
 const wx = (x) => LAND.x + x, wz = (z) => LAND.z + z;
 
 /** the boats' loop: down one side of the river, round the pond, back up the other side, round the fountain */
@@ -82,7 +82,7 @@ export class Sweet {
     const c = Math.cos(BAKERY.ry), s = Math.sin(BAKERY.ry), bx = wx(BAKERY.x) + s * CUPCAKE.z, bz = wz(BAKERY.z) + c * CUPCAKE.z;
     this.bakeAt = { x: bx, z: bz, y: h(BAKERY.x, BAKERY.z) + CUPCAKE.y, yaw: BAKERY.ry };
     this.stage = 0; this.wait = 0; this.serve = 0; this.cakes = 0; this.icing = 0; this.topping = 0;
-    this.pop = new Float32Array(PART.count); this.popV = new Float32Array(PART.count);
+    this.pop = new Float32Array(PART.count + PLAYERS.length); this.popV = new Float32Array(PART.count + PLAYERS.length);
     // the candles
     this.crown = { x: wx(CAKE.x), z: wz(CAKE.z), y: h(CAKE.x, CAKE.z) + TOP_Y };
     this.lit = new Array(CANDLES + 1).fill(true); this.wish = 0; this.wishes = 0;
@@ -94,7 +94,7 @@ export class Sweet {
   /** make rigged meshes: G.setMesh(name, packRigged()) */
   build(G) {
     const flames = CANDLES + 1, n = this.jellies.length;
-    for (const [name, f] of [['sweetcups', buildCups], ['sweetboats', buildBoats], ['sweetbake', buildCupcake], ['sweetjellies', (q) => buildJellies(n, q)], ['sweetflames', (q) => buildFlames(flames + n, q)]]) {
+    for (const [name, f] of [['sweetcups', buildCups], ['sweetboats', buildBoats], ['sweetbake', buildCupcake], ['sweettops', (q) => buildToppers(n + flames, q)], ['sweetjellies', (q) => buildJellies(n, q)], ['sweetflames', (q) => buildFlames(n, flames, q)]]) {
       G.setMesh(name, f(1)); G.setMesh(name + 'L', f(0.5));
     }
   }
@@ -244,20 +244,18 @@ export class Sweet {
     if (this.stage === 4 && (this.serve -= dt) <= 0) { // yum: off it floats in a puff, and an empty stand is ready
       this.stage = 0; this.wait = 1; g.burst(at.x, at.y + 2, at.z, C.butter, 30, 3.5); g.acts.jingle([24, 19, 16], 0.07, 0.07);
     }
-    const n = PLAYERS.length, want = (b) => {
-      if (b === PART.case || b === PART.sponge) return this.stage >= 1 ? 1 : 0;
-      if (b >= PART.frost && b < PART.frost + n) return this.stage >= 2 && b - PART.frost === this.icing ? 1 : 0;
-      if (b >= PART.top && b < PART.top + n) return this.stage >= 3 && b - PART.top === this.topping ? 1 : 0;
-      return this.stage >= 4 ? 1 : 0;
-    };
-    rowTint(B, BAKE_ROW, 0.3);
+    const n = PLAYERS.length, first = this.jellies.length + CANDLES + 1;
+    rowTint(B, BAKE_ROW, 0.3, mix(PLAYERS[this.icing].color, C.white, 0.34)); // the icing takes its piper's colour
+    rowTint(B, BITS_ROW, 1, PLAYERS[this.topping].color);                     // the topper too; w = 1 lights the flames
     const h = Math.min(dt, 0.033), bounce = this.stage === 4 ? Math.abs(Math.sin(g.sound.beat() * Math.PI)) * 0.1 : 0;
-    for (let b = 0; b < PART.count; b++) {
-      const w = want(b);
+    for (let b = 0; b < PART.count + n; b++) {
+      const top = b - PART.count;
+      const w = top >= 0 ? (this.stage >= 3 && top === this.topping ? 1 : 0) : this.stage >= (b === PART.frost ? 2 : b === PART.sprinkles ? 4 : 1) ? 1 : 0;
       this.popV[b] += ((w - this.pop[b]) * 170 - this.popV[b] * 13) * h; this.pop[b] = clamp(this.pop[b] + this.popV[b] * h, 0, 1.4);
       if (!w && this.pop[b] < 0.03) this.pop[b] = this.popV[b] = 0;
-      const k = this.pop[b];
-      put3(B, BAKE_ROW, b, at.x, at.y + bounce + (1 - Math.min(1, k)) * 1.6, at.z, at.yaw + (b >= PART.top && b < PART.sprinkles ? Math.sin(this.t * 1.5) * 0.5 : 0), 0, k);
+      const k = this.pop[b], y = at.y + bounce + (1 - Math.min(1, k)) * 1.6;
+      if (top >= 0) put3(B, BITS_ROW, first + top, at.x, y, at.z, at.yaw + Math.sin(this.t * 1.5) * 0.5, 0, k);
+      else put3(B, BAKE_ROW, b, at.x, y, at.z, at.yaw, 0, k);
     }
   }
 
@@ -370,6 +368,7 @@ export class Sweet {
     let r = 0; for (const q of this.boats) r = Math.max(r, Math.hypot(q.x - x, q.z - z));
     D.push({ mesh: 'sweetboats', low: 'sweetboatsL', rows: [BOAT_ROW], spots: [[x, CHOC + 0.6, z]], r: r + 3, near: 28 + r, far: 180 + r });
     D.push({ mesh: 'sweetbake', low: 'sweetbakeL', rows: [BAKE_ROW], spots: [[b.x, b.y + 2, b.z]], r: 3.4, near: 26, far: 200 });
+    D.push({ mesh: 'sweettops', low: 'sweettopsL', rows: [BITS_ROW], spots: [[b.x, b.y + 3.5, b.z]], r: 2, near: 26, far: 200 });
     const j = this.jellies, mid = j[1];
     D.push({ mesh: 'sweetjellies', low: 'sweetjelliesL', rows: [BITS_ROW], spots: [[mid.x, mid.y + 1, mid.z]], r: 16, near: 40, far: 200 });
     D.push({ mesh: 'sweetflames', low: 'sweetflamesL', rows: [BITS_ROW], spots: [[c.x, c.y + 2.5, c.z]], r: 6, near: 45, far: 260 });

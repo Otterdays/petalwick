@@ -50,19 +50,19 @@ const RIVER_SOLIDS = () => {
 };
 
 function buildRiver(m, d) {
-  const [ox, oz] = RIVER_AT, line = riverLine(S(d, 10, 5, 3)), wide = 4.25;
+  const [ox, oz] = RIVER_AT, line = riverLine(S(d, 8, 4, 3)), wide = 4.25;
   m.ao = null;
   const normalAt = (k) => { const a = line[Math.max(0, k - 1)], b = line[Math.min(line.length - 1, k + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; };
   const choc = (u, v, x, z) => { const s = Math.sin(v * 9 + Math.sin(u * 37) * 2.4 + u * 23); return s > 0.62 ? mix(MILK, SHINE, (s - 0.62) * 1.4) : s < -0.5 ? DEEP : mix(DEEP, MILK, 0.45); };
   // ---- the flowing chocolate
   m.set({ gloss: 0.9, sparkle: d < 2 ? 0.18 : 0, sway: 0.14 });
-  const nv = S(d, 12, 6, 2);
+  const nv = S(d, 8, 3, 2);
   surf(m, line.length - 1, nv, (u, v) => {
     const k = Math.round(u * (line.length - 1)), [nx, nz] = normalAt(k), o = (v - 0.5) * 2 * wide, x = line[k][0] + nx * o, z = line[k][1] + nz * o;
     return [x - ox, CHOC, z - oz, 0, 1, 0, choc(u, v, x, z)];
   });
   for (const [i, p] of POOLS.entries()) {
-    surf(m, S(d, 44, 24, 12), S(d, 6, 3, 1), (u, v) => {
+    surf(m, S(d, 30, 18, 10), S(d, 4, 2, 1), (u, v) => {
       const a = u * TAU, r = (p.r - 0.5) * v + 0.02, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, s = Math.sin(a * 3 + r * 1.7 + i);
       return [x - ox, CHOC + 0.045, z - oz, 0, 1, 0, s > 0.55 ? MILK : s < -0.5 ? DEEP : mix(DEEP, MILK, 0.45)];
     });
@@ -71,17 +71,17 @@ function buildRiver(m, d) {
 
   // ---- the chocolate fountain in the spring
   {
-    const [x, z] = [POOLS[0].x - ox, POOLS[0].z - oz], g = S(d, 28, 18, 10);
+    const [x, z] = [POOLS[0].x - ox, POOLS[0].z - oz], g = S(d, 20, 14, 8);
     const tiers = [[2.25, CHOC + 1.35], [1.55, CHOC + 2.85], [0.95, CHOC + 4.15]];
     m.color(CREAM).lathe(x, 1.8, z, [[0, 1.1], [1.6, 0.6], [3.8, 0.45], [5.6, 0.3]], S(d, 14, 9, 6), { capB: false });
     for (const [k, [r, y]] of tiers.entries()) {
       m.color(mix(PINK, W, 0.35)).lathe(x, y - 0.55, z, [[0, 0.45], [0.35, r * 0.8], [0.55, r + 0.12], [0.66, r], [0.55, r - 0.12]], g, { capB: false });
       m.set({ gloss: 1 }).color(MILK, 0.12).lathe(x, y - 0.02, z, [[0, r - 0.1], [0.04, 0.05]], g);
-      drip(m, x, y + 0.06, z, r - 0.02, 0.55 + k * 0.1, DEEP, 12 - k * 2, d, k * 3, 0.2);
+      drip(m, x, y + 0.06, z, r - 0.02, 0.55 + k * 0.1, DEEP, 10 - k * 2, d + (d < 2 ? 1 : 0), k * 3, 0.2);
       m.set({ gloss: 0 });
-      if (d < 2) for (let i = 0, n = 10 - k * 2; i < n; i++) { // the curtain of pouring chocolate
+      if (d < 2) for (let i = 0, n = 8 - k * 2; i < n; i++) { // the curtain of pouring chocolate
         const a = (i / n) * TAU + k, s = Math.sin(a), c = Math.cos(a), low = k ? tiers[k - 1][1] : CHOC;
-        m.set({ gloss: 1, sway: 0.1 }).color(i & 1 ? MILK : DEEP, 0.1).tube([[x + s * (r + 0.05), y - 0.2, z + c * (r + 0.05)], [x + s * (r + 0.28), y - 0.7, z + c * (r + 0.28)], [x + s * (r + 0.32), low + 0.02, z + c * (r + 0.32)]], 0.11 - k * 0.015, S(d, 6, 4), 0.06);
+        m.set({ gloss: 1, sway: 0.1 }).color(i & 1 ? MILK : DEEP, 0.1).tube([[x + s * (r + 0.05), y - 0.2, z + c * (r + 0.05)], [x + s * (r + 0.28), y - 0.7, z + c * (r + 0.28)], [x + s * (r + 0.32), low + 0.02, z + c * (r + 0.32)]], 0.11 - k * 0.015, S(d, 4, 3), 0.06);
         m.set({ gloss: 0, sway: 0 });
       }
     }
@@ -97,15 +97,15 @@ function buildRiver(m, d) {
     }
     // gumdrops along both banks, on true ground
     const banks = riverLine(3);
-    for (let k = 2; k < banks.length - 2; k += 2) for (const e of [-1, 1]) {
+    for (let k = 2; k < banks.length - 2; k += 3) for (const e of [-1, 1]) {
       const a = banks[k - 1], b = banks[k + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, o = 5.3 + R() * 0.8, x = banks[k][0] - dz / l * o * e, z = banks[k][1] + dx / l * o * e, r = 0.3 + R() * 0.3, tone = RAINBOW[Math.floor(R() * 6)];
       if (riverDist(x, z) < 5 || R() < 0.25 || Math.hypot(x - BRIDGE.x, z - BRIDGE.z) < 7.5 || Math.hypot(x - JETTY.x, z - JETTY.z) < 7 || Math.hypot(x + 5, z - 31) < 7) continue;
-      gumdrop(m, x - ox, at(x, z) - 0.04, z - oz, r, tone, d);
+      gumdrop(m, x - ox, at(x, z) - 0.04, z - oz, r, tone, d + 1);
     }
   }
 
   // ---- the wafer bridge
-  const slabs = bridgeSlabs(), stride = S(d, 1, 2, 4);
+  const slabs = bridgeSlabs(), stride = S(d, 1, 4, 4);
   for (let k = 0; k < slabs.length; k += stride) {
     const g = slabs.slice(k, k + stride), a = g[0], b = g[g.length - 1], s = (a.s + b.s) / 2, hz = (b.s - a.s) / 2 + a.hz, top = Math.max(...g.map((q) => q.top));
     const x = BRIDGE.x + BRIDGE.ux * s - ox, z = BRIDGE.z + BRIDGE.uz * s - oz;
@@ -120,12 +120,12 @@ function buildRiver(m, d) {
   for (const e of [-1, 1]) {
     const edge = (s, up) => [BRIDGE.x + BRIDGE.ux * s + BRIDGE.uz * e * (BRIDGE_W + 0.1) - ox, bridgeTop(s) + up, BRIDGE.z + BRIDGE.uz * s - BRIDGE.ux * e * (BRIDGE_W + 0.1) - oz];
     const run = (up, r, col, sides) => { const pts = []; for (let i = 0, n = S(d, 16, 8, 4); i <= n; i++) pts.push(edge(lerp(-BRIDGE.half, BRIDGE.half, i / n), up)); m.color(col).tube(pts, r, sides); };
-    run(-0.3, 0.22, CHOCO, S(d, 8, 5, 4));
-    run(0.95, 0.12, PINK2, S(d, 7, 5, 4));
+    run(-0.3, 0.22, CHOCO, S(d, 5, 4, 3));
+    run(0.95, 0.12, PINK2, S(d, 5, 4, 3));
     for (let i = 0, n = S(d, 6, 6, 2); i <= n; i++) {
       const s = lerp(-BRIDGE.half + 0.15, BRIDGE.half - 0.15, i / n), p = edge(s, -0.2), q = edge(s, 0.98);
-      striped(m, [p, q], 0.13, W, C.rose, S(d, 8, 5, 4), S(d, 0.24, 0.4, 1.2));
-      if (i === 0 || i === n) gumdrop(m, q[0], q[1], q[2], 0.3, i ? C.mint : C.butter, d); else if (d === 0) m.color(GOLD, 0.2).ball(q[0], q[1] + 0.08, q[2], 0.16, 0.16, 0.16, 8, 6);
+      striped(m, [p, q], 0.13, W, C.rose, S(d, 6, 4, 3), S(d, 0.38, 0.6, 1.2));
+      if (i === 0 || i === n) gumdrop(m, q[0], q[1], q[2], 0.3, i ? C.mint : C.butter, d + 1); else if (d === 0) m.color(GOLD, 0.2).ball(q[0], q[1] + 0.08, q[2], 0.16, 0.16, 0.16, 6, 4);
     }
   }
 
@@ -137,11 +137,11 @@ function buildRiver(m, d) {
     for (let k = 0; k < n; k++) { m.color(k & 1 ? BISCUIT : BISCUIT2); block(m, 0, BANK - 0.24, -JETTY.hz + (k + 0.5) * L, JETTY.hx, L / 2 - 0.025, BANK + 0.06, 0, S(d, 0.05, 0.03, 0.01)); }
     for (const sx of [-1, 1]) for (const sz of [-1, 0, 1]) {
       const px = sx * (JETTY.hx - 0.05), pz = sz * (JETTY.hz - 0.15);
-      striped(m, [[px, BANK - 1.5, pz], [px, BANK + 0.62, pz]], 0.13, W, C.sky, S(d, 8, 5, 4), S(d, 0.25, 0.4, 1));
+      striped(m, [[px, BANK - 1.5, pz], [px, BANK + 0.62, pz]], 0.13, W, C.sky, S(d, 6, 4, 3), S(d, 0.42, 0.7, 1.2));
       if (d < 2) gumdrop(m, px, BANK + 0.62, pz, 0.2, sz ? C.butter : C.rose, d + 1);
     }
     // a sign with a little boat on it
-    striped(m, [[0.9, BANK, -JETTY.hz + 0.5], [0.9, BANK + 2.3, -JETTY.hz + 0.5]], 0.11, W, C.rose, S(d, 8, 5, 4), S(d, 0.25, 0.4, 1));
+    striped(m, [[0.9, BANK, -JETTY.hz + 0.5], [0.9, BANK + 2.3, -JETTY.hz + 0.5]], 0.11, W, C.rose, S(d, 6, 4, 3), S(d, 0.4, 0.7, 1.2));
     m.color(CREAM).ball(0.9, BANK + 2.7, -JETTY.hz + 0.5, 0.85, 0.62, 0.14, S(d, 18, 12, 8), S(d, 10, 7, 5));
     if (d < 2) for (const f of [-1, 1]) { // on both faces
       const zz = -JETTY.hz + 0.5 + f * 0.15;
@@ -158,11 +158,11 @@ PROPS.sweetriver = { shadows: [], solids: RIVER_SOLIDS(), build: buildRiver };
 const SHELLS = [C.rose, C.mint, C.lilac, C.butter, C.sky, C.peach].map((c) => mix(c, W, 0.22));
 const pickAt = (list, v) => list[Math.min(list.length - 1, Math.floor(v * list.length))];
 export function macaron(m, x, y, z, r, col, d) {
-  const g = S(d, 24, 16, 9), fill = mix(col, W, 0.75), dk = mix(col, C.plum, 0.1), hi = mix(col, W, 0.3);
+  const g = S(d, 18, 12, 9), fill = mix(col, W, 0.75), dk = mix(col, C.plum, 0.1), hi = mix(col, W, 0.3);
   m.color(col).lathe(x, y, z, [[0, r * 0.6, dk], [r * 0.1, r * 0.94, dk], [r * 0.24, r, col]], g, { capB: false, capA: true });
   m.color(fill).lathe(x, y + r * 0.24, z, [[0, r * 0.96], [r * 0.08, r * 1.0], [r * 0.17, r * 0.95]], g, { capB: false });
   m.color(col).lathe(x, y + r * 0.4, z, [[0, r, col], [r * 0.15, r * 0.95, col], [r * 0.26, r * 0.7, hi], [r * 0.3, 0.04, hi]], g);
-  if (d === 0) for (const h of [0.22, 0.41]) for (let k = 0; k < 20; k++) { const a = (k / 20) * TAU + h * 9; m.color(mix(col, W, 0.12)).ball(x + Math.sin(a) * r * 0.97, y + r * h, z + Math.cos(a) * r * 0.97, r * 0.11, r * 0.06, r * 0.11, 6, 4); }
+  if (d === 0) for (const h of [0.22, 0.41]) m.color(mix(col, W, 0.14)).loft(Array.from({ length: 29 }, (_, k) => { const a = (k / 28) * TAU; return { p: [x + Math.sin(a) * r * 0.95, y + r * h + Math.sin(k * 2.4) * r * 0.012, z + Math.cos(a) * r * 0.95], rx: r * (k & 1 ? 0.085 : 0.05) }; }), 5, { capA: false, capB: false });
 }
 PROPS.sweetmacaron = {
   shadows: [], solids: [{ x: 0, z: 0, r: 0.98, y0: -1.3, y1: 0.55, platform: 1 }],
@@ -171,8 +171,7 @@ PROPS.sweetmacaron = {
     const col = pickAt(SHELLS, v);
     macaron(m, 0, -0.13, 0, 0.98, col, d);
     m.color(CREAM).lathe(0, -0.9, 0, [[0, 0.42], [0.8, 0.34]], S(d, 10, 7, 5), { capB: false }); // a sugar stalk into the river bed
-    if (d < 2) m.color(W).extrude(starOutline(0.22, 0.11).map((p) => p), 0.05, 0, 0.56, 0);
-  },
+      },
 };
 
 // ---------------------------------------------------------------- sweet trees
@@ -181,21 +180,21 @@ PROPS.sweetlolly = {
   shadows: [{ x: 0, z: 0, r: 1.3, h: 4.5 }], solids: [{ x: 0, z: 0, r: 0.35, y0: 0, y1: 4 }],
   build(m, d, v) {
     const [a, b] = pickAt(LOLLY, v), y = 3.35, R = 1.45;
-    striped(m, [[0, -0.4, 0], [0, y - R + 0.15, 0]], 0.16, W, mix(a, W, 0.3), S(d, 9, 6, 4), S(d, 0.36, 0.6, 2.4));
+    striped(m, [[0, -0.4, 0], [0, y - R + 0.15, 0]], 0.16, W, mix(a, W, 0.3), S(d, 6, 4, 3), S(d, 0.55, 0.9, 2.4));
     m.set({ sway: 0.12, gloss: 0.8 });
-    m.color(a).ball(0, y, 0, R, R, 0.34, S(d, 26, 14, 9), S(d, 14, 8, 5));
-    if (d < 2) { m.color(mix(a, C.plum, 0.12)).torus(0, y, 0, R - 0.02, 0.15, S(d, 30, 16), S(d, 6, 4), 0, TAU, 'z'); }
+    m.color(a).ball(0, y, 0, R, R, 0.34, S(d, 18, 10, 7), S(d, 9, 6, 4));
+    if (d < 2) { m.color(mix(a, C.plum, 0.12)).torus(0, y, 0, R - 0.02, 0.15, S(d, 20, 12), S(d, 4, 3), 0, TAU, 'z'); }
     if (d < 2) for (const f of [-1, 1]) { // the whirl, front and back
-      const pts = [], n = S(d, 40, 18), turns = 2.6;
+      const pts = [], n = S(d, 22, 10), turns = 2.2;
       for (let k = 0; k <= n; k++) {
         const t = k / n, q = t * turns * TAU * f + v * 6, rr = t * R * 0.86;
         pts.push([Math.cos(q) * rr, y + Math.sin(q) * rr, f * (0.34 * Math.sqrt(Math.max(0.05, 1 - (rr / R) ** 2)) + 0.01)]);
       }
-      m.color(b, 0.12).tube(pts, 0.085, S(d, 6, 4), 0.15);
+      m.color(b, 0.12).tube(pts, 0.085, S(d, 4, 3), 0.16);
     } else m.color(b).torus(0, y, 0, R * 0.5, 0.16, 8, 4, 0, TAU, 'z');
     m.set({ sway: 0, gloss: 0 });
-    if (d === 0) bowShape(m, 0, y - R - 0.12, 0.22, 0.52, b === W ? C.butter : b, d);
-    if (d < 2) { gumdrop(m, 0.45, 0, 0.2, 0.24, a, d + 1); gumdrop(m, -0.38, 0, -0.28, 0.18, b, d + 1); }
+    if (d === 0) bowShape(m, 0, y - R - 0.12, 0.22, 0.52, b === W ? C.butter : b, 2);
+    if (d < 1) gumdrop(m, 0.45, 0, 0.2, 0.26, a, 2);
   },
 };
 const FLOSS = [['#FFA9D0', '#FFC9E2'], ['#A9DCFF', '#D0EEFF'], ['#CDB4FF', '#E6D8FF'], ['#FFC9B0', '#FFE2CF'], ['#B7EFD6', '#DCFAEC']].map((p) => p.map(hex));
@@ -203,13 +202,13 @@ PROPS.sweetfloss = {
   shadows: [{ x: 0, z: 0, r: 2.2, h: 4.6 }], solids: [{ x: 0, z: 0, r: 0.4, y0: 0, y1: 4 }],
   build(m, d, v) {
     const [a, b] = pickAt(FLOSS, v);
-    striped(m, [[0, -0.4, 0], [0.06, 1.3, 0], [0, 2.7, 0]], 0.2, CREAM, mix(a, C.rose, 0.3), S(d, 9, 6, 4), S(d, 0.4, 0.7, 3), 0.3);
+    striped(m, [[0, -0.4, 0], [0.06, 1.3, 0], [0, 2.7, 0]], 0.2, CREAM, mix(a, C.rose, 0.3), S(d, 6, 4, 3), S(d, 0.62, 1.1, 3), 0.3);
     m.set({ sway: 0.35, sparkle: d < 2 ? 0.3 : 0 });
-    const fluff = (x, y, z, r, col) => m.color(col, 0.06).ball(x, y, z, r, r * 0.86, r, S(d, 12, 8, 7), S(d, 8, 6, 4), (cp, nx) => (cp > 0 ? mix(col, W, cp * 0.55) : mix(col, mix(col, C.plum, 0.25), -cp)));
+    const fluff = (x, y, z, r, col) => m.color(col, 0.06).ball(x, y, z, r, r * 0.86, r, S(d, 8, 6, 6), S(d, 6, 4, 4), (cp, nx) => (cp > 0 ? mix(col, W, cp * 0.55) : mix(col, mix(col, C.plum, 0.25), -cp)));
     fluff(0, 3.85, 0, 1.5, a);
-    const n = S(d, 7, 5, 3);
+    const n = S(d, 6, 4, 2);
     for (let k = 0; k < n; k++) { const q = (k / n) * TAU + v * 6; fluff(Math.cos(q) * 1.2, 3.3 + (k % 2) * 0.35, Math.sin(q) * 1.2, 0.85, k & 1 ? b : a); }
-    if (d === 0) { fluff(0.55, 4.75, 0.2, 0.75, b); fluff(-0.6, 4.6, -0.3, 0.7, b); fluff(0.1, 5.1, -0.1, 0.55, a); }
+    if (d === 0) { fluff(0.55, 4.75, 0.2, 0.75, b); fluff(-0.6, 4.6, -0.3, 0.7, b); }
     else fluff(0, 4.8, 0, 0.8, b);
     m.set({ sway: 0, sparkle: 0 });
   },
@@ -227,19 +226,19 @@ PROPS.sweetgumdrop = {
 };
 
 // ---------------------------------------------------------------- gingerbread
-/** a wall face cut into a grid so the keyhole can open it */
+/** a wall face cut into a grid (so the keyhole can open it), facing u x v; neighbours share their corners */
 function sheet(m, d, o, u, v, nx, ny) {
-  const a = S(d, nx, Math.ceil(nx / 3), 1), b = S(d, ny, Math.ceil(ny / 3), 1);
-  const P = (i, j) => [0, 1, 2].map((k) => o[k] + (u[k] * i) / a + (v[k] * j) / b);
-  for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) m.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1));
+  const a = S(d, Math.ceil(nx * 0.7), Math.ceil(nx / 4), 1), b = S(d, Math.ceil(ny * 0.6), Math.ceil(ny / 4), 1);
+  const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  surf(m, a, b, (p, q) => [o[0] + u[0] * p + v[0] * q, o[1] + u[1] * p + v[1] * q, o[2] + u[2] * p + v[2] * q, ...n]);
 }
 /** icing piped in a wavy line from a to b, with a drop under every wave */
 function piping(m, d, a, b, r, drop) {
   if (d > 1) return;
-  const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(2, Math.round(L / 0.55));
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(2, Math.round(L / S(d, 1.05, 2)));
   const P = (t) => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t);
-  m.color(W, 0.1).tube([a, b], r, S(d, 6, 4));
-  for (let k = 0; k < n; k++) { const p = P((k + 0.5) / n); m.color(W, 0.1).ball(p[0], p[1] - drop * (k & 1 ? 0.45 : 0.85), p[2], r * 1.6, drop * (k & 1 ? 0.65 : 1.05), r * 1.6, S(d, 7, 5), S(d, 6, 4)); }
+  m.color(W, 0.1).tube([a, b], r, S(d, 4, 3));
+  for (let k = 0; k < n; k++) { const p = P((k + 0.5) / n); m.color(W, 0.1).ball(p[0], p[1] - drop * (k & 1 ? 0.45 : 0.85), p[2], r * 1.6, drop * (k & 1 ? 0.65 : 1.05), r * 1.6, 4, 3); }
 }
 /** a steep gingerbread roof, ridge along x, with scalloped sugar tiles and icing on every edge */
 function gable(m, d, hx, hz, y, rise, over, col) {
@@ -247,19 +246,19 @@ function gable(m, d, hx, hz, y, rise, over, col) {
   for (const e of [-1, 1]) {
     const n = [0, Hz, e * (top - ny)], l = Math.hypot(n[1], n[2]), ne = [0, n[1] / l, n[2] / l];
     // the tiles: rows of rounded scallops
-    surf(m, S(d, 36, 14, 6), S(d, 24, 8, 3), (u, v) => {
+    surf(m, S(d, 15, 8, 4), S(d, 18, 6, 3), (u, v) => {
       const x = -Hx + u * Hx * 2, row = v * 6, f = row - Math.floor(row), scallop = d < 2 ? 0.13 * f + 0.04 * Math.abs(Math.sin((x * 2.4) + Math.floor(row) * 1.57)) : 0;
       const tone = (Math.floor(row) & 1) ? col : mix(col, W, 0.22);
       return [x, ny + (top - ny) * v + scallop * ne[1], e * Hz * (1 - v) + scallop * ne[2], 0, ne[1], ne[2], tone];
     });
     // the underside
     m.color(mix(GINGER, CREAM, 0.4));
-    surf(m, S(d, 14, 6, 2), S(d, 7, 3, 1), (u, v) => [-Hx + u * Hx * 2, ny + (top - ny) * v - 0.09, e * Hz * (1 - v) * 0.98, 0, -ne[1], -ne[2]]);
+    surf(m, S(d, 7, 4, 2), S(d, 4, 2, 1), (u, v) => [-Hx + u * Hx * 2, ny + (top - ny) * v - 0.09, e * Hz * (1 - v) * 0.98, 0, -ne[1], -ne[2]]);
     piping(m, d, [-Hx, ny, e * Hz], [Hx, ny, e * Hz], 0.11, 0.24);
     for (const s of [-1, 1]) piping(m, d, [s * Hx, ny, e * Hz], [s * Hx, top + 0.05, 0], 0.13, 0.08);
   }
-  m.color(W, 0.12).tube([[-Hx, top + 0.06, 0], [Hx, top + 0.06, 0]], 0.22, S(d, 9, 6, 4));
-  for (let k = 0, n = S(d, 7, 5, 3); k < n; k++) gumdrop(m, lerp(-Hx + 0.3, Hx - 0.3, k / (n - 1)), top + 0.18, 0, 0.27, RAINBOW[k % 6], d);
+  m.color(W, 0.12).tube([[-Hx, top + 0.06, 0], [Hx, top + 0.06, 0]], 0.22, S(d, 6, 5, 4));
+  for (let k = 0, n = S(d, 7, 5, 3); k < n; k++) gumdrop(m, lerp(-Hx + 0.3, Hx - 0.3, k / (n - 1)), top + 0.18, 0, 0.27, RAINBOW[k % 6], d + 1);
   // the gable ends
   for (const s of [-1, 1]) {
     const x = s * hx;
@@ -275,17 +274,15 @@ function gable(m, d, hx, hz, y, rise, over, col) {
 }
 /** a sweet frame round a lit window, facing +z */
 function sweetWindow(m, d, x, y, z, w, h) {
-  windowPane(m, x, y, z, w, h, d);
+  windowPane(m, x, y, z, w, h, d ? d + 1 : 0);
   if (d > 1) return;
-  m.color(W).box(x, y - h / 2 + 0.02, z + 0.12, 0.06, h * 0.78, 0.04);
-  m.color(W).box(x, y - 0.02, z + 0.12, w, 0.06, 0.04);
-  for (const s of [-1, 1]) m.color(PINK2); // shutters
+  m.color(W).quad([x - 0.03, y - h / 2, z + 0.12], [x + 0.03, y - h / 2, z + 0.12], [x + 0.03, y + h * 0.3, z + 0.12], [x - 0.03, y + h * 0.3, z + 0.12]);
+  m.quad([x - w / 2, y - 0.03, z + 0.121], [x + w / 2, y - 0.03, z + 0.121], [x + w / 2, y + 0.03, z + 0.121], [x - w / 2, y + 0.03, z + 0.121]);
+  if (d) return;
+  m.color(PINK2); // shutters and a window box of gumdrops
   for (const s of [-1, 1]) block(m, x + s * (w / 2 + 0.24), y - h / 2, z, 0.18, 0.06, y + h * 0.42, 0, 0.03);
-  if (d === 0) {
-    for (const s of [-1, 1]) m.color(W).extrude(heartOutline(0.1, 10), 0.03, x + s * (w / 2 + 0.24), y - h * 0.06, z + 0.08);
-    block(m, x, y - h / 2 - 0.22, z + 0.1, w / 2 + 0.18, 0.17, y - h / 2 - 0.02, 0, 0.05);
-    for (let k = 0; k < 5; k++) gumdrop(m, x - w / 2 + (k + 0.5) * (w / 5), y - h / 2 - 0.05, z + 0.12, 0.1, RAINBOW[k % 6], 1);
-  }
+  m.color(W); block(m, x, y - h / 2 - 0.22, z + 0.1, w / 2 + 0.18, 0.17, y - h / 2 - 0.02, 0, 0.05);
+  for (let k = 0; k < 3; k++) gumdrop(m, x - w / 2 + (k + 0.5) * (w / 3), y - h / 2 - 0.05, z + 0.12, 0.13, RAINBOW[k * 2 % 6], 1);
 }
 function candyDoor(m, d, x, z, w, h, col) {
   const pts = [[-w / 2, 0], [w / 2, 0], [w / 2, h - w / 2]], n = S(d, 8, 4, 2);
@@ -308,7 +305,7 @@ PROPS.sweetcottage = {
       sheet(m, d, e > 0 ? [-hx, 0, hz] : [hx, 0, -hz], [e * hx * 2, 0, 0], [0, H, 0], 8, 5);
       sheet(m, d, e > 0 ? [hx, 0, hz] : [-hx, 0, -hz], [0, 0, -e * hz * 2], [0, H, 0], 6, 5);
     }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) striped(m, [[sx * hx, -0.2, sz * hz], [sx * hx, H + 0.1, sz * hz]], 0.2, W, C.rose, S(d, 10, 6, 4), S(d, 0.3, 0.5, 1.4));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) striped(m, [[sx * hx, -0.2, sz * hz], [sx * hx, H + 0.1, sz * hz]], 0.2, W, C.rose, S(d, 7, 5, 4), S(d, 0.45, 0.7, 1.4));
     gable(m, d, hx, hz, H, 1.95, 0.5, roof);
     candyDoor(m, d, -0.55, hz + 0.03, 1.05, 1.85, mix(roof, C.plum, 0.12));
     sweetWindow(m, d, 1.0, 1.35, hz + 0.05, 0.75, 0.95);
@@ -316,12 +313,12 @@ PROPS.sweetcottage = {
     m.push(0, 0, 0, Math.PI); sweetWindow(m, d, 0.1, 1.35, hz + 0.05, 0.9, 0.95); m.pop();
     // a chimney of stacked biscuits, puffing floss
     m.color(BISCUIT2); block(m, 1.15, 3, -0.55, 0.34, 0.34, 4.6, 0, 0.07);
-    drip(m, 1.15, 4.66, -0.55, 0.36, 0.3, W, 6, d, 2);
+    if (!d) drip(m, 1.15, 4.66, -0.55, 0.36, 0.3, W, 6, 1, 2);
     m.set({ sway: 0.5 });
-    if (d < 2) for (let k = 0; k < 3; k++) m.color(k & 1 ? W : PINK, 0.15).ball(1.15 + k * 0.28, 5.1 + k * 0.5, -0.55 - k * 0.1, 0.3 + k * 0.09, 0.27 + k * 0.08, 0.3 + k * 0.09, S(d, 9, 7), S(d, 7, 5));
+    if (d < 2) for (let k = 0; k < 3; k++) m.color(k & 1 ? W : PINK, 0.15).ball(1.15 + k * 0.28, 5.1 + k * 0.5, -0.55 - k * 0.1, 0.3 + k * 0.09, 0.27 + k * 0.08, 0.3 + k * 0.09, 7, 5);
     m.set({ sway: 0 });
     // gumdrop garden by the door
-    if (d < 2) for (const [x, z, r, c] of [[-1.75, 2.15, 0.3, C.mint], [0.35, 2.3, 0.24, C.butter], [1.9, 2.2, 0.32, C.lilac]]) gumdrop(m, x, 0.05, z, r, c, d);
+    if (d < 2) for (const [x, z, r, c] of [[-1.75, 2.15, 0.3, C.mint], [0.35, 2.3, 0.24, C.butter], [1.9, 2.2, 0.32, C.lilac]]) gumdrop(m, x, 0.05, z, r, c, d + 1);
   },
 };
 
@@ -344,7 +341,7 @@ PROPS.sweethouse = {
   build(m, d) {
     const inside = hex('#FFE3EE'), H = WALL_H, t = 0.17;
     // the floor: chequered biscuit
-    const nx = S(d, 10, 4, 1), nz = S(d, 8, 3, 1), w = (HX * 2) / nx, l = (HZ * 2) / nz;
+    const nx = S(d, 8, 4, 1), nz = S(d, 6, 3, 1), w = (HX * 2) / nx, l = (HZ * 2) / nz;
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const x = -HX + i * w, z = -HZ + j * l;
       m.color((i + j) & 1 ? BISCUIT : mix(PINK, CREAM, 0.6), 0.12).quad([x, 0.05, z + l], [x + w, 0.05, z + l], [x + w, 0.05, z], [x, 0.05, z]);
@@ -364,8 +361,8 @@ PROPS.sweethouse = {
     m.color(GINGER); sheet(m, d, [-DOOR, 2.65, HZ + t], [DOOR * 2, 0, 0], [0, H - 2.65, 0], 6, 2);
     m.color(inside, 0.2); sheet(m, d, [DOOR, 2.65, HZ - t], [-DOOR * 2, 0, 0], [0, H - 2.65, 0], 6, 2);
     m.color(W).tube([[-DOOR, 2.65, HZ], [DOOR, 2.65, HZ]], t + 0.03, S(d, 8, 5, 4));
-    for (const s of [-1, 1]) striped(m, [[s * DOOR, -0.2, HZ], [s * DOOR, 2.75, HZ]], 0.24, W, C.rose, S(d, 10, 6, 4), S(d, 0.3, 0.5, 1.4));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) striped(m, [[sx * HX, -0.2, sz * HZ], [sx * HX, H + 0.1, sz * HZ]], 0.27, W, C.rose, S(d, 10, 6, 4), S(d, 0.34, 0.55, 1.4));
+    for (const s of [-1, 1]) striped(m, [[s * DOOR, -0.2, HZ], [s * DOOR, 2.75, HZ]], 0.24, W, C.rose, S(d, 7, 5, 4), S(d, 0.45, 0.7, 1.4));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) striped(m, [[sx * HX, -0.2, sz * HZ], [sx * HX, H + 0.1, sz * HZ]], 0.27, W, C.rose, S(d, 7, 5, 4), S(d, 0.5, 0.8, 1.4));
     gable(m, d, HX, HZ, H, 2.35, 0.65, hex('#FF9AC0'));
     // lit windows, seen from both sides
     for (const s of [-1, 1]) {
@@ -373,7 +370,6 @@ PROPS.sweethouse = {
       for (const [x, z] of [[s * HX, 1.0]]) { m.push(x + s * (t + 0.02), 0, z, s * Math.PI / 2); sweetWindow(m, d, 0, 1.55, 0, 0.95, 1.25); m.pop(); m.push(x - s * (t + 0.02), 0, z, -s * Math.PI / 2); windowPane(m, 0, 1.55, 0, 0.95, 1.25, d); m.pop(); }
     }
     m.push(0, 0, -HZ - t - 0.02, Math.PI); for (const x of [-2.2, 2.2]) sweetWindow(m, d, x, 1.55, 0, 0.95, 1.25); m.pop();
-    candyDoor(m, d, 0, HZ + t + 1e-3 - 0.02, 0.01, 0.01, W); // (the doorway itself stays open)
     // a sign over the door
     if (d < 2) { m.color(W).ball(0, 3.05, HZ + t + 0.1, 0.62, 0.36, 0.12, S(d, 18, 12), S(d, 9, 6)); m.color(C.rose, 0.3).extrude(heartOutline(0.24, 14), 0.08, 0, 3.04, HZ + t + 0.23); }
     if (d > 1) return;
@@ -381,7 +377,7 @@ PROPS.sweethouse = {
     m.color(CHOCO2); block(m, 0.1, 0, -HZ + 0.45, 1.25, 0.28, 2.2, 0, 0.1);
     m.color(W); block(m, 0.1, 2.2, -HZ + 0.52, 1.45, 0.38, 2.4, 0, 0.07);
     m.color(hex('#4A2A3C')); block(m, 0.1, 0.06, -HZ + 0.62, 0.8, 0.14, 1.35, 0, 0.2);
-    for (let k = 0; k < 4; k++) flame(m, -0.35 + k * 0.3, 0.3, -HZ + 0.8, 0.17 + (k % 2) * 0.05, 1);
+    for (let k = 0; k < 3; k++) flame(m, -0.3 + k * 0.36, 0.3, -HZ + 0.8, 0.18 + (k % 2) * 0.05, 1);
     m.color(CHOCO).tube([[-0.5, 0.2, -HZ + 0.82], [0.7, 0.26, -HZ + 0.84]], 0.11, 6);
     for (let k = 0; k < 3; k++) candle(m, -0.8 + k * 0.9, 2.4, -HZ + 0.5, 0.35, 0.08, RAINBOW[k * 2], 1);
     {
@@ -394,13 +390,13 @@ PROPS.sweethouse = {
       for (const s of [-1, 1]) gumdrop(m, B.x - B.hx, 1.15, B.z + s * (B.hz - 0.12), 0.17, C.butter, d);
     }
     m.color(CREAM).lathe(1.5, 0.05, -0.9, [[0, 0.45], [0.1, 0.16], [0.72, 0.12], [0.82, 0.82], [0.9, 0.85], [0.92, 0.05]], S(d, 20, 12));
-    m.color(PINK).lathe(1.5, 0.97, -0.9, [[0, 0.4], [0.3, 0.4], [0.34, 0.05]], S(d, 16, 10)); drip(m, 1.5, 1.3, -0.9, 0.4, 0.18, W, 9, d, 1);
+    m.color(PINK).lathe(1.5, 0.97, -0.9, [[0, 0.4], [0.3, 0.4], [0.34, 0.05]], S(d, 16, 10)); drip(m, 1.5, 1.3, -0.9, 0.4, 0.18, W, 7, 1, 1);
     cherry(m, 1.5, 1.36, -0.9, 0.12, d);
     for (const s of [-1, 1]) { m.color(RAINBOW[s > 0 ? 4 : 2]).lathe(1.5 + s * 1.15, 0.02, -0.45, [[0, 0.3], [0.4, 0.22], [0.5, 0.36], [0.6, 0.05]], S(d, 14, 9)); }
     m.color(GINGER2); block(m, 3.65, 0, -1.6, 0.32, 1.15, 2.05, 0, 0.08);
     for (let j = 0; j < 3; j++) {
       m.color(W); block(m, 3.4, 0.55 + j * 0.6, -1.6, 0.14, 1.1, 0.62 + j * 0.6, 0, 0.02);
-      for (let k = 0; k < 4; k++) { const z = -2.45 + k * 0.56; m.set({ gloss: 1 }).color(RAINBOW[(j + k) % 6], 0.15).lathe(3.38, 0.62 + j * 0.6, z, [[0, 0.14], [0.08, 0.17], [0.28, 0.16], [0.34, 0.09]], S(d, 10, 7)); m.set({ gloss: 0 }); if (d === 0) m.color(W).lathe(3.38, 0.96 + j * 0.6, z, [[0, 0.11], [0.06, 0.1]], 8); }
+      for (let k = 0; k < 4; k++) { const z = -2.45 + k * 0.56; m.set({ gloss: 1 }).color(RAINBOW[(j + k) % 6], 0.15).lathe(3.38, 0.62 + j * 0.6, z, [[0, 0.14], [0.1, 0.17], [0.34, 0.09]], 7); m.set({ gloss: 0 }); }
     }
     m.color(C.lilac, 0.15).lathe(-0.2, 0.05, 0.9, [[0.012, 1.5], [0.02, 0.05]], S(d, 26, 14));
     m.color(CREAM, 0.15).lathe(-0.2, 0.05, 0.9, [[0.022, 1.05], [0.03, 0.05]], S(d, 26, 14));
@@ -417,20 +413,20 @@ PROPS.sweetdonut = {
     m.ao = null;
     const dough = hex('#F3BE7C'), crust = hex('#D99756'), ice = hex('#FF94C2'), Y = 0.2;
     const at = (t, phi, r) => { const c = Math.cos(t), s = Math.sin(t), cp = Math.cos(phi), sp = Math.sin(phi); return [c * (DR + cp * r), Y + s * (DR + cp * r), sp * r, c * cp, s * cp, sp]; };
-    surf(m, S(d, 48, 24, 12), S(d, 24, 14, 8), (u, v) => {
+    surf(m, S(d, 36, 20, 10), S(d, 20, 11, 7), (u, v) => {
       const phi = v * TAU, q = at(u * (Math.PI + 0.24) - 0.12, phi, DT);
       q.push(mix(dough, crust, Math.max(0, -Math.cos(phi)) * 0.8 + 0.15 * Math.max(0, Math.cos(phi * 2))));
       return q;
     });
     const half = (t, side) => 1.72 + 0.34 * Math.sin(t * 13 + side) * Math.sin(t * 5.3 + side * 2) + 0.22 * Math.abs(Math.sin(t * 21 + side));
     m.set({ gloss: 0.7 });
-    surf(m, S(d, 72, 32, 14), S(d, 16, 10, 6), (u, v) => {
+    surf(m, S(d, 52, 24, 12), S(d, 10, 7, 4), (u, v) => {
       const t = u * (Math.PI - 0.2) + 0.1, phi = lerp(-half(t, 2), half(t, 0), v), edge = Math.abs(v - 0.5) * 2;
       const q = at(t, phi, DT + 0.1 - 0.06 * edge * edge * edge); q.push(mix(mix(ice, W, 0.25), ice, edge)); return q;
     });
     m.set({ gloss: 0 });
     if (d < 2) {
-      const R = rng(31), n = S(d, 110, 36);
+      const R = rng(31), n = S(d, 60, 18);
       for (let k = 0; k < n; k++) {
         const t = 0.2 + R() * (Math.PI - 0.4), phi = (R() - 0.5) * 2.6, q = at(t, phi, DT + 0.09);
         sprinkle(m, [q[0], q[1], q[2]], [q[3], q[4], q[5]], R() * TAU, 0.46, k % 7 === 0 ? W : RAINBOW[k % 6]);
@@ -438,7 +434,7 @@ PROPS.sweetdonut = {
     }
     for (const s of [-1, 1]) {
       m.color(FROST).lathe(s * DR, -0.4, 0, [[0, 2.35], [0.55, 2.1], [0.72, 1.4]], S(d, 24, 14, 9), { capB: true });
-      if (d < 2) for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU + s; gumdrop(m, s * DR + Math.sin(a) * 1.85, 0.12, Math.cos(a) * 1.85, 0.34 + (k % 2) * 0.1, RAINBOW[k % 6], d); }
+      if (d < 2) for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU + s; gumdrop(m, s * DR + Math.sin(a) * 1.85, 0.12, Math.cos(a) * 1.85, 0.34 + (k % 2) * 0.1, RAINBOW[k % 6], d + 1); }
     }
     bowShape(m, 0, Y + DR + DT + 0.55, 0, 1.25, C.rose, d);
     if (d < 2) { m.push(0, 0, 0, Math.PI); bowShape(m, 0, Y + DR + DT + 0.55, 0.05, 1.25, C.rose, d); m.pop(); }
@@ -460,27 +456,27 @@ PROPS.sweetbakery = {
     // the table and its cloth
     m.color(mix(C.sky, W, 0.55)); block(m, 0, -0.1, -1.2, 2.7, 0.6, 0.86, 0, 0.1);
     m.color(W); block(m, 0, 0.86, -1.2, 2.85, 0.74, 1.0, 0, 0.06);
-    if (d < 2) for (let k = 0; k < 14; k++) { const x = -2.6 + k * 0.4; m.color(k & 1 ? PINK2 : W).ball(x, 0.86, -0.47, 0.21, 0.2, 0.06, S(d, 10, 7), S(d, 7, 5)); }
+    if (d < 1) for (let k = 0; k < 14; k++) { const x = -2.6 + k * 0.4; m.color(k & 1 ? PINK2 : W).ball(x, 0.86, -0.47, 0.21, 0.2, 0.06, S(d, 7, 5), S(d, 4, 3)); }
     // posts and the striped awning
-    for (const x of [-3, 3]) for (const [z, h] of [[-0.55, 3.35], [-2.5, 3.85]]) striped(m, [[x, -0.3, z], [x, h, z]], 0.17, W, C.rose, S(d, 9, 6, 4), S(d, 0.3, 0.5, 1.6));
-    const n = S(d, 14, 10, 6), sw = 6.8 / n;
+    for (const x of [-3, 3]) for (const [z, h] of [[-0.55, 3.35], [-2.5, 3.85]]) striped(m, [[x, -0.3, z], [x, h, z]], 0.17, W, C.rose, S(d, 7, 5, 4), S(d, 0.45, 0.8, 1.6));
+    const n = S(d, 12, 6, 4), sw = 6.8 / n;
     for (let k = 0; k < n; k++) {
       const x = -3.4 + k * sw, col = k & 1 ? W : PINK2;
       m.color(col).quad([x, 3.22, -0.12], [x + sw, 3.22, -0.12], [x + sw, 3.95, -2.75], [x, 3.95, -2.75], true);
-      if (d < 2) m.ball(x + sw / 2, 3.18, -0.12, sw / 2, 0.24, 0.09, S(d, 9, 6), S(d, 6, 4));
+      if (d < 1) m.ball(x + sw / 2, 3.18, -0.12, sw / 2, 0.24, 0.09, S(d, 7, 5), S(d, 4, 3));
     }
     // the back wall: a dresser of sweet jars
     m.color(mix(C.lilac, W, 0.55)); block(m, 0, -0.1, -2.5, 2.9, 0.22, 2.55, 0, 0.1);
     for (const y of [1.45, 2.05]) { m.color(W); block(m, 0, y - 0.07, -2.22, 2.75, 0.2, y, 0, 0.02); }
-    if (d < 2) for (let k = 0; k < 9; k++) for (const [j, y] of [1.45, 2.05].entries()) {
-      const x = -2.4 + k * 0.6, c = RAINBOW[(k + j * 3) % 6];
-      m.set({ gloss: 1 }).color(c, 0.12).lathe(x, y, -2.18, [[0, 0.14], [0.05, 0.19], [0.3, 0.19], [0.38, 0.1]], S(d, 10, 7)); m.set({ gloss: 0 });
-      m.color(W).lathe(x, y + 0.38, -2.18, [[0, 0.13], [0.08, 0.1], [0.09, 0.02]], S(d, 10, 7));
+    if (d < 1) for (let k = 0, n = 6; k < n; k++) for (const [j, y] of [1.45, 2.05].entries()) {
+      const x = -2.4 + k * (4.8 / (n - 1)), c = RAINBOW[(k + j * 3) % 6];
+      m.set({ gloss: 1 }).color(c, 0.12).lathe(x, y, -2.18, [[0, 0.14], [0.08, 0.2], [0.38, 0.1]], S(d, 8, 6)); m.set({ gloss: 0 });
+      m.color(W).lathe(x, y + 0.38, -2.18, [[0, 0.13], [0.09, 0.02]], S(d, 8, 6));
     }
     // on the table: bowl and whisk, rolling pin, eggs, flour, a tray of biscuits
     m.color(C.mint).lathe(-1.7, 1.0, -1.15, [[0, 0.22], [0.12, 0.36], [0.4, 0.55], [0.46, 0.56], [0.44, 0.48], [0.34, 0.4]], g, { capB: false });
     m.color(CREAM).lathe(-1.7, 1.3, -1.15, [[0, 0.45], [0.07, 0.05]], g);
-    if (d < 2) {
+    if (d < 1) {
       for (let k = 0; k < 4; k++) m.color(mix(C.lilac, W, 0.2)).torus(-1.55 + k * 0.001, 1.55, -1.1, 0.14 - k * 0.012, 0.015, 10, 3, 0, TAU, k & 1 ? 'x' : 'z');
       m.color(PINK2).tube([[-1.55, 1.68, -1.1], [-1.28, 2.05, -1.0]], 0.055, 6);
       striped(m, [[0.55, 1.11, -0.9], [1.45, 1.11, -1.25]], 0.11, BISCUIT2, BISCUIT, 10, 2);
@@ -492,12 +488,12 @@ PROPS.sweetbakery = {
     }
     // the cake stand in front, waiting for its cupcake
     m.color(mix(C.butter, W, 0.35)).lathe(0, -0.1, CUPCAKE.z, [[0, 1.1], [0.12, 0.95], [0.3, 0.45], [0.55, 0.5], [0.64, 1.62], [0.74, 1.7], [0.72, 1.55], [0.72, 0.05]], S(d, 30, 18, 10));
-    if (d < 2) for (let k = 0, q = S(d, 20, 10); k < q; k++) { const a = (k / q) * TAU; m.color(W).ball(Math.sin(a) * 1.68, 0.6, CUPCAKE.z + Math.cos(a) * 1.68, 0.14, 0.14, 0.14, S(d, 8, 5), S(d, 6, 4)); }
+    if (d < 2) for (let k = 0, q = S(d, 16, 8); k < q; k++) { const a = (k / q) * TAU; m.color(W).ball(Math.sin(a) * 1.68, 0.6, CUPCAKE.z + Math.cos(a) * 1.68, 0.14, 0.14, 0.14, S(d, 8, 5), S(d, 6, 4)); }
     // the sign on top: a cupcake you can see from across the lawn
     m.color(PINK2).lathe(0, 3.95, -1.9, [[0, 0.42], [0.62, 0.64]], S(d, 24, 14, 8), { capB: false });
-    if (d < 2) for (let k = 0, q = S(d, 16, 9); k < q; k++) { const a = (k / q) * TAU; m.color(W).tube([[Math.sin(a) * 0.43, 3.97, -1.9 + Math.cos(a) * 0.43], [Math.sin(a) * 0.65, 4.57, -1.9 + Math.cos(a) * 0.65]], 0.035, 4); }
+    if (d < 1) for (let k = 0, q = 14; k < q; k++) { const a = (k / q) * TAU; m.color(W).tube([[Math.sin(a) * 0.43, 3.97, -1.9 + Math.cos(a) * 0.43], [Math.sin(a) * 0.65, 4.57, -1.9 + Math.cos(a) * 0.65]], 0.035, 4); }
     dollop(m, 0, 4.55, -1.9, 0.66, mix(C.butter, W, 0.5), d);
-    cherry(m, 0.08, 5.35, -1.9, 0.22, d);
+    cherry(m, 0.08, 5.35, -1.9, 0.22, d + 1);
   },
 };
 
@@ -511,7 +507,7 @@ PROPS.sweetteacups = {
   ],
   lamp: 6.4,
   build(m, d) {
-    const seg = S(d, 60, 30, 15);
+    const seg = S(d, 36, 22, 14);
     m.color(CREAM).lathe(0, -0.5, 0, [[0, 7.55], [0.7, 7.45], [0.86, 7.25]], seg, { capB: false });
     // a flower of tiles
     for (let k = 0; k < 20; k++) {
@@ -521,16 +517,16 @@ PROPS.sweetteacups = {
       for (let i = 0; i < n; i++) { const u = lerp(a, b, i / n), v = lerp(a, b, (i + 1) / n); m.quad(P(u, 1.6), P(u, 7.28), P(v, 7.28), P(v, 1.6)); }
     }
     m.color(W).lathe(0, CUP_DECK + 0.004, 0, [[0, 1.65], [0.005, 0.05]], S(d, 30, 18, 10));
-    m.set({ gloss: 1 }).color(GOLD, 0.15).torus(0, CUP_DECK - 0.02, 0, 7.3, 0.12, seg, S(d, 6, 4, 3), 0, TAU, 'y').set({ gloss: 0 });
+    m.set({ gloss: 1 }).color(GOLD, 0.15).torus(0, CUP_DECK - 0.02, 0, 7.3, 0.12, seg, S(d, 6, 4, 3), 0, TAU, 'y'); m.set({ gloss: 0 });
     // the great teapot in the middle
-    const g = S(d, 30, 18, 10), pot = mix(C.lilac, W, 0.35);
+    const g = S(d, 24, 16, 10), pot = mix(C.lilac, W, 0.35);
     m.set({ gloss: 0.9 });
     m.color(pot).lathe(0, CUP_DECK, 0, [[0, 0.9], [0.2, 1.05], [0.55, 1.6], [1.25, 1.85], [2.0, 1.55], [2.4, 0.95], [2.5, 0.9]], g, { capB: true });
     m.color(mix(pot, W, 0.5)).lathe(0, CUP_DECK + 2.5, 0, [[0, 1.0], [0.14, 0.95], [0.42, 0.6], [0.55, 0.15]], g);
     m.color(GOLD, 0.15).ball(0, CUP_DECK + 3.28, 0, 0.27, 0.27, 0.27, S(d, 12, 8, 6), S(d, 9, 6, 4));
     m.color(pot).tube([[1.6, CUP_DECK + 1.1, 0], [2.35, CUP_DECK + 1.5, 0], [2.6, CUP_DECK + 2.3, 0]], 0.36, S(d, 10, 7, 5), 0.17);
     m.torus(-1.85, CUP_DECK + 1.4, 0, 0.66, 0.17, S(d, 20, 12, 8), S(d, 8, 5, 4), 0, TAU, 'z');
-    if (d < 2) {
+    if (d < 1) {
       for (const y of [0.42, 2.02]) m.color(GOLD, 0.15).torus(0, CUP_DECK + y, 0, y < 1 ? 1.43 : 1.55, 0.07, S(d, 30, 18), 5, 0, TAU, 'y');
       for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; m.push(0, 0, 0, a); m.color(k & 1 ? PINK2 : W, 0.15).extrude(heartOutline(0.3, S(d, 16, 10)), 0.14, 0, CUP_DECK + 1.3, 1.83); m.pop(); }
     }
@@ -538,9 +534,9 @@ PROPS.sweetteacups = {
     // five candy posts and ribbons of bunting up to the lid
     for (let k = 0; k < 5; k++) {
       const a = (k / 5) * TAU + 0.63, x = Math.sin(a) * 6.95, z = Math.cos(a) * 6.95;
-      striped(m, [[x, CUP_DECK - 0.1, z], [x, 5.2, z]], 0.16, W, C.rose, S(d, 9, 6, 4), S(d, 0.35, 0.6, 2.4));
+      striped(m, [[x, CUP_DECK - 0.1, z], [x, 5.2, z]], 0.16, W, C.rose, S(d, 7, 5, 4), S(d, 0.55, 0.9, 2.4));
       m.color(GLOW, 0.9).ball(x, 5.5, z, 0.34, 0.34, 0.34, S(d, 12, 8, 6), S(d, 9, 6, 4));
-      if (d > 1) continue;
+      if (d > 0) continue;
       const P = (t) => [x * (1 - t), 5.25 + t * 1.55 - Math.sin(t * Math.PI) * 0.9, z * (1 - t)], pts = [];
       for (let i = 0; i <= 6; i++) pts.push(P(i / 6));
       m.color(W).tube(pts, 0.035, 3);
@@ -560,10 +556,10 @@ export const JELLY_H = 1.5;
 PROPS.sweetjelly = {
   shadows: [{ x: 0, z: 0, r: 1.9, h: 1.4 }], solids: [{ x: 0, z: 0, r: 1.45, y0: 0, y1: JELLY_H + 0.15, bounce: 1 }],
   build(m, d) {
-    const g = S(d, 28, 16, 10);
+    const g = S(d, 20, 12, 10);
     m.color(W).lathe(0, -0.2, 0, [[0, 1.6], [0.2, 1.5], [0.3, 2.1], [0.4, 2.2], [0.36, 1.95], [0.33, 0.05]], g);
     if (d < 2) m.color(PINK2).torus(0, 0.18, 0, 2.13, 0.055, g, 5, 0, TAU, 'y');
-    if (d === 0) for (let k = 0; k < 12; k++) { const a = (k / 12) * TAU; m.color(k & 1 ? C.butter : C.lilac).ball(Math.sin(a) * 1.82, 0.17, Math.cos(a) * 1.82, 0.13, 0.04, 0.13, 8, 4); }
+    if (d === 0) for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; m.color(k & 1 ? C.butter : C.lilac).ball(Math.sin(a) * 1.82, 0.17, Math.cos(a) * 1.82, 0.15, 0.04, 0.15, 6, 3); }
     if (d === 2) m.color(mix(C.rose, W, 0.35)).lathe(0, 0.1, 0, [[0, 1.4], [1.1, 1.05], [1.45, 0.05]], 9); // far away the jelly is part of the plate
   },
 };
@@ -572,14 +568,12 @@ PROPS.sweetjelly = {
 PROPS.sweetlamp = {
   shadows: [{ x: 0, z: 0, r: 0.35, h: 3.2, k: 0.4 }], solids: [{ x: 0, z: 0, r: 0.2, y0: 0, y1: 3 }], lamp: 2.9,
   build(m, d) {
-    const n = S(d, 8, 5, 3), pts = [[0, -0.3, 0], [0, 1.4, 0], [0, 2.9, 0]];
+    const n = S(d, 5, 4, 3), pts = [[0, -0.3, 0], [0, 2.9, 0]];
     for (let k = 1; k <= n; k++) { const a = (k / n) * Math.PI; pts.push([0.55 - Math.cos(a) * 0.55, 2.9 + Math.sin(a) * 0.55, 0]); }
     pts.push([1.1, 2.7, 0]);
-    striped(m, pts, 0.13, W, C.rose, S(d, 10, 6, 4), S(d, 0.24, 0.42, 1.2));
-    m.color(FROST).lathe(0, -0.1, 0, [[0, 0.45], [0.18, 0.4], [0.28, 0.14]], S(d, 14, 9, 6));
-    m.set({ gloss: 1 }).color(GLOW, 1).ball(1.1, 2.35, 0, 0.34, 0.37, 0.34, S(d, 14, 9, 6), S(d, 10, 7, 4)); m.set({ gloss: 0 });
-    m.color(PINK2).lathe(1.1, 2.62, 0, [[0, 0.3], [0.1, 0.2], [0.17, 0.03]], S(d, 12, 8, 5));
-    if (d === 0) bowShape(m, 0, 2.3, 0.16, 0.34, C.butter, d);
-  },
+    striped(m, pts, 0.13, W, C.rose, S(d, 6, 4, 3), S(d, 0.48, 0.8, 1.6));
+    m.color(FROST).lathe(0, -0.1, 0, [[0, 0.45], [0.18, 0.4], [0.28, 0.14]], S(d, 10, 8, 6));
+    m.set({ gloss: 1 }).color(GLOW, 1).ball(1.1, 2.35, 0, 0.34, 0.37, 0.34, S(d, 10, 8, 6), S(d, 7, 5, 4)); m.set({ gloss: 0 });
+    m.color(PINK2).lathe(1.1, 2.62, 0, [[0, 0.3], [0.1, 0.2], [0.17, 0.03]], S(d, 8, 6, 5));
+      },
 };
-export { sheet };
