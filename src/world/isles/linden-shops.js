@@ -21,7 +21,7 @@ export function pretzel(m, x, y, z, s, d, col = CRUST) {
   m.set({ gloss: 0 });
   if (d === 0) { m.color(W, 0.2); for (const [u, v] of [[-0.42, 0.04], [0, -0.36], [0.42, 0.04], [0.14, 0.12], [-0.2, -0.3], [0.22, -0.3]]) gem(m, x + u * s, y + v * s, z + s * 0.11, s * 0.035); }
 }
-function loaf(m, x, y, z, s, d) { m.color(CRUST2); m.ball(x, y, z, 0.26 * s, 0.14 * s, 0.17 * s, S(d, 9, 6), S(d, 5, 4)); if (d === 0) { m.color(CRUST); for (const u of [-0.1, 0.02, 0.14]) m.box(x + u * s, y + 0.11 * s, z, 0.035 * s, 0.035 * s, 0.26 * s); } }
+function loaf(m, x, y, z, s, d) { m.color(CRUST2); if (d > 0) gem(m, x, y, z, 0.26 * s, 0.14 * s, 0.17 * s); else m.ball(x, y, z, 0.26 * s, 0.14 * s, 0.17 * s, 7, 4); }
 /** a wall face cut into a grid so the keyhole can open it */
 function sheet(m, d, o, u, v, nx, ny) {
   const a = S(d, nx, Math.ceil(nx / 3), 1), b = S(d, ny, Math.ceil(ny / 3), 1);
@@ -60,16 +60,16 @@ export const lindenbakery = {
     } else { m.color(hex('#F9DCC8')); m.quad([-HW, F, HD], [HW, F, HD], [HW, F, -HD], [-HW, F, -HD]); }
     // walls: warm inside, butter outside
     const x1 = HW, z1 = HD, t = 0.3;
-    m.color(inside, 0.12); sheet(m, d, [-x1 + t, F, -z1 + t], [2 * (x1 - t), 0, 0], [0, CEIL - F, 0], 9, 6);
-    m.color(out); sheet(m, d, [x1, -0.3, -z1], [-2 * x1, 0, 0], [0, CEIL + 0.3, 0], 9, 6);
+    m.color(inside, 0.12); sheet(m, d, [-x1 + t, F, -z1 + t], [2 * (x1 - t), 0, 0], [0, CEIL - F, 0], 8, 5);
+    m.color(out); sheet(m, d, [x1, -0.3, -z1], [-2 * x1, 0, 0], [0, CEIL + 0.3, 0], 8, 5);
     for (const s of [-1, 1]) {
-      m.color(inside, 0.12); sheet(m, d, [s * (x1 - t), F, s * (z1 - 0.1)], [0, 0, -s * (2 * z1 - t - 0.1)], [0, CEIL - F, 0], 7, 6);
-      m.color(out); sheet(m, d, [s * x1, -0.3, s * z1], [0, 0, -s * 2 * z1], [0, CEIL + 0.3, 0], 7, 6);
+      m.color(inside, 0.12); sheet(m, d, [s * (x1 - t), F, s * (z1 - 0.1)], [0, 0, -s * (2 * z1 - t - 0.1)], [0, CEIL - F, 0], 6, 5);
+      m.color(out); sheet(m, d, [s * x1, -0.3, s * z1], [0, 0, -s * 2 * z1], [0, CEIL + 0.3, 0], 6, 5);
       m.color(TIMBER); block(m, s * (x1 - 0.14), -0.3, z1 - 0.18, 0.42, CEIL + 0.3, 0.42, 0.1, S(d, 1, 0, 0));
     }
     if (d < 2) { // a rose-coloured dado and timbers outside
-      m.color(dado, 0.08); sheet(m, d, [-x1 + t, F, -z1 + t + 0.012], [2 * (x1 - t), 0, 0], [0, 1.1, 0], 9, 2);
-      for (const s of [-1, 1]) sheet(m, d, [s * (x1 - t - 0.012), F, s * (z1 - 0.1)], [0, 0, -s * (2 * z1 - t - 0.1)], [0, 1.1, 0], 7, 2);
+      m.color(dado, 0.08); sheet(m, d, [-x1 + t, F, -z1 + t + 0.012], [2 * (x1 - t), 0, 0], [0, 1.1, 0], 8, 1);
+      for (const s of [-1, 1]) sheet(m, d, [s * (x1 - t - 0.012), F, s * (z1 - 0.1)], [0, 0, -s * (2 * z1 - t - 0.1)], [0, 1.1, 0], 6, 1);
       m.push(0, 0, 0, Math.PI); frame(m, d, HW, 0.25, 2.5, HD, [-1.7, 1.7]); frame(m, d, HW, 2.5, CEIL, HD, [-1.7, 1.7]); for (const x of [-3.3, 0, 3.3]) pane(m, d, x, 2.9, HD + 0.01, 0.95, 1.15, { round: true, box: C.peach }); m.pop();
       for (const s of [-1, 1]) { m.push(0, 0, 0, s * TAU / 4); frame(m, d, HD, 0.25, 2.5, HW, [0]); frame(m, d, HD, 2.5, CEIL, HW, [0]); for (const x of [-2, 2]) pane(m, d, x, 1.2, HW + 0.01, 1.1, 1.25, { box: C.rose, shutter: TEAL }); m.pop(); }
     }
@@ -134,9 +134,9 @@ function furnish(m, d) {
   m.color(TIMBER2); block(m, 4.45, F, -1.0, 0.3, 2.3, 3.4, 0.06, 0);
   for (let j = 0; j < 3; j++) {
     m.color(PLANK); block(m, 4.1, F + 0.5 + j * 0.7, -1.0, 0.8, 0.09, 3.4, 0.05, S(d, 1, 0), { under: true });
-    for (let k = 0; k < S(d, 6, 3); k++) {
-      const z = -2.4 + k * S(d, 0.55, 1.2), y = F + 0.59 + j * 0.7;
-      if (d === 0 && (j + k) % 2) { m.push(3.98, 0, z, -Math.PI / 2); pretzel(m, 0, y + 0.19, 0, 0.42, 1); m.pop(); } else loaf(m, 4.02, y + 0.1, z, 0.9, d);
+    for (let k = 0; k < S(d, 5, 3); k++) {
+      const z = -2.3 + k * S(d, 0.65, 1.2), y = F + 0.59 + j * 0.7;
+      if (d === 0 && j === 1 && k % 2) { m.push(3.98, 0, z, -Math.PI / 2); pretzel(m, 0, y + 0.19, 0, 0.42, 1); m.pop(); } else loaf(m, 4.02, y + 0.1, z, 0.9, d);
     }
   }
   // a little counter with jam jars and a basket, a rug, sacks and lamps
@@ -147,7 +147,7 @@ function furnish(m, d) {
   for (const [x, z, s] of [[-4.2, -2.9, 1], [-3.45, -3.2, 0.82], [-4.25, -2.1, 0.7]]) { m.color(hex('#F1DCC0')); m.lathe(x, F, z, [[0, 0.32 * s], [0.2 * s, 0.42 * s], [0.6 * s, 0.32 * s], [0.74 * s, 0.14 * s], [0.9 * s, 0.22 * s]], S(d, 12, 7), { capB: false }); if (d === 0) { m.color(ROSE); m.torus(x, F + 0.73 * s, z, 0.15 * s, 0.035, 10, 4, 0, TAU, 'y'); } }
   m.color(pale(C.rose, 0.4)); disc(m, 0, F + 0.012, 0.7, 1.55, seg); m.color(CREAM); disc(m, 0, F + 0.02, 0.7, 1.1, seg); m.color(pale(C.butter, 0.2)); m.push(0, F + 0.03, 0.7); lie(m, heartOutline(0.6, S(d, 16, 10))); m.pop();
   for (const x of [-2.6, 2.6]) { m.color(IRON); m.cyl(x, 3.55, 0.3, 0.02, 0.8, 3); lantern(m, d, x, 3.6, 0.3, 0.3, GLOW); }
-  if (d === 0) { garland(m, d, [-4.6, 3.9, -3.55], [4.6, 3.9, -3.55], 0.55, 9, 0.16); for (const [x, c] of [[-2.9, C.rose], [2.6, C.sky]]) { m.color(GOLD); fan(m, arch(1.0, 1.15, 8), x, 1.75, -3.66); m.color(pale(c, 0.6)); fan(m, arch(0.82, 0.96, 8), x, 1.84, -3.645); m.color(c); fan(m, heartOutline(0.22, 12), x, 2.3, -3.63); } }
+  if (d === 0) { garland(m, 1, [-4.6, 3.9, -3.55], [4.6, 3.9, -3.55], 0.55, 9, 0.16); for (const [x, c] of [[-2.9, C.rose], [2.6, C.sky]]) { m.color(GOLD); fan(m, arch(1.0, 1.15, 8), x, 1.75, -3.66); m.color(pale(c, 0.6)); fan(m, arch(0.82, 0.96, 8), x, 1.84, -3.645); m.color(c); fan(m, heartOutline(0.22, 12), x, 2.3, -3.63); } }
 }
 /** an outline laid flat on the floor, its top toward the back */
 function lie(m, pts) {

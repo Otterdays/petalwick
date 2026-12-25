@@ -60,12 +60,13 @@ export function loopPoint(s, out = [0, 0, 0, 0, 0]) {
 const rgb = (h) => [(h >> 16) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
 const blend = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const STONES = [rgb(0xEFD3C6), rgb(0xE6C2C9), rgb(0xD9C6E0), rgb(0xF3DFC4), rgb(0xDDBBC2)];
-const MORTAR = rgb(0xB18DA6), RIM = rgb(0xD9859A), GOLDEN = rgb(0xF2CC88), QUAY = rgb(0xD8C4D9), QUAY2 = rgb(0xC9AFCB), BEDC = rgb(0x9ED8D4), BEDD = rgb(0x6FB9C6);
+const MORTAR = rgb(0x9C7895), RIM = rgb(0xD9859A), GOLDEN = rgb(0xF2CC88), QUAY = rgb(0xD8C4D9), QUAY2 = rgb(0xC9AFCB), BEDC = rgb(0x9ED8D4), BEDD = rgb(0x6FB9C6);
 const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** lanes of small cobbles: [from, to, half width] */
 export const LANES = [
-  [[2, -5], [-4, -27], 3], [[2, -5], [22, 2], 2.4], [[-13, -16], [-9, -15], 2], [[-31, -17], [-31, 0], 1.6], [[-31, -17], [-27, -18], 2], [[-31, 0], [-34, 8], 1.6], [[-34, 8], [-34.5, 10], 1.8],
-  [[-34.5, 24], [-14, 22], 2], [[-14, 22], [5, 18], 2], [[9, 20], [30, 10], 1.8], [[14, -8], [30, -9], 1.8], [[-4, -20], [12, -27], 1.8],
+  [[2, -5], [-4, -27], 3], [[2, -5], [22, 2], 2.4], [[-12, -16], [-4, -12], 2],
+  [[-27, -16], [-35, -12], 1.6], [[-35, -12], [-36, 1], 1.6], [[-36, 1], [-34.5, 9.5], 1.8], [[-28.5, 1], [-36, 2], 1.5], [[-13.5, -4], [-6, -4], 1.6],
+  [[-34.5, 24], [-14, 22], 2], [[-14, 22], [5, 18], 2], [[9, 20], [30, 11], 1.8], [[14, -12], [31, -8], 1.8], [[-4, -20], [13, -28], 1.8],
 ];
 const off = { k: 1, grow: 0, c: null };
 
@@ -99,11 +100,11 @@ export default {
     // the market square: rings of cobbles round a golden rose
     const sx = x - SQUARE.x, sz = z - SQUARE.z, d = Math.hypot(sx, sz);
     if (d < SQUARE.r + 1.2) {
-      const a = Math.atan2(sz, sx), ring = Math.floor(d / 1.15), n = Math.max(6, Math.round((ring + 0.5) * 1.15 * TAU / 1.35)), u = (a / TAU + 0.5) * n + (ring & 1) * 0.5;
-      const joint = Math.min(u - Math.floor(u), 1 - u + Math.floor(u)) * (d * TAU / n), edge = Math.min(d / 1.15 - ring, 1 - d / 1.15 + ring) * 1.15;
+      const a = Math.atan2(sz, sx), W = 1.5, ring = Math.floor(d / W), n = Math.max(6, Math.round((ring + 0.5) * W * TAU / 1.9)), u = (a / TAU + 0.5) * n + (ring & 1) * 0.5;
+      const joint = Math.min(u - Math.floor(u), 1 - u + Math.floor(u)) * (d * TAU / n), edge = Math.min(d / W - ring, 1 - d / W + ring) * W;
       let c = STONES[Math.floor(hash(Math.floor(u) % n, ring) * STONES.length)];
-      if (ring % 5 === 4) c = blend(c, RIM, 0.55);
-      c = blend(c, MORTAR, Math.max(0, 1 - Math.min(joint, edge) / 0.28) * 0.6);
+      if (ring % 4 === 3) c = blend(c, RIM, 0.6);
+      c = blend(c, MORTAR, Math.max(0, 1 - Math.min(joint, edge) / 0.4) * 0.85);
       const petal = 2.6 + 1.5 * Math.abs(Math.cos(a * 2.5)); // a five-petalled flower of golden stone at the heart
       if (d < petal) c = blend(c, GOLDEN, 0.72);
       else if (d < petal + 0.6) c = RIM;

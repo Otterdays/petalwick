@@ -3,7 +3,7 @@
 import { TAU } from '../../core/math.js';
 import { hex, mix, C } from '../../brand.js';
 import { heartOutline, starOutline } from '../../gfx/meshbuilder.js';
-import { BASE, BED, BANK } from './linden-land.js';
+import { BASE, BED, BANK, LOOP, CENTRE, canalAt, loopPoint } from './linden-land.js';
 import { W, CREAM, GOLD, TIMBER, TIMBER2, WOOD, PLANK, STONE, STONE2, STONE3, LEAF, LEAF2, IRON, GLOW, PETALS, S, pale, deep, pick, rect, bar, fan, arch, disc, gem, block, lantern, garland, skirt } from './linden-kit.js';
 import { pretzel } from './linden-shops.js';
 
@@ -50,11 +50,11 @@ export const lindenbridge = {
       m.color(stone).tube(line(x, 0.3), 0.19, S(d, 6, 4, 3));
       m.color(CREAM).tube(line(x, 0.88), 0.13, S(d, 7, 4, 3));
       if (d < 2) {
-        for (let z = -BRIDGE.half + 1.4; z < BRIDGE.half - 1; z += 1.12) { m.color(stone); m.lathe(x, deckAt(z) + 0.3, z, [[0, 0.11], [0.26, 0.17], [0.52, 0.09]], S(d, 7, 5), { capB: false }); }
+        if (d === 0) for (let z = -BRIDGE.half + 1.4; z < BRIDGE.half - 1; z += 1.12) { m.color(stone); m.lathe(x, deckAt(z) + 0.3, z, [[0, 0.11], [0.26, 0.17], [0.52, 0.09]], S(d, 7, 5), { capB: false }); }
         for (const z of [-BRIDGE.half + 0.45, BRIDGE.half - 0.45]) {
           m.color(stone); block(m, x, deckAt(z) - 0.5, z, 0.46, 1.62, 0.46, 0.12, S(d, 2, 0));
           m.color(ROSE); block(m, x, deckAt(z) + 1.1, z, 0.6, 0.14, 0.6, 0.18, S(d, 2, 0));
-          m.color(GLOW, 1); m.ball(x, deckAt(z) + 1.44, z, 0.21, 0.23, 0.21, S(d, 10, 6), S(d, 7, 4));
+          m.color(GLOW, 1); if (d) gem(m, x, deckAt(z) + 1.44, z, 0.24, 0.27, 0.24); else m.ball(x, deckAt(z) + 1.44, z, 0.21, 0.23, 0.21, 10, 7);
           m.color(IRON); gem(m, x, deckAt(z) + 1.72, z, 0.1, 0.1, 0.1);
         }
         for (const z of [-1.9, 1.9]) { m.color(C.rose, 0.2); m.push(x + s * 0.2, 0, z, s * Math.PI / 2); fan(m, heartOutline(0.22, 10), 0, deckAt(z) - 0.02, 0.14); m.pop(); }
@@ -114,7 +114,8 @@ export const lindenstall = {
       m.quad([x, 2.95, 0.1], [x + sw, 2.95, 0.1], [x + sw, 3.05, -0.75], [x, 3.05, -0.75], true);
       if (d < 2) { m.quad([x, 2.45, 0.95], [x + sw * 0.2, 2.22, 0.96], [x + sw * 0.8, 2.22, 0.96], [x + sw, 2.45, 0.95], true); m.color(pale(col, 0.4)); gem(m, x + sw / 2, 2.2, 0.96, 0.06, 0.07, 0.06); }
     }
-    GOODS[kind](m, d, T + 0.04);
+    GOODS[kind](m, d ? 2 : 0, T + 0.04);
+    if (d === 1 && kind === 1) { m.color(hex('#EDB06A')); gem(m, -0.6, T + 0.3, 0.1, 0.45, 0.22, 0.45); }
   },
 };
 const GOODS = [
@@ -240,9 +241,9 @@ export const lindentub = {
       if (d < 2) { m.color(IRON); for (const [y, r] of [[0.08, 0.55], [0.55, 0.6]]) m.torus(0, y, 0, r, 0.035, S(d, 16, 10), 4, 0, TAU, 'y'); }
     }
     const top = cart ? 0.95 : 0.72, wx = cart ? 0.6 : 0.34, wz = cart ? 0.3 : 0.34;
-    if (d === 2) { m.color(LEAF); gem(m, 0, top + 0.12, 0, wx + 0.25, 0.25, wz + 0.25); m.color(c); gem(m, 0, top + 0.34, 0, wx, 0.18, wz); return; }
-    for (let k = 0; k < S(d, 7, 4); k++) { const a = k * 0.9 + v * 6, r = k ? 1 : 0; m.color(k & 1 ? LEAF : LEAF2); gem(m, Math.cos(a) * wx * r, top + 0.04, Math.sin(a) * wz * r, 0.3, 0.2, 0.3); }
-    for (let k = 0; k < S(d, 14, 6); k++) { const a = k * 2.4, r = Math.sqrt((k + 0.5) / S(d, 14, 6)); const x = Math.cos(a) * r * (wx + 0.1), z = Math.sin(a) * r * (wz + 0.1), y = top + 0.36 - r * 0.14 + (k % 3) * 0.04; m.color(k % 4 === 3 ? pale(c, 0.55) : c); gem(m, x, y, z, 0.13, 0.11, 0.13); if (d === 0 && k % 2 === 0) { m.color(C.butter, 0.25); gem(m, x, y + 0.1, z, 0.04); } }
+    if (d > 0) { m.color(LEAF); gem(m, 0, top + 0.12, 0, wx + 0.25, 0.25, wz + 0.25); m.color(c); gem(m, 0, top + 0.34, 0, wx, 0.18, wz); return; }
+    for (let k = 0; k < 5; k++) { const a = k * 0.9 + v * 6, r = k ? 1 : 0; m.color(k & 1 ? LEAF : LEAF2); gem(m, Math.cos(a) * wx * r, top + 0.04, Math.sin(a) * wz * r, 0.3, 0.2, 0.3); }
+    for (let k = 0; k < 11; k++) { const a = k * 2.4, r = Math.sqrt((k + 0.5) / 11); const x = Math.cos(a) * r * (wx + 0.1), z = Math.sin(a) * r * (wz + 0.1), y = top + 0.36 - r * 0.14 + (k % 3) * 0.04; m.color(k % 4 === 3 ? pale(c, 0.55) : c); gem(m, x, y, z, 0.13, 0.11, 0.13); if (k % 3 === 0) { m.color(C.butter, 0.25); gem(m, x, y + 0.1, z, 0.04); } }
   },
 };
 
@@ -259,3 +260,25 @@ export const lindengarland = {
     garland(m, d, [-4.5, 4.2, 0], [4.5, 4.2, 0], 0.85, 9, 0.24);
   },
 };
+
+// ================================================================ the canal's stone edging: a rounded kerb at the water and one along the top
+// One prop for the whole loop, laid from the middle of the miller's island.
+export const lindenquay = {
+  shadows: [], solids: [],
+  build(m, d) {
+    const L = LOOP.len, step = S(d, 2.6, 5, 9);
+    const gap = (x, z) => BRIDGE_GAPS.some(([u, v, r]) => Math.hypot(x - u, z - v) < r);
+    for (const side of [-1, 1]) for (const [off, y, r, col] of [[3.72, 0.06, 0.24, STONE], [5.62, BASE + 0.02, 0.19, STONE3]]) {
+      if (d === 2 && off > 4) continue;
+      let run = [];
+      const flush = () => { if (run.length > 1) { m.color(col); m.tube(run, r, S(d, 6, 4, 3)); } run = []; };
+      for (let s = 0; s <= L + 0.01; s += step) {
+        const p = loopPoint(s), x = p[0] + p[3] * off * side, z = p[1] + p[4] * off * side;
+        if (gap(x, z) || Math.abs(canalAt(x, z)[0] - off) > 0.35 || (off > 4 && canalAt(x, z)[1] > 390)) { flush(); continue; }
+        run.push([x - CENTRE.x, y, z - CENTRE.z]);
+      }
+      flush();
+    }
+  },
+};
+const BRIDGE_GAPS = [[-19, -16, 3.0], [-24.7, -16, 3.2], [-13.3, -16, 3.2], [-34.6, 16.6, 3.0], [-34.6, 11, 3.2], [-34.6, 22.2, 3.2], [-15, -4.3, 3], [-50, 13.5, 3]];

@@ -170,7 +170,12 @@ export const lindentree = {
     const greens = [hex('#77CD8C'), hex('#8FD886'), hex('#A9E08A'), hex('#66C295')];
     const clump = (x, y, z, r, col, seg, rings) => {
       const hi = mix(col, hex('#FFF4A8'), 0.45), lo = mix(col, C.plum, 0.24);
+      const from = m.count;
       m.ball(x, y, z, r, r * 0.82, r, seg, rings, (cp) => (cp > 0 ? mix(col, hi, cp * cp) : mix(col, lo, -cp)));
+      if (d < 2) for (let k = from; k < m.count; k++) { // ruffle it, so the edge reads as leaves
+        const px = m.p[k * 3], py = m.p[k * 3 + 1], pz = m.p[k * 3 + 2], w = 0.3 * (Math.sin(px * 2.7 + pz * 1.3) * Math.sin(py * 3.1 - pz * 2.2) + Math.sin(px * 1.4 - py * 2.3) * 0.5);
+        m.p[k * 3] += m.n[k * 3] * w; m.p[k * 3 + 1] += m.n[k * 3 + 1] * w; m.p[k * 3 + 2] += m.n[k * 3 + 2] * w;
+      }
     };
     m.set({ sway: 0.22 });
     clump(0, 11.0, 0, 4.3, greens[0], S(d, 24, 12, 9), S(d, 15, 8, 6));
@@ -178,14 +183,16 @@ export const lindentree = {
     for (let k = 0; k < 5; k++) { if (d === 2) break; const a = (k / 5) * TAU + 0.9; clump(Math.sin(a) * 2.8, 13.0 + (k & 1) * 0.4, Math.cos(a) * 2.8, 2.15, greens[(k + 2) % 4], S(d, 14, 8), S(d, 9, 5)); }
     clump(0.3, 14.4, -0.2, d === 2 ? 2.6 : 2.3, greens[2], S(d, 15, 9, 6), S(d, 10, 6, 4));
     if (d < 2) {
-      for (let k = 0; k < S(d, 90, 20); k++) { // linden flowers: little pale-gold tufts all over
-        const y = 1 - 2 * ((k + 0.5) / S(d, 90, 20)), rr = Math.sqrt(1 - y * y), a = k * 2.39996, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
-        m.color(k % 4 === 0 ? hex('#FFF6C9') : hex('#FFE98E'), 0.12); gem(m, x * 6.35, 10.8 + y * 3.9, z * 6.35, S(d, 0.2, 0.34), S(d, 0.17, 0.3), S(d, 0.2, 0.34));
+      for (let k = 0; k < S(d, 200, 36); k++) { // leaf sprigs and pale-gold linden flowers all over
+        const y = 1 - 2 * ((k + 0.5) / S(d, 200, 36)), rr = Math.sqrt(1 - y * y), a = k * 2.39996, x = Math.cos(a) * rr, z = Math.sin(a) * rr, gold = k % 5 === 0;
+        if (gold) m.color(k % 10 ? hex('#FFF6C9') : hex('#FFE98E'), 0.2); else m.color(mix(greens[k % 4], hex('#FFF4A8'), y > 0 ? y * 0.4 : 0));
+        const R = 6.25 + Math.sin(k * 7.3) * 0.45, sz = gold ? S(d, 0.17, 0.34) : S(d, 0.42, 0.7);
+        gem(m, x * R, 10.9 + y * 3.95, z * R, sz, sz * 0.55, sz);
       }
-      if (d === 0) for (let k = 0; k < 26; k++) { // heart-shaped leaves dangling round the skirts
-        const a = k * 0.83, r = 4.6 + (k % 5) * 0.34;
-        m.push(Math.sin(a) * r, 0, Math.cos(a) * r, a); m.color(greens[k % 4]); const pts = heartOutline(0.42, 9);
-        fan(m, pts, 0, 7.45 + (k % 3) * 0.28, 0.02); m.push(0, 0, 0, Math.PI); fan(m, pts, 0, 7.45 + (k % 3) * 0.28, 0.02); m.pop(); m.pop();
+      if (d === 0) for (let k = 0; k < 22; k++) { // heart-shaped leaves dangling round the skirts
+        const a = k * 0.83, r = 5.0 + (k % 5) * 0.34;
+        m.push(Math.sin(a) * r, 0, Math.cos(a) * r, a); m.color(mix(greens[k % 4], W, 0.2)); const pts = heartOutline(0.3, 9);
+        fan(m, pts, 0, 7.9 + (k % 3) * 0.28, 0.02); m.push(0, 0, 0, Math.PI); fan(m, pts, 0, 7.9 + (k % 3) * 0.28, 0.02); m.pop(); m.pop();
       }
     }
     // lanterns on long strings, swaying
@@ -334,10 +341,10 @@ export const lindengate = {
       for (const r of RAILS) {
         const along = r.hx > r.hz, a = along ? [r.x - r.hx, r.y1 - 0.08, r.z] : [r.x, r.y1 - 0.08, r.z - r.hz], b = along ? [r.x + r.hx, r.y1 - 0.08, r.z] : [r.x, r.y1 - 0.08, r.z + r.hz];
         m.color(TIMBER).tube([a, b], 0.09, S(d, 5, 3));
-        const count = Math.max(2, Math.round((along ? r.hx : r.hz) * 2 / 1.1));
+        const count = Math.max(2, Math.round((along ? r.hx : r.hz) * 2 / S(d, 1.1, 2.6)));
         for (let k = 0; k <= count; k++) { const t = k / count, x = a[0] + (b[0] - a[0]) * t, z = a[2] + (b[2] - a[2]) * t; m.color(CREAM); m.box(x, r.y1 - RAIL, z, 0.12, RAIL - 0.05, 0.12); if (d === 0 && k % 2 === 0) { m.color(pick(PETALS, (k / 7) % 1)); gem(m, x, r.y1 + 0.08, z, 0.13, 0.15, 0.13); } }
       }
-      garland(m, d, [-4.6, 10.6, 2.6], [4.6, 10.6, 2.6], 1.3, 7, 0.34);
+      if (d === 0) garland(m, d, [-4.6, 10.6, 2.6], [4.6, 10.6, 2.6], 1.3, 7, 0.34);
       for (const s of [-1, 1]) lantern(m, d, s * 4.4, 3.4, 2.75, 0.34, GLOW);
     }
     drawFlight(m, d, LOWER, [-1, 1]); drawFlight(m, d, UPPER, [-1, 1]);
@@ -363,7 +370,7 @@ export const lindenwall = {
     m.color(STONE2); block(m, 0, -1.2, 0, L + 0.02, 1.9, 2.66, 0.1, S(d, 1, 0, 0));
     m.color(wall); m.box(0, 0.6, 0, L + 0.02, WALK - 0.6, 2.4);
     m.color(PLANK); m.quad([-L / 2, WALK + 0.012, 1.18], [L / 2, WALK + 0.012, 1.18], [L / 2, WALK + 0.012, -1.18], [-L / 2, WALK + 0.012, -1.18]);
-    for (let x = -L / 2 + 0.75; x < L / 2; x += 1.5) {
+    for (let x = -L / 2 + 1; x < L / 2; x += 2) {
       m.color(wall); block(m, x, WALK, 0.98, 0.72, 0.62, 0.36, 0.12, S(d, 1, 0, 0));
       m.color(ROSE); block(m, x, WALK + 0.6, 0.98, 0.86, 0.16, 0.5, 0.14, S(d, 1, 0, 0));
     }
@@ -373,11 +380,16 @@ export const lindenwall = {
         m.push(0, 0, 0, s > 0 ? 0 : Math.PI);
         stones(m, d, 0, 2.0, 1.2, L);
         m.color(TIMBER); rect(m, -L / 2, 3.25, L / 2, 3.42, 1.215);
-        for (const x of [-1.5, 1.5]) { m.color(TIMBER); rect(m, x - 0.08, 3.42, x + 0.08, WALK - 0.1, 1.215); }
+        if (s < 0) for (const x of [-1.5, 1.5]) { m.color(TIMBER); rect(m, x - 0.08, 3.42, x + 0.08, WALK - 0.1, 1.215); }
         pane(m, d, 0, 2.0, 1.21, 0.5, 0.9, { round: true, cross: false });
+        if (s > 0) for (const x of [-1.5, 1.5]) { // ribbon banners on the outer side
+          const col = x < 0 ? C.rose : BLUE, z = 1.245; m.color(col); rect(m, x - 0.42, 1.9, x + 0.42, 3.85, z); m.tri3([x - 0.42, 1.9, z], [x, 1.45, z], [x + 0.42, 1.9, z]);
+          m.color(C.butter); rect(m, x - 0.42, 3.62, x + 0.42, 3.75, z + 0.008); m.color(CREAM); if (d === 0) fan(m, heartOutline(0.24, 12), x, 2.8, z + 0.012);
+          m.color(TIMBER); m.tube([[x - 0.52, 3.9, z], [x + 0.52, 3.9, z]], 0.05, 4);
+        }
         m.pop();
       }
-      if (d === 0) { m.push(0, 0, 0, Math.PI); flowerBox(m, 0, 1.85, 1.2, 1.2, C.rose, d); m.pop(); for (let k = 0; k < 7; k++) { m.color(k & 1 ? LEAF : hex('#A4DE86')); gem(m, -2.6 + k * 0.85, 0.75, 1.35, 0.42, 0.3, 0.26); if (k % 2) { m.color(pick(PETALS, (k * 0.23) % 1)); gem(m, -2.6 + k * 0.85, 1.02, 1.5, 0.13, 0.11, 0.11); } } }
+      if (d === 0) { m.push(0, 0, 0, Math.PI); flowerBox(m, 0, 1.85, 1.2, 1.2, C.rose, d); m.pop(); for (let k = 0; k < 5; k++) { m.color(k & 1 ? LEAF : hex('#A4DE86')); gem(m, -2.4 + k * 1.2, 0.75, 1.35, 0.42, 0.3, 0.26); if (k % 2) { m.color(pick(PETALS, (k * 0.23) % 1)); gem(m, -2.4 + k * 1.2, 1.02, 1.5, 0.13, 0.11, 0.11); } } }
     }
     if (v > 0.5) {
       const x = v > 0.75 ? -L / 2 - 1.3 : L / 2 + 1.3, g = S(d, 24, 12, 8);

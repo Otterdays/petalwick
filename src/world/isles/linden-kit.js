@@ -50,6 +50,12 @@ export function gem(m, x, y, z, rx, ry = rx, rz = rx) {
     if (sx * sy * sz > 0) m.tri(a, b, c); else m.tri(a, c, b);
   }
 }
+/** a round bloom looking out along +z (and a little up): a domed six-sided face */
+export function bud(m, x, y, z, r) {
+  const c = m.v(x, y, z + r * 0.55, 0, 0.25, 0.97), a = m.count;
+  for (let k = 0; k < 6; k++) { const t = (k / 6) * TAU, u = Math.cos(t), v = Math.sin(t); m.v(x + u * r, y + v * r, z, u * 0.75, v * 0.75, 0.66); }
+  for (let k = 0; k < 6; k++) m.tri(c, a + k, a + ((k + 1) % 6));
+}
 /** a box with rounded upright corners and a soft top edge. Its faces lie exactly at +-w/2 and +-dd/2 */
 export function block(m, x, y, z, w, h, dd, r = 0.2, n = 2, { top = true, bevel = 0.08, under = false } = {}) {
   if (n <= 0) { m.box(x, y, z, w, h, dd); if (under) m.quad([x - w / 2, y, z - dd / 2], [x + w / 2, y, z - dd / 2], [x + w / 2, y, z + dd / 2], [x - w / 2, y, z + dd / 2]); return; }
@@ -88,6 +94,7 @@ export function roof(m, d, { w, len, y, rise, over = 0.45, gover = 0.35, col, wa
       const za = -L + (2 * L * c) / parts, zb = -L + (2 * L * (c + 1)) / parts;
       m.quad([ax, ay, zb], [ax, ay, za], [x1, y1, za], [x1, y1, zb]);
       m.quad([-ax, ay, za], [-ax, ay, zb], [-x1, y1, zb], [-x1, y1, za]);
+      if (lip) { m.quad([x0, y0, za], [x0, y0, zb], [ax, ay, zb], [ax, ay, za], true); m.quad([-x0, y0, zb], [-x0, y0, za], [-ax, ay, za], [-ax, ay, zb], true); }
     }
     if (i === 0 && d < 2) { // the underside of the eaves, seen from the street
       m.color(deep(col, 0.28));
@@ -95,13 +102,14 @@ export function roof(m, d, { w, len, y, rise, over = 0.45, gover = 0.35, col, wa
       m.quad([-x1, y1 - 0.04, -L], [-x1, y1 - 0.04, L], [-x0, y0 - 0.04, L], [-x0, y0 - 0.04, -L]);
     }
   }
+  if (d === 1 && barge) { m.color(barge); for (const s of [-1, 1]) for (const sx of [-1, 1]) { const z = s * L, [ax, ay] = P(0), [bx, by] = P(1); bar(m, sx * ax, ay, sx * bx, by, 0.2, z); m.push(0, 0, 0, Math.PI); bar(m, -sx * ax, ay, -sx * bx, by, 0.2, -z); m.pop(); } }
   if (ridge && d < 2) m.color(deep(col, 0.15)).tube([[0, y + rise + 0.03, -L], [0, y + rise + 0.03, L]], 0.16, S(d, 7, 4));
   const prof = [];
   for (let i = 0; i <= N; i++) prof.push(P(i / N));
-  if (d < 2 && barge) for (const s of [-1, 1]) {
+  if (d === 0 && barge) for (const s of [-1, 1]) {
     const z = s * (L - 0.02);
     m.color(barge);
-    for (const sx of [-1, 1]) m.tube(prof.filter((_, i) => d === 0 ? i % 2 === 0 : true).map(([px, py]) => [sx * px, py - 0.02, z]), 0.12, S(d, 5, 4));
+    for (const sx of [-1, 1]) m.tube(prof.filter((_, i) => i % 2 === 0).map(([px, py]) => [sx * px, py - 0.02, z]), 0.12, 5);
   }
   if (wall) { // the triangle of wall under each end
     let t0 = 0; for (let k = 0; k <= 40; k++) { const t = k / 40; if (P(t)[0] >= w / 2 - 0.02) t0 = t; }
@@ -122,15 +130,17 @@ export function roofSolids(w, len, y, rise, { x = 0, z = 0, ry = 0, over = 0.4 }
 
 // ---------------------------------------------------------------- the pretty bits
 export function flowerBox(m, x, y, z, w, col, d) {
-  m.color(WOOD); block(m, x, y - 0.24, z + 0.14, w, 0.24, 0.3, 0.07, S(d, 1, 0, 0));
+  m.color(WOOD);
+  if (d === 0) { rect(m, x - w / 2, y - 0.24, x + w / 2, y, z + 0.29); m.quad([x - w / 2, y, z + 0.29], [x + w / 2, y, z + 0.29], [x + w / 2, y, z], [x - w / 2, y, z]); }
   if (d > 0) { m.color(col); gem(m, x - w * 0.25, y + 0.06, z + 0.16, 0.2, 0.14, 0.14); gem(m, x + w * 0.25, y + 0.06, z + 0.16, 0.2, 0.14, 0.14); return; }
-  const n = Math.max(3, Math.round(w / 0.24));
+  const n = Math.max(3, Math.round(w / 0.28));
   for (let k = 0; k < n; k++) {
     const u = x - w / 2 + (w * (k + 0.5)) / n, up = (k & 1) * 0.07;
-    m.color(k & 1 ? LEAF : LEAF2); gem(m, u + 0.05, y + 0.02, z + 0.2, 0.13, 0.09, 0.13);
-    m.color(k % 3 === 1 ? pale(col, 0.45) : col); gem(m, u, y + 0.1 + up, z + 0.17, 0.11, 0.1, 0.11);
+    if (!(k & 1)) { m.color(k & 2 ? LEAF : LEAF2); bud(m, u + 0.13, y + 0.02, z + 0.24, 0.13); }
+    m.color(k % 3 === 1 ? pale(col, 0.45) : col); bud(m, u, y + 0.1 + up, z + 0.28, 0.13);
+    if (!(k & 1)) { m.color(C.butter, 0.25); rect(m, u - 0.03, y + 0.07 + up, u + 0.03, y + 0.13 + up, z + 0.357); }
   }
-  m.color(LEAF); gem(m, x - w / 2 - 0.02, y - 0.16, z + 0.28, 0.09, 0.18, 0.06); gem(m, x + w * 0.3, y - 0.2, z + 0.31, 0.07, 0.16, 0.05);
+  m.color(LEAF); bud(m, x - w / 2 + 0.05, y - 0.12, z + 0.3, 0.09); bud(m, x + w * 0.3, y - 0.14, z + 0.3, 0.075);
 }
 /** a warm window on a wall at depth z: x, y is the middle of its foot */
 export function pane(m, d, x, y, z, w, h, { frame = CREAM, shutter = null, box = null, round = false, cross = true } = {}) {
@@ -143,7 +153,7 @@ export function pane(m, d, x, y, z, w, h, { frame = CREAM, shutter = null, box =
   if (d === 0) {
     m.color(frame);
     if (cross) { rect(m, x - 0.035, y, x + 0.035, y + h - (round ? 0.02 : 0), z + 0.065); rect(m, x - w / 2, y + h * 0.56, x + w / 2, y + h * 0.56 + 0.07, z + 0.068); }
-    block(m, x, y - 0.14, z + 0.09, w + 0.32, 0.09, 0.18, 0.04, 0, {});
+    rect(m, x - w / 2 - 0.16, y - 0.13, x + w / 2 + 0.16, y - 0.04, z + 0.14); m.quad([x - w / 2 - 0.16, y - 0.04, z + 0.14], [x + w / 2 + 0.16, y - 0.04, z + 0.14], [x + w / 2 + 0.16, y - 0.04, z], [x - w / 2 - 0.16, y - 0.04, z]);
   }
   if (shutter) for (const s of [-1, 1]) {
     const u = x + s * (w / 2 + 0.12 + w * 0.22);
