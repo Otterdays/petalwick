@@ -1,5 +1,5 @@
 // Things to fly through: sky rings that point the way from one tall place to the next, and warm updrafts
-// (a flower bed on the ground) that carry a glider up. What they do is in src/game/flight.js.
+// (a flower bed on the ground) that carry a glider up. The wind lanes and spouts of the high sky are in sky-paths.js. What they do is in src/game/flight.js.
 import { TAU } from '../core/math.js';
 import { hex, mix, C } from '../brand.js';
 import { PROPS } from './props.js';
@@ -15,6 +15,7 @@ export const ROUTES = [
 /** where the warm air rises: stand on the flowers, jump and hold */
 export const UPDRAFTS = [
   { x: -16, z: -11, top: 33 }, { x: -36, z: 9, top: 55 }, { x: -193, z: 21, top: 34 }, { x: -47, z: 72, top: 42 },
+  { x: 38, z: -50, top: 130, rise: 16 }, // the long one, up beside Cotton Hollow
 ];
 export const UPDRAFT_R = 3.4;
 

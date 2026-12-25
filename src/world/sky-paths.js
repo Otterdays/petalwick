@@ -98,8 +98,8 @@ LANES.push(SWOOP);
 
 // ---------------------------------------------------------------- the balloon and the Moonboat
 export const DOCK = at(T.village, T.village.prev, T.village.r + 3.4, 0.1); // the balloon's place at Cotton Hollow
-{ const v = T.village, m = T.moon, port = (t, d = 16) => at(t, t.ry + Math.PI * 0.62, t.r + d, 3.2); // sails up past every tier, comes home the same way
-  T.village.port = port(v, 25); T.moon.port = port(m, 7);
+{ const v = T.village, m = T.moon, port = (t, d) => at(t, t.ry + Math.PI * 0.62, t.r + d, 0.9); // sails up past every tier, comes home the same way
+  const [px, pz] = local(v, 45.2, 15.5); T.village.port = [px, v.y + 0.9, pz]; T.moon.port = port(m, 7);
 }
 const passing = (t) => at(t, Math.atan2(t.x, t.z), t.r + 20, 9);
 export const VOYAGE = path(spline([T.village.port, ...TIERS.slice(1, -1).map(passing), at(T.moon, T.moon.ry + Math.PI * 0.62, 62, -45), T.moon.port]), 1200);

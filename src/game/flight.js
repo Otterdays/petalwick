@@ -3,6 +3,9 @@
 import { TAU, damp, clamp } from '../core/math.js';
 import { C, mix } from '../brand.js';
 import { ROUTES, UPDRAFTS, UPDRAFT_R, RING_R } from '../world/flight.js';
+import { SPOUTS } from '../world/sky-paths.js';
+
+const WARM = [...UPDRAFTS, ...SPOUTS]; // those of the high isles start at u.y instead of the ground
 
 const GRAV = 22;                              // the pull the updraft has to carry (as in player.js)
 export const RISE = 7, RISE_CATCH = 4;        // m/s upward in the warm air, how quickly it takes hold
@@ -36,9 +39,9 @@ export class Flight {
 
   updraft(p, dt) {
     if (!p.gliding) return;
-    for (const u of UPDRAFTS) {
-      if (Math.abs(p.x - u.x) > UPDRAFT_R || Math.abs(p.z - u.z) > UPDRAFT_R || p.y > u.top + 2) continue;
-      const rise = RISE * clamp((u.top - p.y) / 6, 0, 1); // near the top it just holds you there
+    for (const u of WARM) {
+      if (Math.abs(p.x - u.x) > UPDRAFT_R || Math.abs(p.z - u.z) > UPDRAFT_R || p.y > u.top + 2 || p.y < (u.y ?? -9) - 1) continue;
+      const rise = (u.rise || RISE) * clamp((u.top - p.y) / 6, 0, 1); // near the top it just holds you there
       p.vy = damp(p.vy, rise, RISE_CATCH, dt) + (p.vy > 0 ? GRAV * dt : 0); p.flutter = 1; return;
     }
   }
@@ -72,9 +75,9 @@ export class Flight {
   /** petals spiralling up where the air is warm, and a shimmer on rings somebody has lit */
   air() {
     const g = this.g, near = (x, z) => g.players.some((p) => Math.abs(p.x - x) < NOTICE && Math.abs(p.z - z) < NOTICE);
-    for (const u of UPDRAFTS) {
-      if (!near(u.x, u.z) || Math.random() > 0.6) continue;
-      const a = this.t * 2.2 + u.x + Math.random() * 1.2, r = 1.4 + Math.random() * 1.4, base = g.world.height(u.x, u.z);
+    for (const u of WARM) {
+      if (!near(u.x, u.z) || Math.random() > 0.6 || (u.y && !g.players.some((p) => Math.abs(p.y - u.y) < NOTICE))) continue;
+      const a = this.t * 2.2 + u.x + Math.random() * 1.2, r = 1.4 + Math.random() * 1.4, base = u.y ?? g.world.height(u.x, u.z);
       g.gfx.spawn(u.x + Math.sin(a) * r, base + Math.random() * 3, u.z + Math.cos(a) * r, Math.cos(a) * 1.2, 4 + Math.random() * 2, -Math.sin(a) * 1.2,
         { size: 0.24, col: Math.random() < 0.5 ? C.blush : C.butter, life: Math.min(5, (u.top - base) / 5), shape: 3, spin: 4, add: 0.35 });
     }
