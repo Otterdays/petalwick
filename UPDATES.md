@@ -50,8 +50,8 @@ Newest first. One entry per working session: what changed for players, then what
 
 ## 24 December 2026 · Picture gallery
 **For builders**
-- New `website/` folder: a plain HTML, CSS and JS gallery of 27 pictures taken in the game. Open `website/index.html`. The game does not use it.
-- Seven new pictures (day and night, the whole world from high, Mirror Lake, Sugarfrost Peak, Pony Meadow at sunset, the HUD) and a fresh Starlace Palace in `images/` and `thumbs/`. Six far isles (Coral Crown, Fernwild, Lindenlight, Moonpetal, Starspin Fair, Sweetwhirl) have no content yet, so they are left out.
+- New `website/` folder: a plain HTML, CSS and JS gallery of 52 pictures taken in the game. Open `website/index.html`. The game does not use it.
+- Seven new pictures (day and night, the whole world from high, Mirror Lake, Sugarfrost Peak, Pony Meadow at sunset, the HUD) and a fresh Starlace Palace in `images/` and `thumbs/`. Then 25 more: all six far isles by day, their places close up, night and sunset views, and Clover Farm's pond. The far isles are now built, so they are in.
 
 ## 0.2.0 · 24 December 2026 · Up, up and a farm
 **For players**

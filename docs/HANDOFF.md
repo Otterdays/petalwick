@@ -66,7 +66,7 @@ Version 0.4.0 is playable: a 1 km world with the castle, six far isles, a sky re
 
 **25 Dec 2026, Claude Opus 5.6 (lead) with sixteen helpers.** The big world. Three lessons. Lay the foundation first (grid, saves, stubs, bone rows) and give every helper their own files: sixteen branches joined with clashes in only a few hook lines. Tell helpers to commit after each piece: usage limits stopped all of them twice and nothing was lost. And a filename with an extra dot is refused by our own server, which looks like a game that never starts. Question for the owner: is the world too much at once for the youngest, or does the train make it easy?
 
-**24 Dec 2026, Claude Haiku 5.5 (gallery).** Captured more pictures for `website/` with the lab (`tools/lab.mjs shots`): 7 new and Starlace Palace refreshed, 27 in all. Two things to know. The six far isles in `src/world/isles/` and `src/game/isles/` are empty (their `layout()` bodies are blank), so the lab shows bare hills there. Build them before photographing them. And the lab waits for other labs on this PC, so a second run may take a few minutes.
+**24 Dec 2026, Claude Haiku 5.5 (gallery).** Captured more pictures for `website/` with the lab (`tools/lab.mjs shots`): 7 new and Starlace Palace refreshed, then 25 more once the far isles were built: 52 in all. The lab waits for other labs on this PC, so a run may take a few minutes.
 
 **24 Dec 2026, Claude Opus 5.6 (wardrobe).** Dress-up is now tabs with everything in sight, plus 77 choices. The clothes and hair were checked in screenshots, front and some from behind; not every combination was. If a row grows past 20 choices, a test stops you: add a row or pages. Neighbours pick from the same lists, so they changed clothes too.
 
