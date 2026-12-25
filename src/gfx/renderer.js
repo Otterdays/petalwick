@@ -114,7 +114,7 @@ export class Renderer {
     { const m = new MeshBuilder(); for (const [x, y, z, r] of [[0, 0.06, 0, 1], [1.05, -0.14, 0.1, 0.74], [-1.08, -0.12, -0.1, 0.78], [0.46, 0.52, -0.2, 0.66], [-0.42, 0.44, 0.2, 0.72], [1.78, -0.28, 0, 0.46], [-1.82, -0.28, 0, 0.48], [0.1, 0.88, 0.05, 0.42], [0.55, -0.12, 0.55, 0.55], [-0.6, -0.14, -0.55, 0.55]]) m.ball(x, y, z, r, r * 0.85, r * 0.8, r > 0.6 ? 10 : 8, r > 0.6 ? 6 : 5);
       const P = m.packStatic(); this.cloudCount = P.index.length; this.cloudVAO = this.vao(() => { this.buf(gl.ARRAY_BUFFER, P.data); this.buf(gl.ELEMENT_ARRAY_BUFFER, P.index); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 24, 12); }); }
 
-    // far horizon: cloud banks low all round, and five floating isles with fairy towers
+    // far horizon: cloud banks low all round (the floating isles out there are real ones now, see world/sky.js)
     { const h = horizon(); this.farCount = h.length / 9; this.farVAO = this.vao(() => { this.buf(gl.ARRAY_BUFFER, new Float32Array(h)); [[3, 0], [4, 12], [2, 28]].forEach(([n, o], k) => { gl.enableVertexAttribArray(k); gl.vertexAttribPointer(k, n, gl.FLOAT, false, 36, o); }); }); }
 
     // rainbow + light beam
@@ -461,8 +461,6 @@ function horizon() {
   let a = 0, R = 0, y0 = 0, k = 1, bob = -1;                                     // the shape being drawn: bearing, distance, height, size
   const put = (p) => { const [u, v, layer, c, haze, glow = 0] = p, r = R - layer * 2, ca = Math.cos(a), sa = Math.sin(a); out.push(ca * r - sa * u * k, y0 + v * k, sa * r + ca * u * k, ...c, haze, glow, bob); };
   const tri = (p, q, r) => { put(p); put(q); put(r); };
-  const fan = (pts) => { for (let q = 1; q < pts.length - 1; q++) tri(pts[0], pts[q], pts[q + 1]); };
-  const disc = (u, v, r, layer, c, haze, sq = 1, glow = 0) => fan(Array.from({ length: 10 }, (_, q) => [u + Math.cos(q / 10 * TAU) * r, v + Math.sin(q / 10 * TAU) * r * sq, layer, c, haze, glow]));
   // a dome of cloud: bright shoulder, then a fringe that is exactly the sky
   const puff = (u, r, layer, c, haze) => { const n = 8, at = (q, s, hz) => { const t = q / n * Math.PI; return [u + Math.cos(t) * r * s, Math.sin(t) * r * s * 0.72, layer, c, hz]; }, shade = (q) => 0.94 - (0.94 - haze) * Math.sin(q / n * Math.PI);
     for (let q = 0; q < n; q++) { const mid = [u, 0, layer, c, 0.96]; tri(mid, at(q, 0.86, shade(q)), at(q + 1, 0.86, shade(q + 1))); tri(at(q, 0.86, shade(q)), at(q, 1, 1), at(q + 1, 1, 1)); tri(at(q, 0.86, shade(q)), at(q + 1, 1, 1), at(q + 1, 0.86, shade(q + 1))); } };
@@ -470,20 +468,6 @@ function horizon() {
     a = (i + rnd() * 0.8) / 20 * TAU; R = 850 + rnd() * 40; y0 = 0; const big = 30 + rnd() * rnd() * 70, c = i % 3 ? [0.98, 0.82, 1.0] : [1.06, 0.90, 0.92];
     puff(0, big, 0, c, 0.22); puff(-big * 0.95, big * (0.45 + rnd() * 0.3), 2, c, 0.34); puff(big * 0.85, big * (0.45 + rnd() * 0.35), 3, c, 0.30); puff(big * (rnd() - 0.5), big * 0.55, 4, c, 0.48); if (i % 2) puff(big * 1.7, big * 0.32, 5, c, 0.40);
   }
-  const rock = [0.70, 0.56, 0.90], rockLow = [0.56, 0.46, 0.84], grass = [0.66, 0.94, 0.80], bloom = [1.0, 0.66, 0.84], wall = [1.0, 0.92, 0.98], roof = [1.0, 0.48, 0.74], roof2 = [0.68, 0.56, 1.0], gold = [1.0, 0.84, 0.44], water = [0.82, 0.96, 1.0];
-  [[-1.17, 600, 62, 1.25, 1], [-2.3, 660, 80, 0.8, 0], [0.2, 620, 58, 1.0, 1], [1.75, 680, 84, 0.72, 0], [3.25, 640, 66, 0.9, 1]].forEach(([ia, ir, iy, ik, castle], i) => {
-    a = ia; R = ir; y0 = iy; k = ik * 1.5; bob = i;
-    fan([[0, 1, 0, rock, 0.34], [-32, 0, 0, rock, 0.36], [-23, -9, 0, rock, 0.45], [-13, -15, 0, rockLow, 0.52], [-6, -31, 0, rockLow, 0.62], [0, -21, 0, rockLow, 0.55], [8, -23, 0, rockLow, 0.58], [15, -11, 0, rock, 0.48], [32, 0, 0, rock, 0.36]]);
-    fan(Array.from({ length: 13 }, (_, q) => [Math.cos(q / 12 * Math.PI) * 34, Math.sin(q / 12 * Math.PI) * 7 - 0.5, 1, grass, 0.34]));
-    tri([13, 1, 2, water, 0.2], [18, 1, 2, water, 0.2], [18.5, -38, 2, water, 0.95]); tri([13, 1, 2, water, 0.2], [18.5, -38, 2, water, 0.95], [14, -38, 2, water, 0.95]);   // waterfall
-    for (const [u, v, r] of [[-24, 8, 6], [-18, 6, 4.5], [24, 7, 5]]) disc(u, v, r, 3, bloom, 0.3);
-    const tower = (u, w, h, layer, c) => { fan([[u - w, 3, layer, wall, 0.3], [u + w, 3, layer, wall, 0.3], [u + w, h, layer, wall, 0.24], [u - w, h, layer, wall, 0.24]]);
-      tri([u - w * 1.6, h, layer + 1, c, 0.24], [u + w * 1.6, h, layer + 1, c, 0.24], [u, h + w * 3.6, layer + 1, c, 0.24]);
-      fan([[u - 0.9, h - 6, layer + 1, gold, 0.1, 1], [u + 0.9, h - 6, layer + 1, gold, 0.1, 1], [u + 0.9, h - 3, layer + 1, gold, 0.1, 1], [u, h - 2, layer + 1, gold, 0.1, 1], [u - 0.9, h - 3, layer + 1, gold, 0.1, 1]]);
-      disc(u, h + w * 3.6 + 1, 1.4, layer + 1, gold, 0.1, 1, 0.8); };
-    if (castle) { tower(-9, 3.4, 17, 2, roof2); tower(9, 3.4, 20, 2, roof2); tower(0, 4.6, 27, 4, roof); }
-    else { disc(0, 17, 10, 3, bloom, 0.28, 0.85); disc(-7, 13, 6, 4, bloom, 0.34); disc(7, 14, 6.5, 5, bloom, 0.24); fan([[-1.6, 4, 2, rock, 0.3], [1.6, 4, 2, rock, 0.3], [1, 14, 2, rock, 0.3], [-1, 14, 2, rock, 0.3]]); }
-  });
   // thin high wisps, kept away from the sun and moon: a soft middle, edges that are exactly the sky. Vertex: offset from the middle line, -2.
   [[0.35, 0.25, 0.75], [1.25, 0.37, 0.5], [3.45, 0.20, 0.85], [4.15, 0.33, 0.6], [5.2, 0.27, 0.7]].forEach(([wa, el, span], i) => {
     const n = 14, row = (s, side) => { const t = s / n, az = wa + (t - 0.5) * span, thick = Math.sin(t * Math.PI) * (17 + 6 * Math.sin(t * 9 + i)), off = side * thick, y = 900 * el + Math.sin(t * 7 + i * 2.1) * 9 + t * 34 + off;
