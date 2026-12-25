@@ -134,6 +134,16 @@ test('asleep when nobody is within 40 m, and draws nothing', () => {
 });
 
 // ---------------------------------------------------------------- each game, again and again
+test('the room wakes into colour round the first child through the door', () => {
+  const g = make(), [x, z] = toWorld(F, 0, 0);
+  run(g, 0.5); assert.equal(g.paint.goal[g.paint.at(x, z)], 0, 'nobody there: still porcelain');
+  join(g, 2, 3); run(g, 4);
+  for (const [a, b] of [[0, 0], [-S.hw, -S.hd], [S.hw, S.hd], [-S.hw, S.hd], [S.hw, -S.hd]]) {
+    const [u, v] = toWorld(F, a, b); assert.ok(g.paint.amount(u, v) > 120, `asleep at ${a},${b}: ${g.paint.amount(u, v)}`);
+  }
+  assert.equal(g.room.wave, null, 'and the ring has finished');
+});
+
 test('dance floor: a tile lights under your feet, dancing makes a flower, the whole floor is a party', () => {
   const [ca, cb] = S.floor.cells[0], { g, p, pad } = solo(ca, cb), d = g.room.dance;
   run(g, 0.2); const lit = () => d.lights.filter((L) => L.cell >= 0);

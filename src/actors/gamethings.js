@@ -214,18 +214,18 @@ export function paintMesh(m, use) {
 // ---------------------------------------------------------------- the frog, the beanbags, the singing heads and the button caps
 const FROG = hex('#7FDB8E'), FROG_D = hex('#56C07A'), BELLY = hex('#E6FFC9'), MOUTH = hex('#8A2E5A'), TONGUE = hex('#FF7FA8');
 /** the frog faces +z. The head hinges at (0, HINGE_Y, -0.22) of the frog */
-export const HINGE = [0, 1.02, -0.3], LID_AT = [0.3, 0.55, 0.42], LID_R = 0.17, MOUTH_AT = [0, 1.03, 0.45];
+export const HINGE = [0, 1.02, -0.3], LID_AT = [0.3, 0.55, 0.42], LID_R = 0.19, MOUTH_AT = [0, 1.03, 0.45];
 export function frogMesh(m, use) {
   const b = BONES.frog;
-  use(M.skin, b, FROG).ball(0, 0.56, -0.08, 0.74, 0.54, 0.64, 34, 22);
+  use(M.skin, b, FROG).ball(0, 0.5, -0.08, 0.74, 0.47, 0.64, 34, 22);
+  use(M.skin, b, FROG).lathe(0, 0.72, -0.01, [[0, 0.66], [0.1, 0.62], [0.17, 0.57]], 34, { capB: false }); // the neck up to the lip
   use(M.skin, b, BELLY).ball(0, 0.47, 0.21, 0.56, 0.45, 0.42, 30, 20);
   for (const [x, y, r] of [[-0.2, 0.58, 0.07], [0.14, 0.34, 0.05], [0.25, 0.62, 0.035]]) use(M.skin, b, mix(BELLY, C.butter, 0.6)).ball(x, y, 0.21 + Math.sqrt(Math.max(0, 1 - (x / 0.56) ** 2 - ((y - 0.47) / 0.45) ** 2)) * 0.42 - 0.008, r, r, 0.02, 12, 8);
   for (const s of [-1, 1]) {
     use(M.skin, b, FROG).ball(s * 0.64, 0.31, -0.14, 0.27, 0.31, 0.43, 18, 13); // haunches
     use(M.skin, b, FROG_D).ball(s * 0.7, 0.085, 0.26, 0.2, 0.075, 0.24, 14, 9); // back feet
     for (let k = -1; k <= 1; k++) use(M.skin, b, FROG_D).ball(s * 0.7 + k * 0.12, 0.065, 0.48 - Math.abs(k) * 0.04, 0.066, 0.055, 0.078, 10, 7);
-    use(M.skin, b, FROG).tube([[s * 0.45, 0.66, 0.3], [s * 0.45, 0.36, 0.53], [s * 0.34, 0.1, 0.62]], 0.115, 10, 0.085); // front legs
-    use(M.skin, b, FROG).ball(s * 0.45, 0.67, 0.3, 0.15, 0.16, 0.15, 14, 10);
+    use(M.skin, b, FROG).tube([[s * 0.4, 0.7, 0.24], [s * 0.46, 0.4, 0.52], [s * 0.34, 0.1, 0.62]], 0.17, 12, 0.075); // front legs
     use(M.skin, b, FROG).ball(s * 0.345, 0.11, 0.62, 0.1, 0.09, 0.11, 12, 8);
     for (let k = -1; k <= 1; k++) use(M.skin, b, FROG).ball(s * 0.34 + k * 0.085, 0.052, 0.72 - Math.abs(k) * 0.035, 0.054, 0.046, 0.062, 9, 7);
   }
@@ -255,6 +255,8 @@ export function frogMesh(m, use) {
     const l = BONES.lid + (s + 1) / 2;
     use(M.skin, l, FROG).lathe(0, 0, 0, [[0.025, LID_R * 0.99], [LID_R * 0.55, LID_R * 0.85], [LID_R * 0.86, LID_R * 0.54], [LID_R + 0.006, 0.01]], 22, { capB: false });
     use(M.gloss, l, FROG_D).torus(0, 0.025, 0, LID_R * 0.99, 0.014, 22, 5, 0, TAU, 'y');
+    const on = (x, z) => [x, Math.sqrt(Math.max(0, (LID_R + 0.008) ** 2 - x * x - z * z)) * 0.99, z]; // a happy closed-eye line: it faces front when the lid is down
+    use(M.gloss, l, INK).tube([on(-0.08, 0.045), on(-0.04, 0), on(0, -0.018), on(0.04, 0), on(0.08, 0.045)], 0.012, 5);
   }
   { const [x, y, z] = at(-0.02, 1.455, -0.14); // a little golden crown, set back between the eyes
     use(M.gloss, h, GOLD).lathe(x + 0.02, y, z, [[0, 0.13], [0.07, 0.14]], 18, { capB: false });
@@ -293,10 +295,11 @@ export function flowerMesh(m, use) {
       use(M.gloss, b, INK).tube([[s * 0.085, 0.02, 0.102], [s * 0.056, 0.052, 0.11], [s * 0.028, 0.02, 0.108]], 0.01, 5);
       use(M.skin, b, hex('#FF9FBC')).ball(s * 0.098, -0.03, 0.088, 0.03, 0.02, 0.015, 9, 6);
     }
-    use(M.gloss, b, MOUTH).ball(0, -0.048, 0.103, 0.033, 0.038, 0.014, 12, 9);
-    use(M.gloss, b, TONGUE).ball(0, -0.064, 0.112, 0.022, 0.015, 0.008, 8, 5);
+    use(M.gloss, b, MOUTH).tube([[-0.036, -0.038, 0.104], [-0.018, -0.054, 0.108], [0, -0.059, 0.11], [0.018, -0.054, 0.108], [0.036, -0.038, 0.104]], 0.008, 5);
     // the halo, a ring of light behind the flower; size 0 until it sings
-    const g = BONES.halo + k;
+    const g = BONES.halo + k; // (and with it the wide-open mouth, so a flower only opens its mouth to sing)
+    use(M.gloss, g, MOUTH).ball(0, -0.05, 0.11, 0.038, 0.044, 0.016, 12, 9);
+    use(M.gloss, g, TONGUE).ball(0, -0.068, 0.121, 0.025, 0.017, 0.008, 8, 5);
     use(M.glow, g, mix(col, W, 0.45)).torus(0, 0, -0.06, 0.48, 0.024, 30, 4, 0, TAU, 'z');
     for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.2; use(M.glow, g, mix(col, W, 0.7)); flat(m, emblemParts('spark', 0.045), Math.cos(a) * 0.59, Math.sin(a) * 0.59, -0.05); }
   }

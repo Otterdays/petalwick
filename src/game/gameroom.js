@@ -697,7 +697,7 @@ export class FlowerSong {
       const roll = Math.sin(r.t * 1.3 + k * 1.7) * 0.05 + Math.sin(r.t * 24) * f.wob * 0.28;
       const y = 1.14 + bounce * 0.12, pitch = -0.1 + Math.sin(r.t * 1.1 + k) * 0.03 - bounce * 0.22;
       r.bone(ROWS_USED.garden, BONES.flower + k, a, y, b, yaw, pitch, roll, 1 + bounce * 0.16, 1 + bounce * 0.2, 1);
-      if (f.glow > 0.03) r.bone(ROWS_USED.garden, BONES.halo + k, a, y, b, yaw, pitch, r.t * 0.7 % TAU, 0.55 + 0.45 * f.glow);
+      if (f.glow > 0.12) { const s = 0.7 + 0.3 * f.glow; r.bone(ROWS_USED.garden, BONES.halo + k, a, y, b, yaw, pitch, roll, s * (1 + bounce * 0.16), s * (1 + bounce * 0.2), 1); }
       else r.hide(ROWS_USED.garden, BONES.halo + k);
       if (this.state === 'listen' && Math.random() < dt * 0.5) r.twinkle(1, S.petals[k][0], 0.15, S.petals[k][1], FLOWER_COL[k], 6, 9);
     });
