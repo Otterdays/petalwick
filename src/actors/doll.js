@@ -23,7 +23,8 @@ export const defaultLook = (k = 0) => ({ ...NEWER, ...[
   { skin: 6, hair: 'puffs', hairCol: 0, eye: 0, outfit: 'tutu', fabric: 4, extra: 'flower', wings: 'fairy' },
   { skin: 3, hair: 'pony', hairCol: 1, eye: 3, outfit: 'skater', fabric: 1, extra: 'ears', wings: 'fairy' },
   { skin: 4, hair: 'curls', hairCol: 2, eye: 1, outfit: 'explore', fabric: 3, extra: 'flower', wings: 'fairy' },
-][k % 4] });
+  { skin: 2, hair: 'spacebuns', hairCol: 3, eye: 0, outfit: 'dungarees', fabric: 2, extra: 'clips', wings: 'fairy' },
+][k % 5] });
 export const randomLook = (r) => {
   const p = (a) => a[Math.floor(r() * a.length)], n = (a) => Math.floor(r() * a.length), rare = (a, odds) => (r() < odds ? p(a).id : a[0].id);
   return { skin: n(SKIN), hair: p(HAIRSTYLES).id, hairCol: n(HAIR), eye: n(EYES), outfit: p(OUTFITS).id, fabric: n(FABRIC), extra: p(EXTRAS).id, wings: p(WINGS).id,

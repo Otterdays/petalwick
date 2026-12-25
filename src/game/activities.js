@@ -36,7 +36,7 @@ const NOTICE = 40;                                           // only twinkle whe
 
 const HUB = [CAROUSEL.x, CAROUSEL.z];                        // what a rider's camera looks at
 const hz = (semi) => 261.63 * Math.pow(2, semi / 12);
-const VOICE = ['triangle', 'sine', 'sine', 'triangle'];      // a slightly different piano for each player
+const VOICE = ['triangle', 'sine', 'sine', 'triangle', 'sine'];      // a slightly different piano for each player
 
 /** write one bone of an act row: any position, any turn, any size */
 const bone = (out, row, b, x, y, z, yaw = 0, roll = 0, s = 1) =>
@@ -228,7 +228,7 @@ export class BallGame {
   kicks(b) {
     const g = this.a.g;
     for (const p of g.players) {
-      if (p.ui || p.comet || p.mode === 'wheel' || p.mode === 'merry') continue;
+      if (p.ui || p.comet || p.mode === 'wheel' || p.mode === 'merry' || p.mode === 'ride') continue;
       const reach = b.r + (p.mode === 'car' ? 1.5 : p.mode === 'pony' ? 0.9 : 0.42);
       const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz), feet = p.mode === 'foot' ? p.y : p.ride.y;
       if (d >= reach || feet > b.y + b.r + 0.1 || feet + 1.7 < b.y - b.r) continue;
