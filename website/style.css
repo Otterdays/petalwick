@@ -5,6 +5,12 @@ header { padding: 32px var(--gap) 24px; text-align: center; }
 h1 { margin: 0; color: #d92c78; font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 800; line-height: 1.1; }
 header p { margin: 6px 0 0; font-size: 1.15rem; }
 
+.map { max-width: 1080px; margin: 0 auto; padding: 0 var(--gap) 40px; text-align: center; }
+.map h2, .pictures-title { margin: 0 0 6px; color: #d92c78; font-size: 1.6rem; text-align: center; }
+.map p { margin: 0 0 14px; }
+.map a { color: var(--plum); }
+.map img { display: block; width: 100%; height: auto; border-radius: 12px; background: #bfe6f5; }
+.pictures-title { padding: 0 var(--gap); text-align: left; max-width: 1400px; margin-left: auto; margin-right: auto; }
 .grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--gap); padding: 0 var(--gap) 40px; }
 .card { display: block; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .18s ease-out; }
 .card img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #ffd3e4; }
