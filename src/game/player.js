@@ -114,8 +114,9 @@ export class Player {
     p.blink -= dt; if (p.blink < -0.12) p.blink = Math.random() < 0.18 ? 0.12 : 1.6 + Math.random() * 3.4; const joy = p.dance >= 0 || p.emote || p.posing > 0 || q || (!foot && p.speed > 7), wow = p.comet || (!p.grounded && foot && Math.abs(p.vy) > 7); r.par[0] = wow && !q ? 3 : joy ? 2 : p.blink < 0 ? 1 : 0;
     r.tint[0] = p.brand.color[0] * 0.55 + 0.45; r.tint[1] = p.brand.color[1] * 0.55 + 0.45; r.tint[2] = p.brand.color[2] * 0.55 + 0.45; r.tint[3] = 1;
     p.bank = damp(p.bank || 0, foot && !p.comet ? -p.lean * (p.gliding ? 0.95 : p.skating ? 0.55 : 0) : 0, 8, dt);
-    let pitch = 0, roll = p.bank, x = p.x, y = p.y, z = p.z; const yaw = p.yaw + p.spinA;
+    let pitch = 0, roll = p.bank, x = p.x, y = p.y, z = p.z, yaw = p.yaw + p.spinA;
     if (p.mode === 'car') { pitch = p.ride.pitch; roll = p.ride.roll; y -= 0.78 * size; } else if (p.mode === 'pony' || p.mode === 'wheel' || p.mode === 'ride') y -= 0.78 * size;
+    if (p.mode === 'ride' && p.host?.tilt) ({ x, y, z, yaw, pitch, roll } = p.host.tilt(p, size)); // a seat that leans or loops: the doll goes with it
     if (turn || loop) { pitch += loop; roll += turn; const hub = TRICK_HUB * size; aff(M, 0, 0, 0, 0, pitch, yaw, roll, size); x -= M[1] * TRICK_HUB; y += hub - M[5] * TRICK_HUB; z -= M[9] * TRICK_HUB; }
     r.write(g.gfx.bones, x, y, z, yaw, pitch, roll, size);
     p.headY = p.y + (p.mode === 'car' || p.mode === 'pony' || p.mode === 'wheel' || p.mode === 'ride' ? -0.78 * size : 0) + 1.95 * size; p.footY = p.headY - 1.95 * size;
