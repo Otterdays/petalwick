@@ -67,7 +67,7 @@ export class Game {
     for (const [k, p] of this.players.entries()) p.cam.update(p, this.world, dt, this.aspects ? this.aspects[k] : 1.7);
     this.buddies.update(dt); this.updateNPCs(dt); this.folk.update(dt); this.wild.update(dt); this.updatePuffs(dt); this.updateStars(); this.updateLanterns(dt); this.paint.step(dt); this.updateParty(dt); this.updatePhoto(dt);
     for (let k = this.fireworks.length - 1; k >= 0; k--) { const f = this.fireworks[k]; if ((f.t -= dt) <= 0) { this.boom(f); this.fireworks.splice(k, 1); } }
-    this.ambient(dt); this.flash = damp(this.flash, 0, 5, dt); this.sound.update();
+    this.ambient(dt); this.flash = damp(this.flash, 0, 5, dt); this.sound.place?.(this.players, (x, z) => REGIONS.find((g) => Math.hypot(x - g.x, z - g.z) < g.r)?.id); this.sound.update();
   }
 
   /** buttons -> verbs, and the one hint shown to each child */
