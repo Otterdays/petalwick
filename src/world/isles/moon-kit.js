@@ -65,12 +65,14 @@ export function starGem(m, x, y, z, r, col, depth = r * 0.4, glow = 0.7) {
   m.color(col, glow).extrude(pts, depth, x, y, z);
 }
 /** a crescent moon standing in the x-y plane, horns to the right */
-export function crescent(m, x, y, z, R, depth, col, glow = 0.6, n = 16) {
+export function crescent(m, x, y, z, R, depth, col, glow = 0.6, n = 16, turn = 0) {
+  const ct = Math.cos(turn), st = Math.sin(turn); // turn = a quarter circle stands the horns up
   const at = (side) => (u, v) => { // u from the top horn to the bottom one, v across the band from outer to inner edge
     const a = Math.PI * 0.32 + u * Math.PI * 1.36, w = Math.sin(u * Math.PI), ox = Math.cos(a) * R, oy = Math.sin(a) * R;
     const ix = Math.cos(a) * R * (1 - 0.52 * w) + R * 0.12 * w, iy = Math.sin(a) * R * (1 - 0.46 * w);
     const t = side > 0 ? v : 1 - v;
-    return [x + ox + (ix - ox) * t, y + oy + (iy - oy) * t, z + side * depth * 0.5 * Math.pow(Math.max(0, Math.sin(t * Math.PI)), 0.55)];
+    const px = ox + (ix - ox) * t, py = oy + (iy - oy) * t;
+    return [x + px * ct - py * st, y + px * st + py * ct, z + side * depth * 0.5 * Math.pow(Math.max(0, Math.sin(t * Math.PI)), 0.55)];
   };
   const em = m.emissive, keep = m.col; m.color(col, glow);
   sheet(m, at(1), n, 4); sheet(m, at(-1), n, 4); // the two rounded faces meet at both edges

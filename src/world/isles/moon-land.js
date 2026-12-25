@@ -16,13 +16,10 @@ export default {
   lantern: [0, 12],                     // where its Heart Lantern stands
   way: [[-138,-24],[-178,-52],[-222,-86],[-272,-122],[-317,-148]], // the causeway from the first island, in world coordinates
   paths: [
-    [[0, 0], [-9, -4], [-16, -9], [-20.5, -11.5]],   // up to the observatory
-    [[0, 0], [6, -10], [9, -16]],                    // down to the moon pool
-    [[0, 0], [-1, -13], [-2, -24]],                  // to the singing crystals
-    [[0, 0], [3, 13], [5, 21], [6, 24]],             // into the moonflower garden
-    [[0, 0], [-12, 7], [-22, 16], [-30, 22]],        // to the crystal cave
-    [[-12, 7], [-13, 19], [-13.5, 30]],              // to the lantern tree
-    [[0, 0], [12, -2.5], [22, -5.5]],                // to the moon boat
+    [[0, 0], [-7, -2.5], [-13, -8], [-20.5, -11.5]],                                                 // up to the observatory
+    [[0, 0], [-2, -12], [-4, -25], [6, -20], [12, -12], [22, -6.5], [11, -1.5], [0, 0]],        // by the crystals, the pool and the moon boat
+    [[0, 0], [3, 13], [5, 21], [6, 24]],                                                             // into the moonflower garden
+    [[5, 21], [-3, 27], [-13, 29], [-22, 27], [-30, 22], [-23, 12], [-13, 6], [0, 0]],               // round by the lantern tree and the cave
   ],
   /** height in metres at a local point; q = distance from the middle */
   land(x, z, q) {
@@ -65,9 +62,12 @@ export default {
     }
     const p = dist(x, z, POOL);
     if (p < POOL.rim + 3) {
+      const a = Math.atan2(x - POOL.x, z - POOL.z);
       let c = mix(BED, DUST, smooth(POOL.r - 2, POOL.r + 1.5, p));
-      c = mix(c, PEARL, ring(p, POOL.r + 1.4, 1));
-      const crater = smooth(0.62, 0.72, noise(x * 0.55, z * 0.55)); c = mix(c, VIOLET, crater * 0.35 * smooth(POOL.r + 1, POOL.r + 3, p));
+      c = mix(c, PEARL, ring(p, POOL.r + 1.3, 1.1));                                                  // a silver tide line
+      for (const [r, tone] of [[11.3, VIOLET], [12.4, LILAC]]) c = mix(c, tone, ring(p, r + Math.sin(a * 5 + r) * 0.25, 0.75));
+      const stone = ring(p, POOL.rim + 0.3, 2.1) * smooth(0.06, 0.16, Math.abs(Math.sin(a * 17))); c = mix(c, mix(SILVER, PEARL, noise(Math.round(a * 5.4) * 7, 3)), stone);
+      const crater = smooth(0.62, 0.72, noise(x * 0.55, z * 0.55)); c = mix(c, VIOLET, crater * 0.3 * (1 - stone) * smooth(POOL.r + 1, POOL.r + 3, p));
       return { c, k: 1 - smooth(POOL.rim, POOL.rim + 3, p), grow: p > POOL.rim ? 0.6 : 0 };
     }
     const ch = dist(x, z, CHOIR);

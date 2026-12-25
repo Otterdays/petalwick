@@ -1,5 +1,5 @@
 // Moonpetal Isle's growing and standing things. Each prop's own space: ground = 0, front = +z.
-import { PROPS, puff } from '../props.js';
+import { PROPS, puff, rbox } from '../props.js';
 import { FLOWERS, LEAF, leafCount, MOON_R, CAVE, CHOIR, DOCK, ARCH } from './moon-sites.js';
 import { TAU, S, mix, light, deep, rev, sheet, shard, starGem, crescent, PEARL, SILVER, LILAC, VIOLET, INDIGO, NIGHT, MINT, TEAL, LEAF as GREEN, DEEPLEAF,
   GOLD, BUTTER, ROSE, BLUSH, SKY, PEACH, AQUA, ORCHID, MOONGLOW, CHOIR_COL, PETALS } from './moon-kit.js';
@@ -79,8 +79,10 @@ PROPS.moonwillow = {
       if (d === 0) { m.set({ gloss: 1 }).color(GOLD, 0.25).tube([[ex, 3.78, ez], [ex, 3.45, ez], [ex * 1.02, 3.3, ez * 1.02]], 0.035, 4); m.set({ gloss: 0 }); }
     }
     m.set({ sway: 0.35 });
-    const clouds = [[0, 6.0, 0, 2.2], [1.9, 5.3, 0.5, 1.5], [-1.7, 5.45, -0.7, 1.6], [0.3, 5.25, -2.0, 1.45], [-0.5, 5.2, 1.9, 1.5]];
-    for (const [k, [x, y, z, r]] of clouds.entries()) puff(m, x, y, z, r, [LILAC, mix(LILAC, AQUA, 0.45), mix(LILAC, ORCHID, 0.4), SILVER, mix(LILAC, PEARL, 0.4)][k], d, 0.66);
+    const clouds = [[0, 6.3, 0, 1.75], [0.2, 7.45, -0.1, 1.15], [1.7, 5.75, 0.55, 1.3], [-1.55, 5.95, -0.6, 1.35], [0.35, 5.7, -1.8, 1.25], [-0.45, 5.65, 1.75, 1.3],
+      [1.45, 6.55, -0.95, 1.0], [-1.05, 6.65, 0.95, 1.05], [2.55, 5.05, -0.85, 0.85], [-2.5, 5.15, 0.75, 0.9], [-1.5, 5.05, -2.1, 0.85], [1.35, 5.0, 2.2, 0.85]];
+    const tones = [mix(LILAC, PEARL, 0.35), PEARL, mix(AQUA, PEARL, 0.35), mix(ORCHID, PEARL, 0.35), SILVER, mix(LILAC, BLUSH, 0.45)];
+    for (const [k, [x, y, z, r]] of clouds.slice(0, S(d, 12, 8, 4)).entries()) puff(m, x, y, z, r, tones[k % 6], d, 0.82);
     // weeping strands of little silver leaves, ending above head height
     const n = S(d, 26, 12, 8);
     for (let k = 0; k < n; k++) {
@@ -91,7 +93,7 @@ PROPS.moonwillow = {
       if (d === 0 && k % 3 === 0) { m.color(MOONGLOW, 0.95).ball(x, low - 0.18, z, 0.09, 0.11, 0.09, 6, 4); }
     }
     m.set({ sway: 0.25 });
-    if (d < 2) for (let k = 0; k < S(d, 18, 8); k++) { const a = k * 2.4, t = (k + 0.5) / S(d, 18, 8), [x, z] = at(a, 3.2 * Math.sqrt(t)); m.color(k & 1 ? MOONGLOW : BLUSH, 0.85).ball(x, 6.95 - t * 1.25, z, 0.16, 0.16, 0.16, 5, 3); }
+    if (d < 2) for (let k = 0; k < S(d, 18, 8); k++) { const a = k * 2.4, t = (k + 0.5) / S(d, 18, 8), [x, z] = at(a, 3.0 * Math.sqrt(t)); m.color(k & 1 ? MOONGLOW : BLUSH, 0.85).ball(x, 8.05 - t * 1.9, z, 0.16, 0.16, 0.16, 5, 3); }
     m.set({ sway: 0 });
   },
 };
@@ -110,24 +112,40 @@ PROPS.mooncave = {
   shadows: [{ x: 0, z: -1, r: 7.6, h: 5, k: 0.3, solid: 1 }],
   solids: [...caveWall, { x: 0, z: 0, r: 4.6, y0: 5.4, y1: 6.5, platform: 1 }],
   build(m, d) {
-    const D = CAVE.door, nu = S(d, 48, 20, 14), nv = S(d, 10, 5, 5), split = S(d, 4, 2, 2) / S(d, 10, 5, 5), outer = dome(7.9, 6.9), inner = dome(6.6, 5.7, 0.55);
-    const skin = (u, v) => mix(mix(INDIGO, VIOLET, Math.min(1, v * 2.2)), mix(LILAC, mix(MINT, PEARL, 0.4), Math.max(0, v - 0.55) * 2.2), Math.max(0, v - 0.3) * 1.3 + Math.sin(u * 40) * 0.05);
+    const D = CAVE.door, nu = S(d, 32, 18, 14), nv = S(d, 10, 5, 5), split = S(d, 4, 2, 2) / S(d, 10, 5, 5), outer = dome(7.7, 6.8), inner = dome(6.6, 5.7, 0.55);
     const sky = (u, v) => mix(mix(VIOLET, INDIGO, 0.5), NIGHT, Math.min(1, v * 1.6));
+    // the outside is cut stone: flat facets, each its own shade, mossy towards the top
+    const STONE = [mix(VIOLET, SILVER, 0.45), mix(VIOLET, SILVER, 0.7), mix(INDIGO, SILVER, 0.5), mix(VIOLET, PEARL, 0.55)];
+    const hill = (a0, a1, v0, cols, rows) => {
+      const P = (i, j) => { const a = a0 + ((a1 - a0) * i) / cols, v = v0 + ((1 - v0) * j) / rows, p = outer(a, v), q = 1 + 0.055 * Math.sin(a * 23 + j * 2.7) * Math.sin(j * 5.1 + a * 11) * (1 - v); return [p[0] * q, p[1], p[2] * q]; };
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+        const v = v0 + ((1 - v0) * (j + 0.5)) / rows, base = STONE[(i * 7 + j * 3) % 4], tone = v > 0.62 ? mix(base, mix(MINT, PEARL, 0.25), Math.min(1, (v - 0.62) * 3.2)) : base;
+        const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), e = P(i, j + 1);
+        m.color(tone); m.tri3(a, b, e); if (j < rows - 1) { m.color(mix(tone, PEARL, 0.12)); m.tri3(b, c, e); }
+      }
+    };
+    const cols = S(d, 26, 16, 12), rows = S(d, 7, 5, 4), cut = Math.round(rows * 0.4);
+    hill(D, TAU - D, 0, cols, rows); hill(-D, D, cut / rows, Math.max(2, Math.round((cols * D) / Math.PI)), rows - cut);
     const wall = (f, flip, tone) => {
       sheet(m, (u, v) => f(D + u * (TAU - 2 * D), v), nu, nv, { flip, tone });
       sheet(m, (u, v) => f(-D + u * 2 * D, split + v * (1 - split)), Math.max(2, Math.round(nu * D / Math.PI)), nv - Math.round(split * nv), { flip, tone });
     };
-    m.color(VIOLET); wall(outer, false, skin);
     m.color(NIGHT, 0.12); wall(inner, true, sky);
-    // the mouth: a chunky lilac lip that joins the two skins
+    // the mouth: an arch of round stones over where the two skins part
+    const boulder = (x, y, z, r, tone, moss = 0) => m.ball(x, y, z, r, r * 0.82, r * 0.9, S(d, 8, 6, 5), S(d, 6, 4, 4), (cp) => (cp > 0.55 && moss ? mix(tone, MINT, moss) : cp > 0 ? mix(tone, PEARL, cp * 0.35) : deep(tone, -cp * 0.22)));
     const mid = (a, v) => { const p = outer(a, v), q = inner(a, v); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2]; };
-    const steps = S(d, 9, 5, 3), lip = [
-      ...Array.from({ length: steps }, (_, k) => mid(D, (k / (steps - 1)) * split)),
-      ...Array.from({ length: steps }, (_, k) => mid(D - (k / (steps - 1)) * 2 * D, split)),
-      ...Array.from({ length: steps }, (_, k) => mid(-D, split - (k / (steps - 1)) * split)),
-    ].filter((p, k, list) => !k || Math.hypot(p[0] - list[k - 1][0], p[1] - list[k - 1][1], p[2] - list[k - 1][2]) > 0.05);
-    m.color(mix(LILAC, PEARL, 0.25)).tube(lip, 0.72, S(d, 9, 6, 4));
-    if (d < 2) for (let k = 1; k < lip.length - 1; k += S(d, 2, 3)) { const p = lip[k], out = [p[0] * 0.25, Math.max(0.15, p[1] - 2.4) * 0.5, p[2] * 0.14 + 0.5]; m.set({ gloss: 1, sparkle: 0.8 }).color(k & 1 ? AQUA : ORCHID, 0.5); shard(m, p, out, 0.9 + (k % 3) * 0.3, 0.24, 5, k & 1 ? AQUA : ORCHID); m.set({ gloss: 0, sparkle: 0 }); }
+    const up = cut / rows, steps = S(d, 5, 4, 3);
+    const lip = [
+      ...Array.from({ length: steps }, (_, k) => mid(D, (k / steps) * up)),
+      ...Array.from({ length: steps + 1 }, (_, k) => mid(D - (k / steps) * 2 * D, up)),
+      ...Array.from({ length: steps }, (_, k) => mid(-D, up - ((k + 1) / steps) * up)),
+    ];
+    for (const [k, [x, y, z]] of lip.entries()) boulder(x, y + 0.25, z, (d ? 0.95 : 0.72) + ((k * 5) % 3) * 0.1, STONE[(k * 3) % 4], k === steps + Math.floor(steps / 2) ? 0.6 : 0);
+    // boulders heaped round the foot, the two biggest beside the way in
+    const n0 = S(d, 14, 10, 6);
+    for (let k = 0; k < n0; k++) { const a = D + 0.12 + (k / (n0 - 1)) * (TAU - 2 * D - 0.24), big = k === 0 || k === n0 - 1, r = big ? 1.55 : 0.75 + ((k * 7) % 4) * 0.22, [x, z] = at(a, big ? 7.5 : 7.6); boulder(x, r * 0.3, z, r, STONE[(k * 3 + 1) % 4], k % 3 === 0 ? 0.7 : 0); }
+    for (const s of [-1, 1]) { const [x, z] = at(s * (D + 0.14), 8.1); crystalClump(m, d, x, 0.7, z, 1.3, s > 0 ? AQUA : ORCHID, [x * 0.04, 1, z * 0.04]); }
+    if (d < 2) { m.color(MOONGLOW, 0.9); m.push(0, 0, 0); const top = outer(0, up + 0.12); starGem(m, 0, top[1] + 0.35, top[2] * 1.02 + 0.15, 0.55, BUTTER, 0.25, 0.85); m.pop(); }
     // crystals breaking out of the hill
     const n = S(d, 13, 9, 5);
     for (let k = 0; k < n; k++) {
@@ -137,8 +155,8 @@ PROPS.mooncave = {
     crystalClump(m, d, 0, 6.6, 0, 2.3, PEARL);
     if (d === 2) return;
     // inside: clusters round the floor and hanging from the roof, and a glowing geode at the back
-    for (let k = 0; k < S(d, 11, 4); k++) {
-      const a = D + 0.5 + (k / S(d, 11, 4)) * (TAU - 2 * D - 1), [x, z] = at(a, 5.85), col = CHOIR_COL[(k * 3) % 7];
+    for (let k = 0; k < S(d, 9, 4); k++) {
+      const a = D + 0.5 + (k / S(d, 9, 4)) * (TAU - 2 * D - 1), [x, z] = at(a, 5.85), col = CHOIR_COL[(k * 3) % 7];
       crystalClump(m, d, x, -0.05, z, 0.8 + (k % 3) * 0.3, light(col, 0.25), [-x * 0.05, 1, -z * 0.05]);
     }
     for (let k = 0; k < S(d, 12, 3); k++) { const a = k * 2.4, p = inner(a, 0.5 + (k % 4) * 0.1), col = [AQUA, ORCHID, BUTTER, BLUSH][k % 4]; m.set({ gloss: 1, sparkle: 1 }).color(col, 0.7); shard(m, p, [-p[0] * 0.04, -1, -p[2] * 0.04], 0.9 + (k % 3) * 0.35, 0.2, 5, col); m.set({ gloss: 0, sparkle: 0 }); }
@@ -186,13 +204,16 @@ PROPS.moonarch = {
     m.color(SILVER).loft(Array.from({ length: n + 1 }, (_, k) => { const t = k / n; return { p: gate(t), rx: thick(t), rz: thick(t) * 0.72, col: mix(mix(VIOLET, SILVER, Math.min(1, Math.sin(t * Math.PI) * 1.6)), PEARL, Math.sin(t * Math.PI) ** 3) }; }), S(d, 16, 8, 6), { capA: false, capB: false });
     m.set({ gloss: 1 }).color(GOLD, 0.25);
     for (const z of [1, -1]) m.tube(Array.from({ length: n + 1 }, (_, k) => { const t = 0.03 + (k / n) * 0.94, p = gate(t); return [p[0], p[1], z * thick(t) * 0.76]; }), 0.085, S(d, 6, 4, 3));
+    for (const t of d > 1 ? [] : [0.11, 0.24, 0.37, 0.63, 0.76, 0.89]) m.loft([-0.016, 0.016].map((e) => ({ p: gate(t + e), rx: thick(t) * 1.1, rz: thick(t) * 0.82 })), S(d, 16, 8), { capA: false, capB: false });
     m.set({ gloss: 0 });
+    if (d === 0) for (const [k, t] of [0.175, 0.305, 0.435, 0.565, 0.695, 0.825].entries()) { const [x, y] = gate(t), col = [AQUA, BLUSH, BUTTER][k % 3]; for (const z of [1, -1]) m.color(col, 0.8).ball(x, y, z * thick(t) * 0.74, 0.2, 0.2, 0.12, 8, 5); }
     for (const s of [-1, 1]) {
       const x = s * ARCH.half;
       m.color(VIOLET); rev(m, x, 0, [[-0.4, 1.3], [0.35, 1.25], [0.45, 1.05, PEARL], [0.9, 0.9, PEARL], [1.05, 1.0, LILAC], [1.2, 0.7, LILAC], [1.25, 0.05, SILVER]], S(d, 20, 9, 7));
       if (d < 2) { m.color(MOONGLOW, 0.95).ball(x, 0.75, 1.0, 0.24, 0.24, 0.16, 8, 6); m.color(MOONGLOW, 0.95).ball(x, 0.75, -1.0, 0.24, 0.24, 0.16, 8, 6); for (let k = 0; k < S(d, 4, 2); k++) { const [a, b] = at(k * 1.6 + 0.6, 0.85); crystalClump(m, d + 1, x + a, 1.1, b, 0.6, k & 1 ? AQUA : ORCHID); } }
     }
-    m.set({ gloss: 1 }); crescent(m, -0.1, 11.4, 0, 1.55, 0.6, BUTTER, 0.8, S(d, 22, 12, 8)); starGem(m, 0.95, 11.5, 0, 0.45, PEARL, 0.25, 0.9); m.set({ gloss: 0 });
+    m.set({ gloss: 1 }); m.color(GOLD, 0.3); rev(m, 0, 0, [[9.5, 0.55], [9.85, 0.3], [10.05, 0.42], [10.1, 0.02]], S(d, 12, 8, 6));
+    crescent(m, -0.05, 11.55, 0, 1.55, 0.7, mix(BUTTER, PEARL, 0.25), 0.9, S(d, 22, 12, 8), Math.PI * 0.18); starGem(m, 0.75, 11.45, 0, 0.5, PEARL, 0.3, 0.95); m.set({ gloss: 0 });
     if (d === 2) return;
     for (const [t, drop, col] of [[0.27, 1.2, BLUSH], [0.5, 1.35, AQUA], [0.73, 1.2, ORCHID], ...(d ? [] : [[0.38, 2.0, BUTTER], [0.62, 2.0, BUTTER]])]) {
       const [x, y] = gate(t); m.set({ sway: 0.3 });
@@ -283,18 +304,17 @@ PROPS.moondock = {
   },
 };
 
-// ---------------------------------------------------------------- crescent benches
-const SEAT = Array.from({ length: 11 }, (_, k) => -1.25 + (k / 10) * 2.5);
+// ---------------------------------------------------------------- moon-cradle benches
 PROPS.moonbench = {
-  shadows: [{ x: 0, z: -0.4, r: 1.6, h: 0.9, k: 0.35 }],
-  solids: [-0.95, 0, 0.95].map((a) => ({ x: Math.sin(a) * 1.55, z: 1.4 - Math.cos(a) * 1.55, r: 0.45, y0: -0.5, y1: 0.55 })),
+  shadows: [{ x: 0, z: -0.3, r: 1.5, h: 1.2, k: 0.35 }],
+  solids: [-0.85, 0, 0.85].map((x) => ({ x, z: 0, r: 0.48, y0: -0.5, y1: 0.55 })),
   build(m, d) {
-    const arc = (R, y, lift) => SEAT.map((a) => [Math.sin(a) * R, y + lift * Math.cos(a * 1.26), 1.4 - Math.cos(a) * R]);
-    const taper = (pts, r) => pts.map((p, k) => ({ p, rx: r * (0.25 + 0.75 * Math.sin(((k + 0.6) / (pts.length + 0.2)) * Math.PI)) }));
-    m.color(mix(BUTTER, PEARL, 0.4)).loft(taper(arc(1.55, 0.5, 0), 0.34), S(d, 12, 7, 5));
-    m.color(LILAC).loft(taper(arc(1.95, 0.92, 0.42), 0.24), S(d, 10, 6, 4));
+    // a great crescent, horns up, to lean back into
+    m.set({ gloss: 1 }); crescent(m, 0, 1.6, -0.5, 1.45, 0.42, mix(BUTTER, PEARL, 0.3), 0.45, S(d, 18, 10, 6), Math.PI / 2); m.set({ gloss: 0 });
+    m.color(VIOLET); rbox(m, 0, 0.2, 0.02, 2.5, 0.22, 0.95, { seg: S(d, 16, 10, 6), bevel: 0.08 });
+    m.color(mix(LILAC, PEARL, 0.25)); rbox(m, 0, 0.38, 0.04, 2.3, 0.2, 0.82, { seg: S(d, 16, 10, 6), bevel: 0.09 });
     if (d === 2) return;
-    for (const a of [-0.8, 0.8]) { const x = Math.sin(a) * 1.55, z = 1.4 - Math.cos(a) * 1.55; m.color(VIOLET); rev(m, x, z, [[-0.2, 0.22], [0.12, 0.14], [0.45, 0.11]], S(d, 8, 5)); m.color(SILVER).tube([[x, 0.4, z - 0.15], [x * 1.22, 1.1, z - 0.35]], 0.07, 4); }
-    if (d === 0) for (const [a, c] of [[-0.6, BLUSH], [0, AQUA], [0.6, BLUSH]]) { const R = 1.95, y = 0.92 + 0.42 * Math.cos(a * 1.26); m.push(Math.sin(a) * R, 0, 1.4 - Math.cos(a) * R, -a); starGem(m, 0, y + 0.05, 0.27, 0.22, c, 0.08, 0.7); m.pop(); }
+    for (const x of [-0.95, 0.95]) { m.color(SILVER); rev(m, x, 0.02, [[-0.2, 0.24], [0.04, 0.2], [0.12, 0.11], [0.24, 0.13]], S(d, 8, 5)); }
+    if (d === 0) { for (const s of [-1, 1]) { m.set({ gloss: 1 }); starGem(m, s * 1.36, 1.95, -0.45, 0.2, s > 0 ? BLUSH : AQUA, 0.1, 0.8); m.set({ gloss: 0 }); } m.color(BLUSH).ball(-0.75, 0.68, -0.14, 0.3, 0.24, 0.17, 9, 6); m.color(AQUA).ball(0.75, 0.68, -0.14, 0.3, 0.24, 0.17, 9, 6); }
   },
 };

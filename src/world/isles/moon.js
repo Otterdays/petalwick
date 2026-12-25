@@ -19,8 +19,8 @@ const at = (cx, cz, a, r) => [cx + Math.sin(a) * r, cz + Math.cos(a) * r];
 const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
 
 /** lamps beside the paths: [x, z] */
-export const LAMPS = [[27, 21.2], [31.8, 12.8], [14.1, 13.7], [18.9, 5.3], [-7, -10], [-12.5, -1], [9, -4], [-5.8, 9], [-21, 10.5], [-9, 25], [10, 18.5], [-6.5, -20]];
-const BENCHES = [[13.5, 22.5, 0, 12], [-9.5, -24.5, CHOIR.x, CHOIR.z], [9.5, -30, POOL.x, POOL.z], [-21, 36, WILLOW.x, WILLOW.z], [-51, -6, OBS.x, OBS.z]];
+export const LAMPS = [[27, 21.2], [31.8, 12.8], [14.1, 13.7], [18.9, 5.3], [2.8, -10], [-14, -2], [-7.5, -19], [3, -16.5], [18.4, 0.4], [9, 19], [-4.5, 21.8], [-19, 23], [-18, 13]];
+const BENCHES = [[13.5, 22.5, 0, 12], [-11.5, -27.5, CHOIR.x, CHOIR.z], [9.5, -33, POOL.x, POOL.z], [-21.5, 37, WILLOW.x, WILLOW.z], [-51, -6, OBS.x, OBS.z]];
 /** hand-placed groups that frame the views: [prop, x, z, size, variant] */
 const GROUPS = [
   ['mooncrystal', 49, 33, 1.5, 0.05], ['moonbloom', 46.5, 35.5, 1.3, 0.3], ['moonbloom', 39, 17.5, 1.1, 0.5], ['mooncrystal', 38, 16, 1, 0.3],   // beside the gate

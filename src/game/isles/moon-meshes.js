@@ -32,11 +32,12 @@ export function buildSky(d = 0) {
   // --- the dome, open in a slit at the front (+z) so the telescope can look out
   const shell = (k, a, v) => { const p = v * Math.PI / 2, r = Math.cos(p) * R * k; return [Math.sin(a) * r, DOME + Math.sin(p) * H * k, Math.cos(a) * r]; };
   const span = (u) => SLIT + u * (TAU - 2 * SLIT);
-  use('soft', 1); sheet(m, (u, v) => shell(1, span(u), v * 0.97), seg, rows, { tone: (u, v) => mix(mix(LILAC, SILVER, v), PEARL, Math.max(0, v - 0.7) * 2) });
+  use('soft', 1); sheet(m, (u, v) => shell(1, span(u), v * 0.97), seg, rows, { tone: (u, v) => mix(mix(VIOLET, LILAC, Math.min(1, v * 1.8)), PEARL, Math.max(0, v - 0.45) * 1.7) });
   use('soft', 1); sheet(m, (u, v) => shell(0.93, span(u), v * 0.97), S(d, 24, 14), S(d, 6, 4), { flip: true, tone: (u, v) => mix(INDIGO, NIGHT, v) });
   use('metal', 1, GOLD);
   for (const a of [SLIT, TAU - SLIT]) m.tube(Array.from({ length: S(d, 11, 6) }, (_, k, n = S(d, 11, 6)) => shell(0.985, a, (k / (n - 1)) * 0.96)), 0.24, S(d, 7, 4));
-  if (d === 0) for (let k = 1; k < 8; k++) { use('metal', 1, GOLD).tube(Array.from({ length: 9 }, (_, q) => shell(1.008, SLIT + (k / 8) * (TAU - 2 * SLIT), (q / 8) * 0.95)), 0.07, 4); }
+  for (let k = 1; k < 8; k++) use('metal', 1, GOLD).tube(Array.from({ length: S(d, 8, 5) }, (_, q, n = S(d, 8, 5)) => shell(1.012, SLIT + (k / 8) * (TAU - 2 * SLIT), (q / (n - 1)) * 0.95)), 0.11, S(d, 4, 3));
+  for (let k = 0; k < 8; k++) { const a = span((k + 0.5) / 8), p = shell(1.035, a, 0.34 + (k & 1) * 0.2); m.push(p[0], p[1], p[2], a); use('glow', 1, k & 1 ? BUTTER : PEARL); starGem(m, 0, 0, 0, 0.42 - (k & 1) * 0.1, k & 1 ? BUTTER : PEARL, 0.12, 0); m.pop(); }
   use('metal', 1, GOLD).torus(0, DOME + 0.12, 0, R + 0.02, 0.18, seg, S(d, 6, 4), 0, TAU, 'y');
   use('soft', 1, VIOLET); rev(m, 0, 0, [[DOME + H * 0.985, 1.05], [DOME + H * 1.05, 0.85, LILAC], [DOME + H * 1.14, 0.45, PEARL], [DOME + H * 1.2, 0.02, PEARL]], S(d, 18, 10));
   use('glow', 1, BUTTER); crescent(m, -0.05, DOME + H * 1.2 + 1.0, 0, 0.95, 0.34, BUTTER, 0, S(d, 14, 8));
@@ -46,12 +47,12 @@ export function buildSky(d = 0) {
   const [sx, sy, sz] = SCOPE, g = S(d, 20, 11);
   for (const s of [-1, 1]) { use('soft', 1, VIOLET).loft([{ p: [s * 1.45, DOME + 0.2, sz], rx: 0.45, rz: 0.75 }, { p: [s * 1.45, sy - 0.2, sz], rx: 0.3, rz: 0.5 }, { p: [s * 1.45, sy + 0.35, sz], rx: 0.18, rz: 0.3 }], S(d, 10, 6)); use('metal', 1, GOLD).ball(s * 1.45, sy, sz, 0.5, 0.42, 0.42, S(d, 10, 6), S(d, 7, 5)); }
   const barrel = (z0, z1, r0, r1, col, mat = 'soft') => use(mat, 2, col).loft([{ p: [sx, sy, sz + z0], rx: r0 }, { p: [sx, sy, sz + z1], rx: r1 }], g);
-  barrel(-2.6, 0.4, 0.85, 1.0, PEARL); barrel(0.4, 3.6, 1.0, 1.16, LILAC); barrel(3.6, 5.6, 1.16, 1.28, PEARL); barrel(-3.3, -2.6, 0.4, 0.75, VIOLET);
+  barrel(-2.6, 0.4, 0.85, 1.0, PEARL); barrel(0.4, 3.6, 1.0, 1.16, INDIGO); barrel(3.6, 5.6, 1.16, 1.28, PEARL); barrel(-3.3, -2.6, 0.4, 0.75, GOLD);
   for (const [z, r] of [[-2.6, 0.86], [0.4, 1.03], [3.6, 1.2], [5.6, 1.31]]) use('metal', 2, GOLD).torus(sx, sy, sz + z, r, 0.14, g, S(d, 7, 4), 0, TAU, 'z');
   use('glow', 2, AQUA).ball(sx, sy, sz + 5.55, 1.18, 1.18, 0.3, g, S(d, 9, 6), (cp, nx, nz) => mix(AQUA, ORCHID, Math.max(0, nx)));
   use('metal', 2, GOLD).tube([[sx, sy, sz - 3.3], [sx, sy - 0.1, sz - 3.8], [sx, sy + 0.35, sz - 4.2]], 0.18, S(d, 8, 5));
   use('metal', 2, VIOLET).tube([[sx + 0.95, sy + 0.55, sz - 1.6], [sx + 0.95, sy + 0.55, sz + 1.4]], 0.24, S(d, 9, 5));
-  if (d === 0) for (let k = 0; k < 4; k++) { use('glow', 2, k & 1 ? BUTTER : PEARL); starGem(m, sx, sy + 1.2, sz - 0.6 + k * 0.9, 0.17, k & 1 ? BUTTER : PEARL, 0.08, 0); }
+  if (d === 0) for (let k = 0; k < 4; k++) { use('glow', 2, k & 1 ? BUTTER : PEARL); starGem(m, sx, sy + 1.22, sz + 0.7 + k * 0.8, 0.2, k & 1 ? BUTTER : PEARL, 0.08, 0); }
   // --- the orrery: a sun, five worlds on golden arms, and one little moon
   const sunY = OBS.floor + 6.1;
   use('glow', 3, BUTTER).ball(0, sunY, 0, 0.72, 0.72, 0.72, S(d, 18, 10), S(d, 12, 7), (cp) => mix(PEACH, MOONGLOW, cp * 0.5 + 0.5));
@@ -134,18 +135,34 @@ export function buildLanterns(hooks, colors, first, d = 0) {
 // ---------------------------------------------------------------- the moon boat: a crescent with five seats
 export const SEATS = [[0, 0.62, 2.75], [0, 0.62, 1.35], [0, 0.62, -0.05], [0, 0.62, -1.45], [0, 0.62, -2.85]];
 const SEAT_COL = [ROSE, SKY, MINT, LILAC, PEACH];
-const HALF = 5.7, hullY = (z) => 2.5 * Math.pow(Math.abs(z) / HALF, 3.2), hullW = (z) => 1.38 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(z) / HALF, 2.4))) + 0.06;
-const TIP = [[0, hullY(HALF) - 0.15, HALF], [0, hullY(HALF) - 0.15, -HALF]];
-const HANG = [[...TIP[0]], [...TIP[1]], [1.28, -0.2, 0], [-1.28, -0.2, 0]];
-export const boatSkeleton = () => new Skeleton([['hull', -1, 0, 0, 0], ['cloud', 0, 0, -1, 0], ...HANG.map((p, k) => ['lamp' + k, 0, ...p]), ['star', 0, 0, hullY(HALF) + 0.75, HALF - 0.15]]);
+const HALF = 5.9, CREAMY = mix(MOONGLOW, WHITE, 0.15), CRATER = mix(BUTTER, PEACH, 0.22);
+/** the crescent along t = -1..1: where along, how high, how wide. The horns curl up and back in */
+const spine = (t) => { const u = Math.abs(t), s = Math.sign(t); return { z: s * HALF * (Math.sin(u * Math.PI / 2) - 0.17 * Math.max(0, u - 0.7) / 0.3), y: 3.4 * Math.pow(u, 3.3), w: 1.4 * Math.sqrt(Math.max(0, 1 - Math.pow(u, 2.3))) + 0.06 }; };
+const spineAt = (z) => { let lo = 0, hi = 0.93; for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (spine(mid).z < Math.abs(z)) lo = mid; else hi = mid; } return spine(lo * Math.sign(z || 1)); };
+const hullY = (z) => spineAt(z).y, hullW = (z) => spineAt(z).w;
+const TIPS = [1, -1].map((t) => [0, spine(t).y - 0.2, spine(t).z]);
+const HANG = [...TIPS, [1.3, -0.35, 0], [-1.3, -0.35, 0]];
+export const boatSkeleton = () => new Skeleton([['hull', -1, 0, 0, 0], ['cloud', 0, 0, -1, 0], ...HANG.map((p, k) => ['lamp' + k, 0, ...p]), ['star', 0, 0, spine(1).y + 0.75, spine(1).z]]);
 export function buildBoat(d = 0) {
-  const { m, use } = maker(d), n = S(d, 26, 14);
-  // the crescent itself: thick and flat-topped in the middle, both horns curling up to a point
-  const rings = Array.from({ length: n + 1 }, (_, k) => { const t = (k / n) * 2 - 1, z = Math.sin(t * Math.PI / 2) * HALF, w = hullW(z); return { p: [0, hullY(z) - 0.12, z], rx: w, rz: w * 0.72, col: mix(mix(BUTTER, MOONGLOW, Math.abs(t)), PEARL, Math.max(0, Math.abs(t) - 0.75) * 3) }; });
-  use('soft', 0); m.loft(rings, S(d, 18, 10), { wave: (_, th) => [1, Math.cos(th) > 0.55 ? -(Math.cos(th) - 0.55) * 0.75 * 0.9 : 0] });
-  // silver keel line, craters that glow
-  for (const s of [-1, 1]) use('metal', 0, GOLD).tube(Array.from({ length: S(d, 21, 11) }, (_, k, q = S(d, 21, 11)) => { const z = -5.1 + (k / (q - 1)) * 10.2; return [s * hullW(z) * 0.93, hullY(z) + 0.18, z]; }), 0.085, S(d, 7, 4));
-  if (d === 0) for (const s of [-1, 1]) for (const [z, y, r] of [[-2.6, -0.45, 0.32], [-0.9, -0.2, 0.2], [0.5, -0.55, 0.27], [2.2, -0.3, 0.36], [3.6, 0.05, 0.17]]) use('glow', 0, mix(BUTTER, PEACH, 0.3)).torus(s * hullW(z) * 0.955, y + hullY(z), z, r, 0.045, 14, 4, 0, TAU, 'x');
+  const { m, use } = maker(d), n = S(d, 28, 14);
+  // the moon itself: fat and flat-topped in the middle, both horns curling up to a point
+  const rings = Array.from({ length: n + 1 }, (_, k) => { const t = (k / n) * 2 - 1, q = spine(t); return { p: [0, q.y - 0.12, q.z], rx: q.w, rz: q.w * 0.78, col: mix(CREAMY, BUTTER, Math.pow(Math.abs(t), 2)) }; });
+  use('soft', 0); m.loft(rings, S(d, 18, 10), { wave: (_, th) => [1, Math.cos(th) > 0.55 ? -(Math.cos(th) - 0.55) * 0.68 : 0] });
+  // round craters down both sides, and a sleepy face on the front horn
+  for (const s of [-1, 1]) {
+    for (const [z, y, r] of [[-3.3, 0.02, 0.36], [-1.9, -0.55, 0.3], [-0.5, -0.22, 0.46], [1.1, -0.62, 0.27], [2.0, -0.12, 0.34], [-0.9, -0.8, 0.18]]) {
+      const x = s * hullW(z) * Math.sqrt(Math.max(0.1, 1 - (y / (hullW(z) * 0.78)) ** 2));
+      use('soft', 0, CRATER).ball(x * 0.96, y + hullY(z) - 0.12, z, 0.1, r, r, S(d, 10, 7), S(d, 7, 5));
+      if (d === 0) use('soft', 0, mix(CRATER, CREAMY, 0.6)).torus(x * 0.98 + s * 0.04, y + hullY(z) - 0.12, z, r, 0.05, 14, 4, 0, TAU, 'x');
+    }
+    const face = (z, y) => [s * (hullW(z) * Math.sqrt(Math.max(0.1, 1 - ((y - hullY(z) + 0.12) / (hullW(z) * 0.78)) ** 2)) + 0.03), y, z];
+    const fy = hullY(3.9) + 0.05;
+    use('gloss', 0, deep(VIOLET, 0.55)).tube([face(3.45, fy + 0.12), face(3.68, fy - 0.04), face(3.91, fy + 0.12)], 0.05, S(d, 5, 3));
+    use('gloss', 0, deep(VIOLET, 0.55)).tube([face(4.2, fy - 0.3), face(4.38, fy - 0.36), face(4.56, fy - 0.2)], 0.045, S(d, 5, 3));
+    const c = face(3.75, fy - 0.36); use('soft', 0, BLUSH).ball(c[0] - s * 0.04, c[1], c[2], 0.07, 0.17, 0.24, S(d, 10, 6), S(d, 6, 4));
+  }
+  // a golden keel line
+  for (const s of [-1, 1]) use('metal', 0, GOLD).tube(Array.from({ length: S(d, 17, 9) }, (_, k, q = S(d, 17, 9)) => { const z = -4.4 + (k / (q - 1)) * 7.4; return [s * hullW(z) * 0.95, hullY(z) + 0.2, z]; }), 0.085, S(d, 6, 4));
   // five cushions with little backs, and a golden rail either side
   for (const [k, [, sy, z]] of SEATS.entries()) {
     use('soft', 0, SEAT_COL[k]).ball(0, sy - 0.17, z, 0.62, 0.2, 0.5, S(d, 12, 8), S(d, 7, 5));
@@ -169,7 +186,7 @@ export function buildBoat(d = 0) {
     use('glow', 2 + k, col).ball(x, y - drop - 0.28, z, 0.25, 0.3, 0.25, S(d, 12, 7), S(d, 9, 5));
     use('metal', 2 + k, GOLD).ball(x, y - drop - 0.6, z, 0.07, 0.1, 0.07, 5, 4);
   }
-  use('glow', 6, PEARL); starGem(m, 0, hullY(HALF) + 0.75, HALF - 0.15, 0.55, PEARL, 0.22, 0);
-  use('glow', 6, BUTTER); starGem(m, 0, hullY(HALF) + 0.75, HALF - 0.15, 0.28, BUTTER, 0.28, 0);
+  use('glow', 6, PEARL); starGem(m, 0, spine(1).y + 0.75, spine(1).z, 0.55, PEARL, 0.22, 0);
+  use('glow', 6, BUTTER); starGem(m, 0, spine(1).y + 0.75, spine(1).z, 0.28, BUTTER, 0.28, 0);
   return m.packRigged();
 }

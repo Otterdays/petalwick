@@ -84,6 +84,7 @@ export class Moon {
     this.boat.update(dt, near);
     this.float(dt);
     this.orrery(dt); this.telescope(dt);
+    this.sky.tint[3] = 0.3 + (g.env?.night || 0) * 0.7;
     this.sky.write(g.gfx.bones, this.ox, this.hill, this.oz, OBS.ry);
     this.flowers(dt); this.willow(dt); this.choir(dt);
     if (near) this.ambient(dt);
