@@ -32,7 +32,7 @@ export class Swings extends Seats {
   }
   board(p, i) { const ok = super.board(p, i, [9.5, 1.5, -0.2]); if (ok) { this.t = Math.min(this.t, 0); note(this.g, hz(19), 0.4, 0.08); } return ok; }
   riding(p, dt) {
-    if (this.state === 'rest' && !p.ui) { p.prompt = { btn: 'jump', icon: '🚀', text: 'Fly!' }; if (p.pad.hit.jump && p.fairT > 0.5) this.go(); }
+    if (this.state === 'rest' && !p.ui) { if (p.fairT > 1.6) p.prompt = { btn: 'jump', icon: '🚀', text: 'Fly!' }; if (p.pad.hit.jump && p.fairT > 0.5) this.go(); }
   }
   go() { if (this.state !== 'rest') return; this.state = 'fly'; this.t = 0; this.g.fx('whoosh'); [0, 7, 12].forEach((n, k) => note(this.g, hz(n + 12), 0.6, 0.08, 'triangle', k * 0.12)); }
   update(dt, busy) {
@@ -93,7 +93,7 @@ export class Cups extends Seats {
   }
   riding(p) {
     if (p.ui) return;
-    p.prompt = { btn: 'jump', icon: '🌀', text: 'Spin faster' };
+    if (p.fairT > 3) p.prompt = { btn: 'jump', icon: '🌀', text: 'Spin faster' };
     if (p.pad.hit.jump && p.fairT > 0.3 || p.pad.hit.dance) this.press(p);
   }
   exit(p) { const a = Math.atan2(p.x - this.x, p.z - this.z), r = CUPS.r + 1.1; return [this.x + Math.sin(a) * r, this.y + 0.4, this.z + Math.cos(a) * r]; }
@@ -155,7 +155,7 @@ export class Boat extends Seats {
   riding(p, dt) {
     this.lookTo(p, dt, Math.PI, 3); // from the side, where a swing looks its best
     if (p.ui) return;
-    p.prompt = { btn: 'jump', icon: '🦢', text: 'Swing higher' };
+    if (p.fairT > 3) p.prompt = { btn: 'jump', icon: '🦢', text: 'Swing higher' };
     if (p.pad.hit.jump && p.fairT > 0.3 || p.pad.hit.dance) { this.push = Math.min(0.28, this.push + 0.07); note(this.g, hz(9 + this.push * 40), 0.35, 0.08); this.g.rumble(p, 0.2, 0.3, 120); }
   }
   exit(p, i) { const s = this.seatFrame(i).p; return Math.abs(this.th) < 0.12 ? [s[0], this.y + 0.3, this.z + (s[2] > this.z ? 2.2 : -2.2)] : [s[0], s[1] - 0.45, s[2]]; }

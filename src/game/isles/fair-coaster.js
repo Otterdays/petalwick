@@ -40,7 +40,7 @@ export class Coaster extends Seats {
     this.lookTo(p, dt, c.yaw, 2.4);
     if (p.rideCam) p.rideCam[2] = damp(p.rideCam[2], CAM[2] + clamp(c.t[1], -0.7, 0.4) * 0.32, 2, dt); // look down into the drops, a little
     if (this.state === 'wait' && !p.ui) {
-      p.prompt = { btn: 'jump', icon: '🚀', text: 'Go!' };
+      if (p.fairT > 1.6) p.prompt = { btn: 'jump', icon: '🚀', text: 'Go!' };   // before that, the hop-off hint has its say
       if (p.pad.hit.jump && p.fairT > 0.5) this.go();
     }
   }
