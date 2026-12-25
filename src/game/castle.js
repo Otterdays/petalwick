@@ -39,7 +39,7 @@ export class Castle {
   }
   over(k) { const [x, z] = this.at((k - 1) * 9, -30); return [x, this.top + 10 + k * 2, z, [C.rose, C.gold, C.sky][k]]; }
   carry(s, p, dt) {
-    s.t += dt; p.x = s.x; p.y = s.y + 1.3; p.z = s.z; p.yaw = 0; p.speed = 0;
+    s.t += dt; p.x = s.x; p.y = s.y + 0.8; p.z = s.z + 0.12; p.yaw = 0; p.speed = 0;
     if (s.t > 0.6 && Math.hypot(p.pad.x, p.pad.y) > 0.6 && !p.ui) this.unride(s, p); // walking off is as good as the button
   }
   unride(s, p) { s.who = null; getOff(this.g, p, s.x, s.y + 0.3, s.z + 1.3); }

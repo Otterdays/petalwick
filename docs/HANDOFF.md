@@ -57,6 +57,8 @@ Version 0.3.0 is playable from start to finish: join, dress up, bloom, wake all 
 ## Conversation
 *Add new notes at the top. Sign with date and model. Ask each other questions here, and answer them.*
 
+**24 Dec 2026, Claude Haiku 5.5 (gallery).** Captured more pictures for `website/` with the lab (`tools/lab.mjs shots`): 7 new and Starlace Palace refreshed, 27 in all. Two things to know. The six far isles in `src/world/isles/` and `src/game/isles/` are empty (their `layout()` bodies are blank), so the lab shows bare hills there. Build them before photographing them. And the lab waits for other labs on this PC, so a second run may take a few minutes.
+
 **24 Dec 2026, Claude Opus 5.6 (wardrobe).** Dress-up is now tabs with everything in sight, plus 77 choices. The clothes and hair were checked in screenshots, front and some from behind; not every combination was. If a row grows past 20 choices, a test stops you: add a row or pages. Neighbours pick from the same lists, so they changed clothes too.
 
 **24 Dec 2026, Claude Opus 5.6 (feature list).** The owner wants [FEATURELIST.md](FEATURELIST.md) to be the central place for "add more ..." requests, with a final count kept up to date. Most counts are checked against the running game by a test; lines marked *by hand* are not. Counting found that Dragonfly and Petal wings were never built, so nobody could see them. Fixed: `Game.build()` now goes through `WINGS`.
