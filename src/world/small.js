@@ -13,6 +13,8 @@ const STONE = [hex('#CDBBEA'), hex('#B9A0E0'), hex('#D9C8F2')], ROCK = hex('#C4A
 const CORAL = ['#FF7FAE', '#FF9A72', '#FFC3D8', '#B79CFF', '#FFD36B'].map(hex);
 
 /** where each shape of a set piece can be stood on or bumped into */
+/** big flat rounds keep their own count of sides: thinned, a lawn seen from the sky turns into a pentagon */
+function full(m, f) { const q = m.q; m.q = 1; f(); m.q = q; }
 const post = (x, z, r, y1, y0 = -2) => ({ x, z, r, y0, y1 });
 const deck = (x, z, r, y, thick = 0.5) => ({ x, z, r, y0: y - thick, y1: y, platform: 1 });
 const slabAt = (x, z, hx, hz, y1, ry = 0, y0 = -2) => ({ x, z, hx, hz, ry, y0, y1, platform: 1 });
@@ -20,7 +22,7 @@ const shade = (r, h, x = 0, z = 0, k = 0.45) => ({ x, z, r, h, k });
 
 /** a few fat flowers on the ground */
 function posies(m, d, spots, size = 0.3) {
-  if (d > 1) return;
+  if (d) return;
   for (const [k, [x, y, z]] of spots.entries()) {
     if (d === 0) daisy(m, x, y + size * 0.3, z, size * 1.25, LEAF2, 4, k + 0.8, null);
     daisy(m, x, y + size * 0.62, z, size, RAINBOW[(k * 5) % 6], d ? 4 : 5, k, d ? null : GOLD);
@@ -28,6 +30,7 @@ function posies(m, d, spots, size = 0.3) {
 }
 /** a short round-topped tree in the shape of the island's own */
 function puffTree(m, d, x, y, z, h, col, bark = BARK) {
+  if (h < 5 && d === 1) { m.color(bark).tube([[x, y - 0.4, z], [x, y + h * 0.66, z]], h * 0.07, 4, h * 0.045); puff(m, x, y + h * 0.74, z, h * 0.34, col, 2); return; }
   m.color(bark).tube([[x, y - 0.4, z], [x + h * 0.04, y + h * 0.4, z], [x, y + h * 0.66, z]], h * 0.075, S(d, 7, 5, 4), h * 0.045);
   m.set({ sway: 0.35 }); puff(m, x, y + h * 0.76, z, h * 0.27, col, d);
   if (d < 2) { puff(m, x + h * 0.2, y + h * 0.63, z + h * 0.06, h * 0.18, col, d); puff(m, x - h * 0.2, y + h * 0.64, z - h * 0.07, h * 0.2, col, d); }
@@ -55,12 +58,15 @@ function fall(m, d, x, y0, z, drop, width, yaw = 0) {
 function scallop(m, d, up) { // a ribbed fan; up = 0 lies open as a dish, 1 stands as a lid
   const n = S(d, 11, 9, 5), col = up ? C.blush : hex('#FFD6E8');
   m.set({ gloss: 0.7, sparkle: 0.3 });
+  let last = null;
   for (let k = 0; k < n; k++) {
     const a = -1.25 + (k / (n - 1)) * 2.5, s = Math.sin(a), c = Math.cos(a), w = k & 1 ? 0.56 : 0.66;
     const path = up
       ? [[s * 0.2, 0.3, -1.9], [s * 1.9, 2.0, -2.9], [s * 3.3, 1.0 + c * 3.6, -3.1], [s * 3.7, 1.1 + c * 4.7, -2.4]]
       : [[s * 0.2, 0.3, -1.9], [s * 1.7, 0.25, -1.9 + c * 1.6], [s * 3.3, 0.45, -1.9 + c * 3.1], [s * 3.8, 0.95, -1.9 + c * 3.6]];
     m.color(k & 1 ? mix(col, W, 0.45) : col).loft(path.map((p, q) => ({ p, rx: w * [0.3, 0.75, 1, 0.55][q], rz: [0.18, 0.2, 0.22, 0.16][q] })), S(d, 8, 6, 4));
+    if (last) { m.color(mix(col, W, 0.2)); for (let q = 0; q < 3; q++) m.quad(last[q], path[q], path[q + 1], last[q + 1], true); } // the web between the ribs
+    last = path;
   }
   m.set({ gloss: 0, sparkle: 0 });
 }
@@ -93,7 +99,7 @@ PROPS.isletheart = { // stands in the lagoon at sea level
     m.color(PLANK2).cyl(0, -0.3, 0, 0.32, 3.2, S(d, 8, 6, 4), 0.2);
     m.color(C.rose, 0.3); heart3(m, 0, 5.4, 0, 3.0, 1.25, C.rose, S(d, 34, 20, 12));
     m.set({ gloss: 1 }); m.color(GOLD, 0.45); heart3(m, 0, 5.45, 0, 1.55, 1.45, GOLD, S(d, 28, 16, 10)); m.set({ gloss: 0 });
-    if (d < 2) { bowShape(m, 0, 2.9, 0.5, 1.0, C.blush, d); for (let k = 0; k < 9; k++) { const a = k * 2.4, r = 1.6 + (k % 3) * 0.6; daisy(m, Math.sin(a) * r, 0.14, Math.cos(a) * r, 0.34, k & 1 ? W : C.blush, 5, a); } }
+    if (!d) bowShape(m, 0, 2.9, 0.5, 1.0, C.blush, d); if (d < 2) { for (let k = 0; k < 9; k++) { const a = k * 2.4, r = 1.6 + (k % 3) * 0.6; daisy(m, Math.sin(a) * r, 0.14, Math.cos(a) * r, 0.34, k & 1 ? W : C.blush, 5, a); } }
   },
 };
 PROPS.isletheartrose = { // a mound of roses on the ring
@@ -122,9 +128,9 @@ PROPS.isletstar = {
     }
     blob(m, 0, 0.55, 0, 2.7, 0.95, 2.7, col, S(d, 24, 16, 9), S(d, 10, 7, 5));
     if (d === 2) return;
-    for (const s of [-1, 1]) { m.color(C.plum).torus(s * 0.6, 1.5, 1.25, 0.28, 0.07, 8, 4, Math.PI, TAU); m.color(C.blush).ball(s * 1.15, 1.38, 1.55, 0.28, 0.1, 0.2, 6, 4); }
-    m.color(C.plum).torus(0, 1.36, 1.75, 0.26, 0.055, 8, 4, Math.PI * 1.15, Math.PI * 1.85);
-    bowShape(m, 1.5, 1.8, -0.4, 0.8, C.sky, d);
+    for (const s of [-1, 1]) { m.color(C.plum).torus(s * 0.75, 1.52, 0.25, 0.42, 0.11, 10, 4, 0, Math.PI, 'y'); m.color(C.blush, 0.2).ball(s * 1.35, 1.34, 0.95, 0.38, 0.12, 0.3, 9, 5); }
+    m.color(C.plum).torus(0, 1.46, 0.9, 0.42, 0.09, 10, 4, Math.PI, TAU, 'y');
+    if (!d) bowShape(m, 1.4, 1.9, -1.1, 0.95, C.sky, d);
   },
 };
 PROPS.isleturchin = {
@@ -164,7 +170,7 @@ const CRATER = CONE.rise - CONE.pit; // height of the crater floor above the bea
 const slopeAt = (q) => (q > CONE.foot ? 0 : q > CONE.rim ? CONE.rise * ((CONE.foot - q) / (CONE.foot - CONE.rim)) ** 1.15 : CONE.rise - CONE.pit) - CRATER;
 function bigPetal(m, d, a, r0, r1, y0, y1, w, col) {
   const s = Math.sin(a), c = Math.cos(a), at = (t) => r0 + (r1 - r0) * t;
-  m.color(col, 0.15).loft([[0, w * 0.45, 0.25], [0.4, w, 0.2], [0.78, w * 0.85, 0.16], [1, 0.06, 0.05]].map(([t, rx, rz]) => ({ p: [s * at(t), y0 + (y1 - y0) * Math.sin(t * Math.PI * 0.62) / 0.93, c * at(t)], rx, rz, col: mix(col, W, t * 0.35) })), S(d, 10, 7, 5));
+  m.color(col, 0.15).loft([[0, w * 0.45, 0.25], [0.4, w, 0.2], [0.78, w * 0.85, 0.16], [1, 0.06, 0.05]].map(([t, rx, rz]) => ({ p: [s * at(t), y0 + (y1 - y0) * Math.sin(t * Math.PI * 0.62) / 0.93, c * at(t)], rx, rz, col: mix(col, W, t * 0.35) })), S(d, 16, 11, 7));
 }
 PROPS.isletvolcano = { // origin = the crater floor
   shadows: [], solids: [{ x: 0, z: 0, r: 2.1, y0: 0, y1: 1.0, bounce: 1 }],
@@ -173,11 +179,13 @@ PROPS.isletvolcano = { // origin = the crater floor
     if (d < 2) for (let k = 0; k < 7; k++) bigPetal(m, d, (k / 7) * TAU + 0.4, 1.2, 3.7, 0.6, 2.0, 0.8, C.butter);
     blob(m, 0, 0.4, 0, 2.2, 0.65, 2.2, GOLD, S(d, 22, 14, 8), S(d, 9, 6, 4));
     if (d < 2) for (let k = 0; k < 18; k++) { const a = k * 2.4, r = Math.sqrt(k / 18) * 1.8; m.color(k & 1 ? C.peach : C.butter, 0.3).ball(Math.cos(a) * r, 1.05 - r * r * 0.07, Math.sin(a) * r, 0.17, 0.14, 0.17, S(d, 6, 5, 4), 4); }
-    // streams of petals down the sides
+    // streams of blossom tumbling down the sides
     for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * TAU + 0.5, col = k & 1 ? C.rose : C.peach, pts = [], wid = [];
-      for (let q = 0; q <= S(d, 8, 5, 3); q++) { const t = q / S(d, 8, 5, 3), r = CONE.rim - 0.2 + t * 8.2, wob = Math.sin(t * 6 + k) * 0.6 * t; pts.push([Math.sin(a) * r + Math.cos(a) * wob, slopeAt(r) + 0.22, Math.cos(a) * r - Math.sin(a) * wob]); wid.push(0.55 + t * 0.85); }
-      m.set({ sparkle: 0.5 }); ribbon(m, pts, wid, col, mix(col, W, 0.45), 0, 1.6); m.set({ sparkle: 0 });
+      const a = (k / 5) * TAU + 0.5, col = k & 1 ? C.rose : C.peach, n = S(d, 9, 6, 4);
+      for (let q = 0; q < n; q++) {
+        const t = (q + 0.3) / n, r = CONE.rim + t * 8, wob = Math.sin(t * 7 + k * 2) * (0.3 + t), x = Math.sin(a) * r + Math.cos(a) * wob, z = Math.cos(a) * r - Math.sin(a) * wob;
+        m.set({ sparkle: 0.4 }); daisy(m, x, slopeAt(r) + 0.3, z, (0.5 + t * 0.55) * (12 / n) ** 0.45, q % 3 === 2 ? mix(col, W, 0.55) : col, 5, q * 1.7 + k, q % 3 ? null : GOLD); m.set({ sparkle: 0 });
+      }
     }
     // big blooms standing round the rim
     for (let k = 0; k < S(d, 12, 9, 6); k++) {
@@ -186,9 +194,13 @@ PROPS.isletvolcano = { // origin = the crater floor
       daisy(m, x, y + 0.85, z, 0.95, RAINBOW[k % 6], d ? 5 : 6, a, d < 2 ? GOLD : null);
     }
     // the tall heart of the flower, seen from across the sea
-    m.color(hex('#FFF1B8'), 0.3).tube([[0, 0.6, 0], [0.3, 3, 0.1], [0, 5.6, 0]], 0.26, S(d, 8, 6, 4), 0.14);
-    m.color(GOLD, 0.8).ball(0, 8.4, 0, 0.75, 0.75, 0.75, S(d, 14, 10, 6), S(d, 9, 7, 4));
-    m.color(hex('#FFF1B8'), 0.6).tube([[0, 5.4, 0], [0, 7.8, 0]], 0.12, S(d, 6, 5, 4));
+    m.color(hex('#FFF1B8'), 0.3).tube([[0, 0.6, 0], [0.3, 3, 0.1], [0, 5.6, 0], [0, 8, 0]], 0.42, S(d, 9, 6, 4), 0.2);
+    m.color(GOLD, 0.8).ball(0, 8.6, 0, 1.0, 1.0, 1.0, S(d, 16, 12, 9), S(d, 11, 8, 6));
+    if (d < 2) for (let k = 0; k < 5; k++) { // curling stamens round it
+      const a = k * 1.256, s = Math.sin(a), c = Math.cos(a), h = 3.6 + (k % 2) * 1.2;
+      m.color(C.butter, 0.3).tube([[s * 0.3, 0.8, c * 0.3], [s * 1.1, h * 0.65, c * 1.1], [s * 2.1, h, c * 2.1]], 0.13, 5, 0.08);
+      m.color(k & 1 ? C.rose : C.peach, 0.5).ball(s * 2.15, h + 0.15, c * 2.15, 0.36, 0.36, 0.36, 8, 6);
+    }
   },
 };
 
@@ -223,8 +235,8 @@ PROPS.isletcat = {
     }
     m.color(C.rose).ball(3.4, 1.9, 4.06, 0.24, 0.17, 0.14, 9, 6);
     m.color(C.plum).torus(3.18, 1.55, 4.06, 0.2, 0.045, 7, 4, Math.PI, TAU); m.color(C.plum).torus(3.62, 1.55, 4.06, 0.2, 0.045, 7, 4, Math.PI, TAU);
-    bowShape(m, 2.1, 3.55, 3.0, 0.95, C.rose, d);
-    for (let k = 0; k < S(d, 8, 4, 0); k++) { const a = k * 1.3; blob(m, -0.8 + Math.cos(a) * (1 + (k % 3)), 3.45 - (k % 3) * 0.28, -1.2 + Math.sin(a) * 1.6, 0.5, 0.2, 0.45, hex('#A6EBC0'), S(d, 8, 6, 4), 4); }
+    if (!d) bowShape(m, 2.1, 3.55, 3.0, 0.95, C.rose, d);
+    for (let k = 0; k < S(d, 9, 5, 0); k++) { const a = k * 2.4, r = Math.sqrt((k + 0.3) / 9), x = -0.6 + Math.cos(a) * r * 2.6, z = -1.0 + Math.sin(a) * r * 1.8, y = 1.35 + 2.25 * Math.sqrt(Math.max(0, 1 - ((x + 0.4) / 4.6) ** 2 - ((z + 0.9) / 3.4) ** 2)); daisy(m, x, y + 0.04, z, 0.42, k % 3 ? W : C.butter, 5, a, k % 3 ? GOLD : C.peach); }
     posies(m, d, [[-6, 0, -2.4], [5.8, 0, -1.6], [-1.4, 0, -5.4], [2.4, 0, -5]], 0.36);
   },
 };
@@ -247,14 +259,21 @@ PROPS.isletteacup = {
     m.color(GOLD, 0.25).torus(0, 3.6, 0, 4.33, 0.13, g, S(d, 6, 4, 3), 0, TAU, 'y');
     m.set({ gloss: 1, sparkle: 0.7 }).color(hex('#F4A9A0'), 0.12).lathe(0, 0, 0, [[2.68, 3.82], [2.75, 0.05]], g); m.set({ gloss: 0, sparkle: 0 });
     for (let k = 0; k < S(d, 8, 6, 4); k++) { const a = (k / S(d, 8, 6, 4)) * TAU, col = k & 1 ? C.rose : C.sky; m.push(0, 0, 0, a); heart3(m, 0, 2.05, 4.02, 0.55, 0.28, col, S(d, 18, 12, 8)); m.pop(); }
-    BISCUITS.forEach(([x, z, h], k) => {
-      m.color(hex('#F6D29B')).lathe(x, -0.3, z, [[0, 0.8], [h + 0.18, 0.95], [h + 0.3, 0.9], [h + 0.3, 0.05]], S(d, 14, 9, 6));
-      if (d < 2) { m.color([C.rose, C.butter, C.mint, C.lilac, C.peach][k]).lathe(x, h, z, [[0, 0.72], [0.05, 0.6], [0.06, 0.05]], S(d, 14, 9, 6)); m.color(W, 0.2).ball(x, h + 0.1, z, 0.14, 0.08, 0.14, 6, 4); }
+    BISCUITS.forEach(([x, z, h], k) => { // a stack of macarons for every step
+      const n = k + 1, each = (h + 0.1) / n;
+      for (let q = 0; q < S(d, n, 1, 1); q++) {
+        const col = [C.rose, C.butter, C.mint, C.lilac, C.peach][(q + k) % 5], y = d ? -0.1 : -0.1 + q * each, t = d ? h + 0.1 : each;
+        m.color(col).lathe(x, y, z, [[0, 0.7], [t * 0.16, 0.95], [t * 0.38, 0.92], [t * 0.4, 0.78, CREAM], [t * 0.62, 0.78, CREAM], [t * 0.64, 0.92], [t * 0.86, 0.95], [t, 0.7], [t, 0.05]], S(d, 14, 9, 6));
+      }
     });
     // a spoon leaning in, two sugar lumps and lazy steam
     m.set({ gloss: 1 }).color(GOLD, 0.2).tube([[1.2, 2.7, -1], [2.6, 4.1, -2.1], [3.9, 6.2, -3.1]], 0.2, S(d, 8, 6, 4), 0.14); blob(m, 4.05, 6.55, -3.22, 0.42, 0.6, 0.22, GOLD, S(d, 10, 7, 5), S(d, 7, 5, 3)); m.set({ gloss: 0 });
     for (const [x, z, a] of [[5.2, 1.6, 0.4], [5.0, -1.9, 1.1]]) { m.push(x, 0.42, z, a); m.color(W, 0.1); rbox(m, 0, 0, 0, 0.9, 0.9, 0.9, { seg: S(d, 12, 8, 6), bevel: 0.2 }); m.pop(); }
-    m.set({ sway: 1 }); for (let k = 0; k < S(d, 6, 4, 3); k++) { m.color(W, 0.6); blob(m, -0.7 + Math.sin(k * 2) * 0.7, 4.6 + k * 0.75, -0.8 + Math.cos(k * 1.7) * 0.4, 0.55 - k * 0.05, 0.4, 0.55 - k * 0.05, W, S(d, 9, 7, 5), S(d, 6, 5, 4)); } m.set({ sway: 0 });
+    if (d < 2) for (const [x, z, h, ph] of [[-1.6, -0.6, 3.6, 0], [0.1, -1.6, 4.6, 2], [-0.3, 0.9, 3.0, 4]]) { // three curls of steam
+      const n = S(d, 7, 4, 0), pts = Array.from({ length: n }, (_, k) => { const t = k / (n - 1); return [x + Math.sin(t * 5 + ph) * 0.55 * t, 3.3 + t * h, z + Math.cos(t * 4 + ph) * 0.3 * t]; });
+      m.color(W, 0.7); ribbon(m, pts, pts.map((_, k) => 0.04 + Math.sin((k / (n - 1)) * Math.PI) * 0.22), W, mix(W, C.blush, 0.25), 1.3);
+    }
+    m.color(W);
   },
 };
 
@@ -268,12 +287,12 @@ PROPS.isletstones = {
       const h = 2.6 + (k % 3) * 0.55, col = STONE[k % 3], glow = RAINBOW[k % 6];
       m.push(x, 0, z, Math.atan2(-x, -z));
       m.color(col); rbox(m, 0, -0.5, 0, 1.45, h + 0.5, 0.72, { seg: S(d, 20, 12, 8), bevel: 0.34, pow: 3.2, taper: 0.82 });
-      m.color(glow, 0.95); if (k & 1) heart3(m, 0, h * 0.62, 0.34, 0.33, 0.14, glow, S(d, 16, 10, 7)); else star3(m, 0, h * 0.62, 0.34, 0.38, 0.14, glow, S(d, 20, 10, 10));
+      m.color(glow, 0.95); if (d < 2) if (k & 1) heart3(m, 0, h * 0.62, 0.34, 0.33, 0.14, glow, S(d, 16, 10, 7)); else star3(m, 0, h * 0.62, 0.34, 0.38, 0.14, glow, S(d, 20, 10, 10));
       if (d < 2) blob(m, 0.1, h + 0.02, 0, 0.55, 0.16, 0.34, hex('#A6EBC0'), S(d, 8, 6, 4), 4);
       m.pop();
     });
     m.color(STONE[2]).lathe(0, -0.3, 0, [[0, 2.9], [0.65, 2.7], [0.8, 2.45], [0.81, 0.05]], S(d, 28, 18, 10));
-    m.set({ sparkle: 0.6 }).color(C.butter, 0.7).extrude(starOutline(1.55, 0.72).map(([a, b]) => [a, b]), 0.02, 0, 0.53, 0); m.set({ sparkle: 0 });
+    m.set({ sparkle: 0.6 }).color(C.butter, 0.7); daisy(m, 0, 0.52, 0, 1.7, C.butter, 5, -Math.PI / 2, null); m.set({ sparkle: 0 });
     m.color(C.butter, 0.8).torus(0, 0.52, 0, 1.95, 0.07, S(d, 28, 18, 10), 4, 0, TAU, 'y');
     // the moon gate behind, tall enough to steer by
     for (const s of [-1, 1]) boulder(m, s * 3.4, -0.4, -8.2, [[0, 0.95], [2.4, 0.7], [4.8, 0.62], [5.4, 0.35]], S(d, 12, 8, 6), STONE[1], s + 2);
@@ -321,7 +340,7 @@ PROPS.isletlight = {
   build(m, d) {
     const g = S(d, 22, 14, 9);
     boulder(m, 0, -0.5, 0, [[0, 4.3], [1.2, 4.0], [3.0, 3.7, mix(ROCK, W, 0.3)], [3.8, 3.4, hex('#A6EBC0')]], g, ROCK, 1, 0.07);
-    CRAG.forEach(([x, z, h], k) => boulder(m, x, -0.5, z, [[0, 1.6], [h * 0.6 + 0.3, 1.45], [h + 0.5, 1.3, hex('#D9C8F2')]], S(d, 12, 8, 6), STONE[k % 3], k * 2, 0.08));
+    CRAG.forEach(([x, z, h], k) => boulder(m, x, -0.5, z, [[0, 1.6], [h * 0.6 + 0.2, 1.48], [h + 0.3, 1.4, mix(STONE[k % 3], W, 0.15)], [h + 0.5, 1.15, hex('#D9C8F2')], [h + 0.52, 0.05, hex('#C9EBD8')]], S(d, 12, 8, 6), STONE[k % 3], k * 2, 0.08));
     for (let k = 0; k < 6; k++) { const r0 = 1.55 - k * 0.11; m.color(k & 1 ? C.rose : W).lathe(0, 3.3 + k * 1.15, 0, [[0, r0], [1.15, r0 - 0.11]], g, { capB: k === 5 }); }
     m.color(CREAM).lathe(0, 10.15, 0, [[0, 0.95], [0.25, 1.75], [0.45, 1.75], [0.47, 0.9]], g);
     if (d < 2) { for (let k = 0; k < 10; k++) { const a = (k / 10) * TAU; m.color(W).cyl(Math.sin(a) * 1.6, 10.6, Math.cos(a) * 1.6, 0.07, 0.6, 4); } m.color(C.rose).torus(0, 11.2, 0, 1.6, 0.08, g, 4, 0, TAU, 'y'); }
@@ -342,11 +361,15 @@ PROPS.isletarch = {
     ...[-1, 1].flatMap((s) => [slabAt(s * 6.1, 0, 1.7, 1.9, 10.2, 0, 8.8), slabAt(s * 9, 0, 1.3, 1.9, 8.4, 0, 6.6)])],
   build(m, d) {
     const G = ARCH.gap, g = S(d, 16, 11, 7), n = S(d, 16, 10, 6);
-    for (const s of [-1, 1]) boulder(m, s * G, -0.6, 0, [[0, 3.6], [1.6, 2.6], [5, 2.2, mix(ROCK, W, 0.2)], [8, 2.5], [8.8, 1.6]], g, ROCK, s * 3, 0.13);
+    for (const s of [-1, 1]) {
+      boulder(m, s * G, -0.6, 0, [[0, 3.6], [1.6, 2.6], [2.6, 2.55, STONE[2]], [3.0, 2.35, STONE[1]], [5, 2.2, mix(ROCK, W, 0.2)], [5.4, 2.4, STONE[2]], [5.9, 2.25, STONE[1]], [8, 2.5], [8.8, 1.6]], g, ROCK, s * 3, 0.13);
+      if (d < 2) for (let k = 0; k < 4; k++) { const a = k * 1.9 + s, r = 2.55, y = 1.8 + k * 1.5; blob(m, s * G + Math.sin(a) * r, y, Math.cos(a) * r, 0.75, 0.34, 0.75, hex('#A6EBC0'), S(d, 8, 6, 4), 4); daisy(m, s * G + Math.sin(a) * (r + 0.25), y + 0.36, Math.cos(a) * (r + 0.25), 0.45, RAINBOW[(k * 2 + s + 1) % 6], 5, k); }
+    }
     // the span
     const path = Array.from({ length: n + 1 }, (_, k) => { const a = Math.PI * (1 - k / n), c = Math.cos(a), s = Math.sin(a); return { p: [c * G, 6 + s * 4.1, 0], rx: 1.45 + Math.abs(c) * 0.75, rz: 2.0, col: mix(ROCK, STONE[2], s) }; });
     m.color(ROCK).loft(path, S(d, 14, 10, 6));
-    m.color(hex('#A6EBC0')); rbox(m, 0, ARCH.top - 0.5, 0, 9, 0.5, 4.3, { seg: S(d, 22, 14, 10), bevel: 0.2 });
+    full(m, () => { m.color(hex('#A6EBC0')); rbox(m, 0, ARCH.top - 0.55, 0, 9, 0.55, 4.3, { seg: S(d, 26, 18, 12), bevel: 0.3, pow: 3 }); });
+    if (d < 2) for (let k = 0; k < S(d, 14, 8, 0); k++) { const a = (k / S(d, 14, 8, 0)) * TAU; blob(m, Math.cos(a) * 4.2, ARCH.top - 0.4, Math.sin(a) * 2.0, 0.8, 0.45, 0.7, k & 1 ? LEAF : hex('#A6EBC0'), S(d, 8, 6, 4), 4); }
     for (const s of [-1, 1]) { blob(m, s * 6.2, 9.85, 0, 2.3, 0.5, 2.15, hex('#A6EBC0'), g, S(d, 7, 5, 4)); blob(m, s * 9.2, 8.2, 0, 2.0, 0.45, 2.1, hex('#A6EBC0'), g, S(d, 7, 5, 4)); }
     puffTree(m, d, -3.4, ARCH.top, -0.8, 3.6, hex('#FFA2C8')); puffTree(m, d, 3.6, ARCH.top, -0.9, 2.8, hex('#C9A8FF'));
     // a rainbow keyhole hanging under the middle
@@ -355,8 +378,9 @@ PROPS.isletarch = {
     m.color(C.rose, 0.7); heart3(m, 0, 7.3, 0, 0.75, 0.35, C.rose, S(d, 24, 14, 10));
     if (d < 2) for (let k = 0; k < 16; k++) { // flowers trailing from the span
       const t = (k + 0.5) / 16, a = Math.PI * (1 - t), x = Math.cos(a) * G * 0.93, y = 6 + Math.sin(a) * 4.1 - 1.3, len = 0.7 + (k * 7 % 5) * 0.32, z = k & 1 ? 1.7 : -1.7;
-      ribbon(m, [[x, y + 0.6, z], [x + 0.1, y - len * 0.5, z], [x, y - len, z]], [0.16, 0.2, 0.05], LEAF2, LEAF, 0.8);
-      daisy(m, x, y - len - 0.05, z, 0.34, RAINBOW[k % 6], 5, k);
+      ribbon(m, [[x, y + 0.8, z], [x + 0.14, y - len * 0.5, z], [x, y - len, z]], [0.22, 0.3, 0.05], LEAF2, LEAF, 0.8);
+      daisy(m, x, y - len - 0.05, z, 0.5, RAINBOW[k % 6], 5, k);
+      daisy(m, x + 0.12, y - len * 0.45, z + Math.sign(z) * 0.14, 0.34, RAINBOW[(k + 3) % 6], 5, k + 1, null);
     }
     posies(m, d, [[-G - 0.4, 2.4, 2.9], [G + 0.4, 2.4, 2.9], [0, ARCH.top, 1.4], [1.8, ARCH.top, 1], [-1.4, ARCH.top, 1.3]], 0.34);
   },
@@ -416,7 +440,7 @@ PROPS.isletswing = {
     m.set({ sway: 0.9 });
     for (const s of [-1, 1]) m.color(C.cream).tube([[2.2 + s * 0.65, 7.9, 0.3], [2.2 + s * 0.65, 1.15, 0.3]], 0.05, 4);
     m.color(C.rose); rbox(m, 2.2, 0.9, 0.3, 1.8, 0.22, 0.75, { seg: S(d, 14, 9, 6), bevel: 0.09 });
-    if (d < 2) { bowShape(m, 1.55, 2.2, 0.42, 0.4, C.butter, d); bowShape(m, 2.85, 2.2, 0.42, 0.4, C.sky, d); heart3(m, 2.2, 1.0, 0.7, 0.25, 0.12, C.blush, 12); }
+    if (!d) { bowShape(m, 1.55, 2.2, 0.42, 0.4, C.butter, d); bowShape(m, 2.85, 2.2, 0.42, 0.4, C.sky, d); } if (d < 2) { heart3(m, 2.2, 1.0, 0.7, 0.25, 0.12, C.blush, 12); }
     m.set({ sway: 0 });
     posies(m, d, [[-3.6, 0, 1.6], [-0.6, 0, 2.8], [4.2, 0, -1.4], [0.6, 0, -2.6]], 0.36);
   },
@@ -433,7 +457,7 @@ PROPS.isletgeode = {
   build(m, d) {
     const g = S(d, 14, 9, 6);
     for (const [k, [x, z, h]] of [[-4.4, -1.2, 2.8], [-3.2, -4, 4.4], [0, -5, 5.2], [3.2, -4, 4.2], [4.4, -1.2, 2.6]].entries()) {
-      boulder(m, x, -0.5, z, [[0, 2.0], [h * 0.5, 1.85], [h * 0.86, 1.4, mix(STONE[k % 3], W, 0.25)], [h + 0.4, 0.6]], g, STONE[k % 3], k * 3, 0.16);
+      boulder(m, x, -0.5, z, [[0, 2.0], [h * 0.5, 1.85], [h * 0.86, 1.4, mix(STONE[k % 3], W, 0.25)], [h + 0.45, 0.75], [h + 0.75, 0.05, mix(STONE[k % 3], W, 0.5)]], g, STONE[k % 3], k * 3, 0.16);
       const inx = -x * 0.2, inz = -(z + 1) * 0.2; // crystals lining the inside of the cracked stone
       for (let q = 0; q < S(d, 4, 2, 0); q++) crystal(m, d, x + inx + (q - 1.5) * 0.5, 0.2 + (q & 1) * 0.5 * h * 0.4, z + inz + 0.3, 1.1 + (q % 3) * 0.4, 0.28, 0.5, Math.atan2(inx, inz) + (q - 1.5) * 0.4, [C.lilac, C.sky, C.blush][q % 3]);
     }
@@ -463,7 +487,7 @@ PROPS.isletbottle = {
       m.color(C.rose, 0.3); for (const [x, z] of [[-1.5, 0.7], [-0.9, 0.3], [-0.2, 0.45], [0.35, 0.0], [0.8, -0.45]]) m.ball(x, 0.09, z, 0.13, 0.03, 0.13, 7, 4);
       m.tube([[1.15, 0.1, -0.95], [1.85, 0.1, -0.35]], 0.09, 5); m.tube([[1.85, 0.1, -0.95], [1.15, 0.1, -0.35]], 0.09, 5);
       m.color(C.lilac).torus(-1.6, 0.09, -0.6, 0.45, 0.06, 12, 4, 0, TAU, 'y'); daisy(m, -1.6, 0.06, -0.6, 0.3, C.sky, 5, 0);
-      m.color(GOLD, 0.4).extrude(starOutline(0.3, 0.14).map(([a, b]) => [a, b]), 0.02, 0.1, 0.1, -0.9);
+      m.color(GOLD, 0.4); daisy(m, 0.1, 0.09, -0.9, 0.4, GOLD, 5, -Math.PI / 2, null);
     }
     m.pop();
     if (d === 2) return;
@@ -517,35 +541,37 @@ PROPS.isletstep = { // one stone, at sea level: swimmers walk straight up onto i
   shadows: [], solids: [{ x: 0, z: 0, r: 1.3, y0: -3, y1: -0.02, platform: 1 }],
   build(m, d, v) {
     const col = RAINBOW[Math.floor(v * 6) % 6];
-    boulder(m, 0, -1.6, 0, [[0, 0.8], [1.62, 1.45, mix(STONE[0], W, 0.35)], [1.7, 1.28, mix(col, W, 0.55)]], S(d, 20, 10, 8), STONE[Math.floor(v * 3) % 3], v * 9, 0.04);
-    if (d === 0) daisy(m, 0, 0.09, 0, 0.62, col, 5, v * 6, GOLD);
+    full(m, () => boulder(m, 0, -1.6, 0, [[0, 0.8], [1.62, 1.45, mix(STONE[0], W, 0.35)], [1.7, 1.28, mix(col, W, 0.55)]], S(d, 16, 10, 8), STONE[Math.floor(v * 3) % 3], v * 9, 0.04));
+    if (d === 0) daisy(m, 0, 0.09, 0, 0.62, col, 5, v * 6, null);
   },
 };
 
 // ================================================================== the floating gardens
 /** a lawn on a point of rock, with roots and trailing vines. The lawn's top is y = 0. */
 function floatRock(m, d, R, seed, rock = STONE[0], lawn = hex('#A6EBC0')) {
-  const g = S(d, 30, 18, 10);
+  const g = S(d, 22, 15, 11);
   m.ao = null;
-  boulder(m, 0, 0, 0, [[-R * 1.25, 0.15, mix(rock, C.plum, 0.25)], [-R * 0.92, R * 0.3, mix(rock, C.plum, 0.14)], [-R * 0.62, R * 0.55], [-R * 0.3, R * 0.8, mix(rock, W, 0.12)], [-1.0, R * 0.98, mix(rock, W, 0.3)]], g, rock, seed, 0.11);
-  m.color(lawn).lathe(0, 0, 0, [[-1.25, R * 0.95, mix(lawn, C.plum, 0.2)], [-0.75, R * 1.06], [-0.2, R * 1.04, mix(lawn, W, 0.2)], [0, R * 0.95], [0.02, 0.05]], g);
+  full(m, () => {
+    boulder(m, 0, 0, 0, [[-R * 1.25, 0.15, mix(rock, C.plum, 0.25)], [-R * 0.92, R * 0.3, mix(rock, C.plum, 0.14)], [-R * 0.62, R * 0.55], [-R * 0.3, R * 0.8, mix(rock, W, 0.12)], [-1.0, R * 0.98, mix(rock, W, 0.3)]], g, rock, seed, 0.11);
+    m.color(lawn).lathe(0, 0, 0, [[-1.25, R * 0.95, mix(lawn, C.plum, 0.2)], [-0.75, R * 1.06], [-0.2, R * 1.04, mix(lawn, W, 0.2)], [0, R * 0.95], [0.02, 0.05]], g);
+  });
   for (let k = 0; k < S(d, 4, 3, 2); k++) { const a = k * 1.9 + seed, r = R * (0.42 + (k % 2) * 0.16), x = Math.cos(a) * r, z = Math.sin(a) * r; boulder(m, x, 0, z, [[-R * (1.0 + (k % 3) * 0.18), 0.05], [-R * 0.7, R * 0.16], [-R * 0.35, R * 0.3]], S(d, 8, 6, 4), mix(rock, W, k * 0.07), k, 0.18); }
   if (d > 1) return;
-  for (let k = 0; k < S(d, 11, 6, 0); k++) { // hanging roots
+  for (let k = 0; k < S(d, 8, 4, 0); k++) { // hanging roots
     const a = k * 2.4 + seed, r = R * (0.45 + (k % 4) * 0.13), x = Math.cos(a) * r, z = Math.sin(a) * r, top = -R * 0.55 + (r / R) * R * 0.35, len = 2.2 + (k * 7 % 5) * 0.8;
     m.set({ sway: 0.5 }).color(hex('#B9827E')).tube([[x, top, z], [x * 1.08, top - len * 0.5, z * 1.08], [x * 1.04, top - len, z * 1.04]], 0.14, 4, 0.02); m.set({ sway: 0 });
   }
-  for (let k = 0; k < S(d, 13, 7, 0); k++) { // vines over the edge, ending in a flower
-    const a = (k / S(d, 13, 7, 0)) * TAU + seed, x = Math.cos(a) * R * 1.02, z = Math.sin(a) * R * 1.02, len = 1.4 + (k * 5 % 4) * 0.8;
+  for (let k = 0; k < S(d, 10, 5, 0); k++) { // vines over the edge, ending in a flower
+    const a = (k / S(d, 10, 5, 0)) * TAU + seed, x = Math.cos(a) * R * 1.02, z = Math.sin(a) * R * 1.02, len = 1.4 + (k * 5 % 4) * 0.8;
     ribbon(m, [[x, -0.3, z], [x * 1.06, -len * 0.5, z * 1.06], [x * 1.03, -len, z * 1.03]], [0.45, 0.32, 0.06], LEAF2, LEAF, 0.7);
-    if (k % 2 === 0) daisy(m, x * 1.04, -len * 0.55 + 0.12, z * 1.04, 0.36, RAINBOW[k % 6], 5, k);
+    if (!d && k % 2 === 0) daisy(m, x * 1.04, -len * 0.55 + 0.12, z * 1.04, 0.36, RAINBOW[k % 6], 5, k);
   }
 }
 const floatShadow = (R) => [shade(R, 3, 0, 0, 0.22)];
 const floatDeck = (R) => ({ x: 0, z: 0, r: R * 0.98, y0: -1.8, y1: 0.02, platform: 1 });
 /** flowers round the rim, leaving the front open to land */
 function rim(m, d, R, n = 18, seed = 0) {
-  if (d > 1) return;
+  if (d) return;
   const many = S(d, n - 4, n >> 2, 0);
   for (let k = 0; k < many; k++) {
     const a = (k / many) * TAU + seed, x = Math.sin(a) * R * 0.88, z = Math.cos(a) * R * 0.88; if (z > R * 0.6) continue;
@@ -607,7 +633,7 @@ const LANTERNS = [[0, 9.5, -1, 1.5], [-6, 6.4, -3, 1.0], [5.6, 7.4, -4, 1.1], [-
 function paperLantern(m, d, x, y, z, r, col) {
   const g = S(d, 16, 10, 7);
   m.color(col, 0.85).lathe(x, y - r, z, [[0, r * 0.45], [r * 0.35, r * 0.88], [r, r], [r * 1.65, r * 0.88], [r * 2, r * 0.45]], g, { capB: false });
-  m.color(GOLD, 0.3).cyl(x, y + r * 0.94, z, r * 0.5, r * 0.2, g); m.cyl(x, y - r * 1.14, z, r * 0.5, r * 0.2, g);
+  if (d < 2) { m.color(GOLD, 0.3).cyl(x, y + r * 0.94, z, r * 0.5, r * 0.2, g); m.cyl(x, y - r * 1.14, z, r * 0.5, r * 0.2, g); }
   if (d < 2) { m.color(GOLD, 0.5).tube([[x, y - r * 1.1, z], [x, y - r * 1.9, z]], r * 0.05, 3); m.color(C.rose, 0.4).ball(x, y - r * 2.05, z, r * 0.16, r * 0.22, r * 0.16, 6, 4); }
 }
 PROPS.isletlantern = {
@@ -616,7 +642,7 @@ PROPS.isletlantern = {
     const R = 9;
     floatRock(m, d, R, 2.2, STONE[2], hex('#8FD8C0'));
     m.color(C.lilac).lathe(0, -0.3, -1, [[0, 1.2], [0.8, 0.55], [7.2, 0.3], [8, 0.55]], S(d, 12, 8, 6));
-    for (const [k, [x, y, z, r]] of LANTERNS.entries()) { m.set({ sway: k ? 0.6 : 0 }); paperLantern(m, d, x, y, z, r, [C.rose, C.butter, C.peach, C.sky, C.lilac, C.mint][k % 6]); } m.set({ sway: 0 });
+    for (const [k, [x, y, z, r]] of LANTERNS.entries()) { if (d === 2 && k > 4) continue; m.set({ sway: k ? 0.6 : 0 }); paperLantern(m, d, x, y, z, r, [C.rose, C.butter, C.peach, C.sky, C.lilac, C.mint][k % 6]); } m.set({ sway: 0 });
     for (const s of [-1, 1]) { m.color(W).cyl(s * 4.2, -0.2, 4.6, 0.16, 3.6, S(d, 8, 6, 4)); paperLantern(m, d, s * 4.2, 3.9, 4.6, 0.5, C.butter); }
     if (d < 2) { m.color(C.rose).tube([[-4.2, 3.3, 4.6], [-2, 2.7, 4.6], [0, 2.55, 4.6], [2, 2.7, 4.6], [4.2, 3.3, 4.6]], 0.05, 4); for (let k = -3; k <= 3; k++) { const x = k * 1.1, y = 2.55 + (k / 3.8) ** 2 * 0.75; m.color(RAINBOW[(k + 3) % 6], 0.2).tri3([x - 0.35, y, 4.6], [x, y - 0.65, 4.6], [x + 0.35, y, 4.6], true); } }
     rim(m, d, R, 16, 0.1);
@@ -726,13 +752,14 @@ PROPS.isletraft = { // lily rafts, big enough to stand on
   shadows: [],
   solids: [{ x: 0, z: 0, r: 2.3, y0: -3, y1: -0.02, platform: 1 }, { x: 4.1, z: 1.4, r: 1.6, y0: -3, y1: -0.02, platform: 1 }, { x: -2.2, z: 3.6, r: 1.4, y0: -3, y1: -0.02, platform: 1 }],
   build(m, d, v) {
+    if (d === 2) { for (const [x, z, r] of [[0, 0, 2.5], [4.1, 1.4, 1.75], [-2.2, 3.6, 1.55]]) full(m, () => m.color(hex('#86E3A8')).lathe(x, 0, z, [[0.1, r], [0.12, 0.05]], 7)); return; }
     for (const [k, [x, z, r, a]] of [[0, 0, 2.5, 0], [4.1, 1.4, 1.75, 2], [-2.2, 3.6, 1.55, 4], [2.4, -3.2, 0.9, 1], [-3.8, -0.6, 0.75, 5]].entries()) {
       if (d > 1 && k > 2) continue;
       if (d && k > 2) continue;
-      m.color(k & 1 ? hex('#6FDDA6') : hex('#86E3A8')).loft([{ p: [x, -0.25, z], rx: r * 0.9 }, { p: [x, 0.05, z], rx: r * 1.05 }, { p: [x, 0.14, z], rx: r, col: hex('#A6EBC0') }], S(d, k > 2 ? 9 : 16, 10, 7), { flat: true, capA: false, wave: (_, th) => [1 - Math.max(0, 1 - Math.abs(Math.atan2(Math.sin(th - a), Math.cos(th - a))) * 3.2) * 0.55] });
+      full(m, () => m.color(k & 1 ? hex('#6FDDA6') : hex('#86E3A8')).loft([{ p: [x, -0.25, z], rx: r * 0.9 }, { p: [x, 0.05, z], rx: r * 1.05 }, { p: [x, 0.14, z], rx: r, col: hex('#A6EBC0') }], S(d, k > 2 ? 9 : 14, 10, 8), { flat: true, capA: false, wave: (_, th) => [1 - Math.max(0, 1 - Math.abs(Math.atan2(Math.sin(th - a), Math.cos(th - a))) * 3.2) * 0.55] }));
     }
     const col = v < 0.34 ? C.blush : v < 0.67 ? W : C.lilac;
-    for (const [x, z, s] of d ? [[-1, -0.8, 1]] : [[-1, -0.8, 1], [4.6, 1.8, 0.7]]) for (let k = 0; k < S(d, 6, 4, 4); k++) { const a = (k / S(d, 6, 4, 4)) * TAU; ribbon(m, [[x, 0.2, z], [x + Math.sin(a) * 0.55 * s, 0.45 * s, z + Math.cos(a) * 0.55 * s], [x + Math.sin(a) * 0.85 * s, 0.85 * s, z + Math.cos(a) * 0.85 * s]], [0.1 * s, 0.3 * s, 0.02], col, mix(col, W, 0.45), 0, 1.2); }
+    for (const [x, z, s] of d ? [[-1, -0.8, 1]] : [[-1, -0.8, 1], [4.6, 1.8, 0.7]]) for (let k = 0; k < S(d, 5, 4, 4); k++) { const a = (k / S(d, 5, 4, 4)) * TAU; ribbon(m, [[x, 0.2, z], [x + Math.sin(a) * 0.55 * s, 0.45 * s, z + Math.cos(a) * 0.55 * s], [x + Math.sin(a) * 0.85 * s, 0.85 * s, z + Math.cos(a) * 0.85 * s]], [0.1 * s, 0.3 * s, 0.02], col, mix(col, W, 0.45), 0, 1.2); }
     m.color(GOLD, 0.35).ball(-1, 0.45, -0.8, 0.28, 0.22, 0.28, S(d, 8, 6, 4), 4);
   },
 };
@@ -740,8 +767,9 @@ PROPS.isletcoral = {
   shadows: [], solids: [{ x: 0, z: 0, r: 1.1, y0: -3, y1: 1.0 }, { x: 2.3, z: 0.8, r: 0.6, y0: -3, y1: 0.7 }],
   build(m, d, v) {
     const c = (k) => CORAL[(Math.floor(v * 5) + k) % 5];
+    if (d === 2) { for (const [k, [x, z, h]] of [[0, 0, 1.9], [1.2, 0.4, 1.2], [-1.1, -0.5, 1.0]].entries()) m.color(c(k), 0.12).cone(x, 0, z, 0.5, h, 5); return; }
     boulder(m, 0, -1.4, 0, [[0, 2.3], [1.0, 1.7], [1.6, 0.5]], S(d, 11, 7, 5), STONE[0], v * 9, 0.2);
-    for (let k = 0; k < S(d, 5, 3, 3); k++) { // branching coral
+    for (let k = 0; k < S(d, 4, 3, 3); k++) { // branching coral
       const a = k * 2.4 + v * 6, r = k ? 0.9 + (k % 2) * 0.5 : 0, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 1.9 - (k % 3) * 0.4, col = c(k);
       m.color(col, 0.12).tube(d ? [[x * 0.6, -0.4, z * 0.6], [x * 1.1, h, z * 1.1]] : [[x * 0.6, -0.4, z * 0.6], [x, h * 0.55, z], [x * 1.1, h, z * 1.1]], 0.27, S(d, 6, 4, 4), 0.15);
       if (d < 2) blob(m, x * 1.1, h + 0.08, z * 1.1, 0.25, 0.25, 0.25, mix(col, W, 0.25), S(d, 6, 5, 4), 4);
@@ -749,7 +777,7 @@ PROPS.isletcoral = {
     }
     if (d === 2) return;
     // a fan coral and a brain coral
-    m.color(c(2), 0.1); cushion(m, 2.3, 0.3, 0.8, 1.0, 0.24, (th) => 1 + 0.1 * Math.cos(th * 9), S(d, 24, 12, 8), c(2));
+    m.color(c(2), 0.1); cushion(m, 2.3, 0.3, 0.8, 1.0, 0.24, (th) => 1 + 0.1 * Math.cos(th * 9), S(d, 18, 12, 8), c(2));
     blob(m, -1.9, 0.05, -0.9, 0.85, 0.6, 0.85, c(3), S(d, 9, 6, 4), S(d, 6, 4, 3));
   },
 };
@@ -757,6 +785,7 @@ PROPS.isletbuoy = { // a bell buoy: it rings as you pass (src/game/small.js)
   shadows: [], solids: [{ x: 0, z: 0, r: 0.95, y0: -3, y1: 0.55, platform: 1 }, post(0, 0, 0.3, 3.4, 0.5)], lamp: 3.6,
   build(m, d, v) {
     const c = [C.rose, C.sky, C.peach, C.lilac][Math.floor(v * 4) % 4], g = S(d, 13, 8, 6);
+    if (d === 2) { m.color(c).cone(0, -0.3, 0, 1.1, 1.4, 6); m.color(W).cone(0, 0.8, 0, 0.45, 2.6, 5); return; }
     m.set({ gloss: 0.6 }).color(c).lathe(0, -0.6, 0, [[0, 0.5], [0.3, 1.05], [0.75, 1.1], [0.95, 0.9]], g, { capB: false });
     m.color(W).lathe(0, -0.6, 0, [[0.95, 0.9], [1.15, 0.65], [1.17, 0.05]], g); if (!d) m.color(c).torus(0, 0.22, 0, 1.1, 0.11, g, 4, 0, TAU, 'y'); m.set({ gloss: 0 });
     m.set({ sway: 0.5 });
@@ -782,7 +811,7 @@ PROPS.isletneedle = {
 PROPS.isletboat = { // a little boat lying at anchor: climb aboard from the water
   shadows: [], solids: [slabAt(0, -0.2, 1.45, 2.6, 0.5, 0, -3), { x: 0, z: 2.9, r: 0.9, y0: -3, y1: 0.5, platform: 1 }, slabAt(0, -3.3, 1.5, 0.45, -0.02, 0, -3), post(0, 0.5, 0.18, 6, 0.5)],
   build(m, d, v) {
-    const k = Math.floor(v * 5) % 5, hull = [C.rose, C.sky, C.peach, C.lilac, C.mint][k], sail = [C.butter, C.blush, W, C.butter, C.blush][k], seg = S(d, 13, 9, 7);
+    const k = Math.floor(v * 5) % 5, hull = [C.rose, C.sky, C.peach, C.lilac, C.mint][k], sail = [C.butter, C.blush, W, C.butter, C.blush][k], seg = S(d, 11, 9, 7);
     m.color(hull).loft([[-3.2, 1.5, 0.42], [-2.6, 1.75, 0.55], [0, 1.95, 0.65], [2.2, 1.55, 0.6], [3.4, 0.8, 0.5], [4.1, 0.08, 0.3]].map(([z, rx, ry]) => ({ p: [0, 0.02, z], rx, rz: ry })), seg);
     m.color(W).tube([[1.55, 0.3, -3.2], [2.0, 0.34, 0], [1.6, 0.36, 2.2], [0.82, 0.42, 3.4], [0, 0.55, 4.15]], 0.14, S(d, 7, 5, 4));
     m.tube([[-1.55, 0.3, -3.2], [-2.0, 0.34, 0], [-1.6, 0.36, 2.2], [-0.82, 0.42, 3.4], [0, 0.55, 4.15]], 0.14, S(d, 7, 5, 4)); m.tube([[-1.55, 0.3, -3.2], [1.55, 0.3, -3.2]], 0.14, S(d, 7, 5, 4));
@@ -791,7 +820,7 @@ PROPS.isletboat = { // a little boat lying at anchor: climb aboard from the wate
     m.color(BARK).cyl(0, 0.4, 0.5, 0.15, 6.6, S(d, 8, 6, 4), 0.09);
     m.set({ sway: 0.35 });
     const tri = (a, b, c, col) => { m.color(col, 0.08); m.tri3(a, b, c, true); };
-    const n = S(d, 5, 3, 1); // a billowing sail in stripes, and a small one in front
+    const n = S(d, 3, 2, 1); // a billowing sail in stripes, and a small one in front
     for (let q = 0; q < n; q++) { const t0 = q / n, t1 = (q + 1) / n, at = (t) => [[0, 6.6 - t * 5.2, 0.4 - Math.sin(t * Math.PI) * 0.1], [Math.sin(t * Math.PI) * 0.55, 6.6 - t * 5.2, 0.4 - t * 3.1]]; const [a, b] = at(t0), [c, e] = at(t1), col = q & 1 ? W : sail; if (q) tri(a, c, e, col), tri(a, e, b, col); else tri(a, c, e, col); }
     tri([0, 6.2, 0.62], [0, 1.4, 3.7], [0.25, 1.5, 0.65], mix(hull, W, 0.5));
     tri([0, 7.3, 0.5], [0, 6.7, 0.5], [0, 7.0, -0.9], hull);
@@ -805,7 +834,7 @@ PROPS.isletboat = { // a little boat lying at anchor: climb aboard from the wate
 };
 
 // ================================================================== where everything goes
-thrifty(Object.keys(PROPS).filter((k) => k.startsWith('islet')), PROPS, [0.72, 0.56, 0.45]);
+thrifty(Object.keys(PROPS).filter((k) => k.startsWith('islet')), PROPS, [0.66, 0.45, 0.38]);
 /** how high each floating garden is, so its waterfall reaches the sea */
 for (const f of FLOATS) { const def = PROPS['islet' + f.id]; def.deck = () => f.y; }
 
@@ -849,11 +878,11 @@ export function layoutSmall(world, star) {
   at(P.pads, 0, 1.2, 1.3, P.pads.y + 0.3);
 
   // rose mounds round the heart, urchins round the starfish, stepping stones for hopscotch
-  const heart = SMALL.find((i) => i.id === 'heart'), ring = heartOutline(heart.r * 0.82 - 3.8, 14);
+  const heart = SMALL.find((i) => i.id === 'heart'), ring = heartOutline(heart.r * 0.82 - 3.8, 10);
   for (const [k, [a, b]] of ring.entries()) { const x = heart.x + a, z = heart.z - b; if (world.height(x, z) > 0.55) put('isletheartrose', x, z, { v: (k * 0.21) % 1, ry: k, s: 0.85 + (k % 3) * 0.15 }); }
-  for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + 0.63, x = P.star.x + Math.sin(a) * 7.6, z = P.star.z + Math.cos(a) * 7.6; put('isleturchin', x, z, { v: k / 5, s: 1 + (k % 2) * 0.35 }); }
-  for (let k = 0; k < 16; k++) { const a = k * 0.56 + 0.3, d = 8.2 + k * 0.62, x = P.pads.x + Math.sin(a) * d, z = P.pads.z + Math.cos(a) * d; put('isletstep', x, z, { y: 0, v: (k * 0.167 + 0.01) % 1, ry: a }); }
-  { const x = P.pads.x + Math.sin(9.26) * 17.9, z = P.pads.z + Math.cos(9.26) * 17.9; star(x, z, 1.3, 0); }
+  for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + 0.63, x = P.star.x + Math.sin(a) * 7.6, z = P.star.z + Math.cos(a) * 7.6; put('isleturchin', x, z, { v: k / 5, s: 1 + (k % 2) * 0.35 }); }
+  for (let k = 0; k < 13; k++) { const a = k * 0.68 + 0.3, d = 8.2 + k * 0.76, x = P.pads.x + Math.sin(a) * d, z = P.pads.z + Math.cos(a) * d; put('isletstep', x, z, { y: 0, v: (k * 0.167 + 0.01) % 1, ry: a }); }
+  { const x = P.pads.x + Math.sin(9.26) * 18.6, z = P.pads.z + Math.cos(9.26) * 18.6; star(x, z, 1.3, 0); }
   // palms where a beach wants shade
   for (const [id, a, b, s] of [['shell', -6.5, -3, 0.9], ['bottle', 6.6, -3.6, 1], ['heart', -13.6, 4, 1.15], ['heart', 13.6, 4, 1.05], ['teacup', -7.4, -4.6, 1.1], ['forest', 12.6, -7.6, 1.1], ['cat', 7.8, -5.4, 1.2], ['paper', -8.4, -5, 1.1], ['mush', -7.4, -5, 1]]) {
     const [x, z] = local(P[id], a, b); if (world.height(x, z) > 0.4) put('palm', x, z, { v: r(), s, ry: r() * TAU });

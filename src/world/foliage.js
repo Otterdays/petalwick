@@ -85,11 +85,11 @@ PROPS.planthydrangea = {
     if (d) { blob(m, 0, 0.35, 0, 0.95, 0.55, 0.95, G3, 5, 4); for (let k = 0; k < 4; k++) daisy(m, Math.cos(k * 2.1) * (k ? 0.55 : 0), k ? 0.9 : 1.15, Math.sin(k * 2.1) * (k ? 0.55 : 0), 0.42, col, 4, k, null); return; }
     blob(m, 0, 0.38, 0, 0.82, 0.58, 0.82, G3, 8, 5);
     for (let k = 0; k < 6; k++) { const a = k * 1.05 + v * 5, s = Math.sin(a), c = Math.cos(a); ribbon(m, [[s * 0.55, 0.3, c * 0.55], [s * 1.0, 0.62, c * 1.0], [s * 1.35, 0.35, c * 1.35]], [0.08, 0.27, 0.02], k & 1 ? G1 : G3, G2, 0.15); }
-    for (let k = 0; k < 5; k++) {
-      const a = k * 1.57 + v * 7, r = k ? 0.55 : 0, x = Math.cos(a) * r, z = Math.sin(a) * r, y = k ? 0.8 + (k % 2) * 0.14 : 1.14, R = k ? 0.35 : 0.42, c = mix(col, k & 1 ? W : C.lilac, 0.18);
+    for (let k = 0; k < 4; k++) {
+      const a = k * 2.1 + v * 7, r = k ? 0.55 : 0, x = Math.cos(a) * r, z = Math.sin(a) * r, y = k ? 0.8 + (k % 2) * 0.14 : 1.14, R = k ? 0.35 : 0.42, c = mix(col, k & 1 ? W : C.lilac, 0.18);
       m.set({ sway: 0.12 });
       blob(m, x, y, z, R, R * 0.82, R, c, 7, 5, 0.5);
-      for (let q = 0; q < 3; q++) { const t = q * 2.1 + k, up = q ? 0.55 : 1, o = q ? Math.sqrt(1 - up * up) : 0; daisy(m, x + Math.cos(t) * o * R, y + up * R * 0.8, z + Math.sin(t) * o * R, 0.16, mix(c, W, 0.55), 4, t, null); }
+      for (let q = 0; q < 2; q++) { const t = q * 3 + k, up = q ? 0.6 : 1, o = q ? Math.sqrt(1 - up * up) : 0; daisy(m, x + Math.cos(t) * o * R, y + up * R * 0.8, z + Math.sin(t) * o * R, 0.2, mix(c, W, 0.55), 4, t, null); }
       m.set({ sway: 0 });
     }
   },
@@ -102,8 +102,8 @@ PROPS.plantrose = {
     const col = [C.rose, C.blush, C.peach, hex('#FF7FA0')][Math.floor(v * 4) % 4], leaf = hex('#55C295');
     blob(m, 0, 0.45, 0, 0.75, 0.62, 0.75, leaf, d ? 5 : 9, d ? 4 : 6);
     if (!d) { blob(m, 0.48, 0.28, 0.25, 0.45, 0.4, 0.45, leaf, 6, 4); blob(m, -0.45, 0.26, -0.22, 0.48, 0.4, 0.48, leaf, 6, 4); }
-    for (let k = 0; k < (d ? 4 : 8); k++) {
-      const a = k * 2.4 + v * 8, up = 1 - (k / 9) * 0.82, o = Math.sqrt(1 - up * up), x = Math.cos(a) * o * 0.78, z = Math.sin(a) * o * 0.78, y = 0.45 + up * 0.68;
+    for (let k = 0; k < (d ? 4 : 7); k++) {
+      const a = k * 2.4 + v * 8, up = 1 - (k / 8) * 0.82, o = Math.sqrt(1 - up * up), x = Math.cos(a) * o * 0.78, z = Math.sin(a) * o * 0.78, y = 0.45 + up * 0.68;
       daisy(m, x, y, z, d ? 0.24 : 0.21, col, d ? 4 : 5, a, null);
       if (!d) m.color(mix(col, W, 0.2), 0.05).lathe(x, y + 0.01, z, [[0, 0.12], [0.11, 0.1], [0.16, 0.015]], 5, { capB: false });
     }
@@ -156,7 +156,7 @@ PROPS.plantbed = { // v < 0.5 tulips, else lavender
     const tulip = v < 0.5, hue = (k) => (tulip ? [C.rose, C.butter, C.peach, hex('#FF8FC0')][Math.floor(v * 16 + (k > 4 ? 1 : 0)) % 4] : k % 3 ? C.lilac : hex('#A98BF5'));
     m.color(hex('#C9909A')).lathe(0, -0.25, 0, [[0, 1.2], [0.33, 1.1], [0.38, 0.05]], d ? 6 : 12);
     if (d) { for (let k = 0; k < 5; k++) daisy(m, Math.cos(k * 2.4) * (k ? 0.6 : 0), 0.42, Math.sin(k * 2.4) * (k ? 0.6 : 0), 0.33, hue(k + 2), 3, k, null); return; }
-    for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU; daisy(m, Math.cos(a) * 1.02, 0.14, Math.sin(a) * 1.02, 0.2, k & 1 ? CREAM : C.blush, 4, a, null); }
+    for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + 0.3; daisy(m, Math.cos(a) * 1.02, 0.14, Math.sin(a) * 1.02, 0.2, k & 1 ? CREAM : C.blush, 4, a, null); }
     const n = tulip ? 9 : 12;
     for (let k = 0; k < n; k++) {
       const a = k * 2.4, r = Math.sqrt((k + 0.4) / n) * 0.86, x = Math.cos(a) * r, z = Math.sin(a) * r, h = tulip ? 0.58 + (k % 3) * 0.1 : 0.5 + (k % 4) * 0.08;
@@ -278,13 +278,13 @@ export function layoutFoliage(world) {
   const onIsland = (lo, hi) => { const a = r() * TAU, d = Math.sqrt(lo * lo + r() * (hi * hi - lo * lo)); return [Math.cos(a) * d, Math.sin(a) * d]; };
 
   // --- round Mirror Lake: reeds on the bank, water plants in the shallows
-  budget(400, 12, () => { const a = r() * TAU, d = 24 + r() * 12, x = lake.x + Math.cos(a) * d, z = lake.z + Math.sin(a) * d; return group(x, z, 'plantreeds', ['plantreeds', 'plantfern'], 1); });
-  budget(400, 7, () => { const a = r() * TAU, d = 23 + r() * 9, x = lake.x + Math.cos(a) * d, z = lake.z + Math.sin(a) * d; return plant('plantreeds', x, z, { v: 0.67 + r() * 0.32 }, { wet: true }); });
+  budget(400, 8, () => { const a = r() * TAU, d = 24 + r() * 12, x = lake.x + Math.cos(a) * d, z = lake.z + Math.sin(a) * d; return group(x, z, 'plantreeds', ['plantreeds', 'plantfern'], 1); });
+  budget(400, 5, () => { const a = r() * TAU, d = 23 + r() * 9, x = lake.x + Math.cos(a) * d, z = lake.z + Math.sin(a) * d; return plant('plantreeds', x, z, { v: 0.67 + r() * 0.32 }, { wet: true }); });
   // --- the sea shore
-  budget(900, 13, () => { const a = r() * TAU; for (let d = 236; d > 150; d -= 1) { const x = Math.cos(a) * d, z = Math.sin(a) * d, h = world.height(x, z); if (h > 0.5 + r() * 1.2) return group(x, z, r() < 0.5 ? 'plantpampas' : 'plantreeds', ['plantpampas', 'plantreeds'], 1); } return 0; });
+  budget(900, 9, () => { const a = r() * TAU; for (let d = 236; d > 150; d -= 1) { const x = Math.cos(a) * d, z = Math.sin(a) * d, h = world.height(x, z); if (h > 0.5 + r() * 1.2) return group(x, z, r() < 0.5 ? 'plantpampas' : 'plantreeds', ['plantpampas', 'plantreeds'], 1); } return 0; });
   // --- at the foot of trees
   const trees = world.props.slice(0, world.plantFrom).filter((p) => BIG.includes(p.type) && Math.hypot(p.x, p.z) < 205);
-  budget(600, 44, () => {
+  budget(600, 18, () => {
     const t = trees[Math.floor(r() * trees.length)], a = r() * TAU, wood = Math.hypot(t.x + 138, t.z - 58) < 55;
     const lead = wood ? (r() < 0.5 ? 'planttoad' : r() < 0.7 ? 'plantfern' : 'plantlog') : ['plantfern', 'plantfern', 'planthydrangea', 'planttoad', 'plantrose'][Math.floor(r() * 5)];
     const d = (t.type === 'bigshroom' ? 1.6 : 1.1) + R_OF[lead] * 0.8;
@@ -296,18 +296,18 @@ export function layoutFoliage(world) {
     const a = road[k - 5], b = road[k], c = road[k + 5], t = Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]));
     if (Math.abs(t) > 0.16) { const dx = c[0] - a[0], dz = c[1] - a[1], l = Math.hypot(dx, dz) || 1, side = t > 0 ? 1 : -1; bends.push([b[0] + dz / l * side * (ROAD_HALF + 3), b[1] - dx / l * side * (ROAD_HALF + 3)]); }
   }
-  budget(300, 18, () => { const [x, z] = bends[Math.floor(r() * bends.length)]; const lead = ['plantbed', 'plantbed', 'plantrose', 'planthydrangea'][Math.floor(r() * 4)]; return group(x + (r() - 0.5) * 4, z + (r() - 0.5) * 4, lead, [lead === 'plantbed' ? 'plantrose' : lead, 'plantbed'], lead === 'plantbed' ? 1 : 2); });
+  budget(300, 7, () => { const [x, z] = bends[Math.floor(r() * bends.length)]; const lead = ['plantbed', 'plantbed', 'plantrose', 'planthydrangea'][Math.floor(r() * 4)]; return group(x + (r() - 0.5) * 4, z + (r() - 0.5) * 4, lead, [lead === 'plantbed' ? 'plantrose' : lead, 'plantbed'], lead === 'plantbed' ? 1 : 2); });
   // --- willows where there is room, each with something soft at its feet
-  budget(900, 11, () => { const [x, z] = onIsland(50, 196); return group(x, z, 'plantwisteria', ['plantfern', 'planthydrangea', 'plantbed'], 2); });
+  budget(900, 8, () => { const [x, z] = onIsland(50, 196); return group(x, z, 'plantwisteria', ['plantfern', 'planthydrangea', 'plantbed'], 2); });
   // --- ivy stones, plume grass and lavender out in the open
-  budget(900, 14, () => { const [x, z] = onIsland(42, 200); return group(x, z, 'plantivy', ['plantfern', 'plantpampas'], 1); });
-  budget(900, 10, () => { const [x, z] = onIsland(48, 196); return group(x, z, 'plantpampas', ['plantpampas', 'plantbed'], 2); });
-  budget(900, 5, () => { const [x, z] = onIsland(45, 190); return group(x, z, 'plantlog', ['plantfern', 'planttoad'], 2); });
+  budget(900, 8, () => { const [x, z] = onIsland(42, 200); return group(x, z, 'plantivy', ['plantfern', 'plantpampas'], 1); });
+  budget(900, 6, () => { const [x, z] = onIsland(48, 196); return group(x, z, 'plantpampas', ['plantpampas', 'plantbed'], 2); });
+  budget(900, 4, () => { const [x, z] = onIsland(45, 190); return group(x, z, 'plantlog', ['plantfern', 'planttoad'], 2); });
   // --- the welcome: a few showy bushes just outside the plaza, where every game starts
-  budget(500, 10, () => { const [x, z] = onIsland(0, 20), a = Math.atan2(z, x), d = 41 + r() * 9; return group(Math.cos(a) * d, 10 + Math.sin(a) * d, r() < 0.5 ? 'planthydrangea' : 'plantrose', ['plantbed', 'plantfern'], 1); });
+  budget(500, 7, () => { const [x, z] = onIsland(0, 20), a = Math.atan2(z, x), d = 41 + r() * 9; return group(Math.cos(a) * d, 10 + Math.sin(a) * d, r() < 0.5 ? 'planthydrangea' : 'plantrose', ['plantbed', 'plantfern'], 1); });
 
   // --- the edges of the far isles, only where nothing else stands
-  for (const i of ISLES) budget(160, 7, () => {
+  for (const i of ISLES) budget(160, 2, () => {
     const a = r() * TAU, d = i.r * (0.62 + r() * 0.26), x = i.x + Math.cos(a) * d, z = i.z + Math.sin(a) * d;
     const lead = ['plantpampas', 'plantfern', 'planthydrangea', 'plantreeds', 'plantrose'][Math.floor(r() * 5)];
     return group(x, z, lead, [lead, 'plantfern'], 1, { isle: true });
