@@ -2,6 +2,7 @@
 // isle's props (sweet-cake.js, sweet-props.js) and by its moving things (src/game/isles/sweet-meshes.js).
 import { TAU } from '../../core/math.js';
 import { hex, mix, C } from '../../brand.js';
+import { heartOutline } from '../../gfx/meshbuilder.js';
 
 export const W = C.white, CREAM = C.cream, GOLD = C.gold;
 export const S = (d, a, b, c) => (d === 0 ? a : d === 1 ? b : c);
@@ -44,12 +45,12 @@ export function facet(m, a, b, c, from) {
 /** how far a drip hangs below the edge at angle a, 0..1: long fat drops between short ones */
 const hang = (a, n, seed) => {
   const t = a * n / TAU, k = Math.floor(t + 1e-6) % n, f = t - Math.floor(t + 1e-6);
-  const len = 0.35 + 0.65 * Math.abs(Math.sin((k + seed) * 12.9898));
-  return len * Math.pow(Math.sin(f * Math.PI), 1.6);
+  const len = 0.3 + 0.7 * Math.abs(Math.sin((k + seed) * 12.9898)), g = (f - 0.5) / 0.37; // a round-ended drop with a neck of icing either side
+  return Math.abs(g) < 1 ? len * (0.6 * Math.sqrt(1 - g * g) + 0.4 * (1 - g * g)) : 0;
 };
 /** icing poured over the top of a round thing: a rounded lip that runs down the side in drops */
 export function drip(m, x, y, z, R, depth, col, n, d, seed = 0, inner = 0) {
-  const seg = S(d, n * 4, n * 2, Math.max(10, n >> 1)), lo = mix(col, C.plum, 0.08), hi = mix(col, W, 0.35);
+  const seg = S(d, n * 5, n * 2, Math.max(10, n >> 1)), lo = mix(col, C.plum, 0.08), hi = mix(col, W, 0.35);
   const hem = (a) => y - 0.22 - (d < 2 ? hang(a, n, seed) * depth : depth * 0.3);
   // the hanging skirt, fat at the bottom of each drop
   surf(m, seg, S(d, 2, 1, 1), (u, v) => {
@@ -98,21 +99,37 @@ export function strawberry(m, x, y, z, r, d, turn = 0) {
   if (d === 0) for (let k = 0; k < 4; k++) { const a = turn + k * 2.4, h = 0.6 + (k % 3) * 0.38, q = r * (h < 0.8 ? 0.78 : h > 1.3 ? 0.97 : 0.98); m.color(GLOW, 0.3).ball(x + Math.sin(a) * q, y + r * h, z + Math.cos(a) * q, r * 0.08, r * 0.12, r * 0.08, 4, 3); }
 }
 
-/** a candy stripe cane or pole along a path of points: rings alternate colour */
-export function striped(m, pts, r, a, b, seg = 8, band = 0.35, r2 = r) {
-  const rings = [];
-  let len = 0; const L = [0];
-  for (let k = 1; k < pts.length; k++) { len += Math.hypot(...sub(pts[k], pts[k - 1])); L.push(len); }
-  const n = Math.max(1, Math.round(len / band)), at = (t) => {
-    let k = 1; while (k < pts.length - 1 && L[k] < t) k++;
-    const q = (t - L[k - 1]) / (L[k] - L[k - 1] || 1); return pts[k - 1].map((v, i) => v + (pts[k][i] - v) * q);
-  };
-  for (let k = 0; k < n; k++) { // two rings for each band, so the colours meet crisply
-    const col = k & 1 ? b : a;
-    for (const t of [k, k + 1]) rings.push({ p: at((t / n) * len), rx: r + (r2 - r) * (t / n), col });
+/** a candy stripe cane or pole along a path of points: bands alternate colour. The ring is carried along the
+ *  path without twisting, so it can bend right over like a walking stick */
+export function striped(m, pts, r, a, b, seg = 8, band = 0.35, r2 = r, steps = 0) {
+  const L = [0]; for (let k = 1; k < pts.length; k++) L.push(L[k - 1] + Math.hypot(...sub(pts[k], pts[k - 1])));
+  const len = L[L.length - 1], n = steps || Math.max(1, Math.round(len / band));
+  const at = (t) => { let k = 1; while (k < pts.length - 1 && L[k] < t) k++; const q = (t - L[k - 1]) / (L[k] - L[k - 1] || 1); return pts[k - 1].map((v, i) => v + (pts[k][i] - v) * q); };
+  let side = null; const rings = [];
+  for (let k = 0; k <= n; k++) {
+    const t = (k / n) * len, p = at(t), dir = unit(sub(at(Math.min(len, t + 0.05)), at(Math.max(0, t - 0.05))));
+    if (!side) side = unit(cross(Math.abs(dir[1]) > 0.8 ? [0, 0, 1] : [0, 1, 0], dir));
+    else { const d = side[0] * dir[0] + side[1] * dir[1] + side[2] * dir[2]; side = unit([side[0] - dir[0] * d, side[1] - dir[1] * d, side[2] - dir[2] * d]); }
+    rings.push({ p, x: side, y: unit(cross(dir, side)), dir, r: r + (r2 - r) * (k / n) });
   }
-  m.loft(rings, seg, { capA: true, capB: true });
+  for (let k = 0; k < n; k++) {
+    const A = rings[k], B = rings[k + 1], col = k & 1 ? b : a;
+    surf(m, seg, 1, (u, v) => {
+      const q = v ? B : A, c = Math.cos(u * TAU), s = Math.sin(u * TAU), nx = q.x[0] * c + q.y[0] * s, ny = q.x[1] * c + q.y[1] * s, nz = q.x[2] * c + q.y[2] * s;
+      return [q.p[0] + nx * q.r, q.p[1] + ny * q.r, q.p[2] + nz * q.r, nx, ny, nz, col];
+    });
+  }
+  for (const [q, way, col] of [[rings[0], -1, a], [rings[n], 1, (n - 1) & 1 ? b : a]]) { // closed ends
+    const was = m.col; m.col = col;
+    const nx = q.dir[0] * way, ny = q.dir[1] * way, nz = q.dir[2] * way, mid = m.v(q.p[0], q.p[1], q.p[2], nx, ny, nz), first = m.count;
+    for (let k = 0; k <= seg; k++) { const c = Math.cos((k / seg) * TAU) * q.r, s = Math.sin((k / seg) * TAU) * q.r; m.v(q.p[0] + q.x[0] * c + q.y[0] * s, q.p[1] + q.x[1] * c + q.y[1] * s, q.p[2] + q.x[2] * c + q.y[2] * s, nx, ny, nz); }
+    for (let k = 0; k < seg; k++) way > 0 ? m.tri(mid, first + k, first + k + 1) : m.tri(mid, first + k + 1, first + k);
+    m.col = was;
+  }
 }
+
+/** one colour of the same: a tube that stays outward however it bends, tapering from r to r2 */
+export const bent = (m, pts, r, seg, r2 = r) => striped(m, pts, r, m.col, m.col, seg, 1e9, r2, pts.length - 1);
 
 /** a birthday candle with a twisted stripe and a wick; the flame is added by the caller */
 export function candle(m, x, y, z, h, r, col, d) {
@@ -125,14 +142,15 @@ export function candle(m, x, y, z, h, r, col, d) {
 
 /** a flame: a fat teardrop, glowing */
 export function flame(m, x, y, z, r, d = 0) {
-  m.color(hex('#FFC043'), 1).lathe(x, y, z, [[0, r * 0.35], [r * 0.55, r], [r * 1.5, r * 0.62], [r * 2.7, 0.02]], S(d, 8, 6, 5), { capB: false, capA: true });
-  if (d < 2) m.color(hex('#FFF4C2'), 1).ball(x, y + r * 0.85, z, r * 0.5, r * 0.75, r * 0.5, S(d, 6, 5), S(d, 4, 4));
+  const prof = d === 0 ? [[0, r * 0.3], [r * 0.3, r * 0.82], [r * 0.75, r], [r * 1.35, r * 0.74], [r * 2.0, r * 0.36], [r * 2.7, 0.02]] : [[0, r * 0.3], [r * 0.75, r], [r * 1.7, r * 0.52], [r * 2.7, 0.02]];
+  m.color(hex('#FFC043'), 1).lathe(x, y, z, prof, S(d, 9, 7, 5), { capB: false, capA: true });
+  if (d < 2) m.color(hex('#FFF4C2'), 1).ball(x, y + r * 0.85, z + r * 0.62, r * 0.42, r * 0.62, r * 0.42, S(d, 6, 5), 4);
 }
 
 /** a sugared gumdrop */
 export function gumdrop(m, x, y, z, r, col, d) {
   const lo = mix(col, C.plum, 0.12), hi = mix(col, W, 0.45), prof = d === 0 ? [[0, r * 0.92, lo], [r * 0.45, r, col], [r * 1.0, r * 0.74, col], [r * 1.34, r * 0.36, hi], [r * 1.42, 0.02, hi]] : [[0, r * 0.92, lo], [r * 0.8, r * 0.88, col], [r * 1.42, 0.02, hi]];
-  m.set({ sparkle: d < 2 ? 0.55 : 0 }).color(col, 0.1).lathe(x, y - r * 0.1, z, prof, S(d, 9, 7, 5), { capB: false });
+  m.set({ sparkle: d < 2 ? 0.55 : 0 }).color(col, 0.1).lathe(x, y - r * 0.1, z, prof, S(d, 11, 8, 5), { capB: false });
   m.set({ sparkle: 0 });
 }
 
@@ -144,4 +162,10 @@ export function block(m, x, y0, z, hx, hz, y1, ry = 0, bevel = 0.05) {
   for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; m.quad(a[k], a[j], b[j], b[k]); m.quad(b[k], b[j], c[j], c[k]); }
   m.quad(c[0], c[1], c[2], c[3]); m.quad(a[3], a[2], a[1], a[0]);
   m.pop();
+}
+
+/** a puffy heart facing +z: two thicknesses, the front one lighter */
+export function puffHeart(m, x, y, z, s, col, d) {
+  m.color(col, 0.12).extrude(heartOutline(s, S(d, 12, 9, 8)), s * 0.3, x, y, z);
+  if (d === 0) m.color(mix(col, W, 0.35), 0.15).extrude(heartOutline(s * 0.62, 12), s * 0.5, x, y + s * 0.04, z);
 }

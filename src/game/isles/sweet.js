@@ -9,10 +9,9 @@ import { TAU, aff, clamp, damp } from '../../core/math.js';
 import { C, mix, PLAYERS } from '../../brand.js';
 import { BONE0, ROW_W } from '../../gfx/layout.js';
 import { getOn, getOff } from '../rides.js';
-import LAND, { CHOC, POOLS, riverDist } from '../../world/isles/sweet-land.js';
+import LAND, { CHOC, POOLS, riverDist, JETTY, TEACUPS, BAKERY, JELLIES } from '../../world/isles/sweet-land.js';
 import { CAKE, TOP_Y, BIG_CANDLE, CANDLES, candleAt, slidePoint, SLIDE } from '../../world/isles/sweet-cake.js';
-import { riverLine, JETTY, CUPCAKE, CUP_R, CUP_DECK, JELLY_H } from '../../world/isles/sweet-props.js';
-import { TEACUPS, BAKERY, JELLIES } from '../../world/isles/sweet.js';
+import { riverLine, CUPCAKE, CUP_R, CUP_DECK, JELLY_H } from '../../world/isles/sweet-props.js';
 import { buildCups, buildBoats, buildCupcake, buildToppers, buildJellies, buildFlames, PART, CUPS, BOATS, JELLY_TONES } from './sweet-meshes.js';
 
 export const ROWS = [102, 103, 104, 105]; // bone rows of this isle
@@ -26,21 +25,21 @@ const put3 = (B, row, b, x, y, z, yaw = 0, roll = 0, s = 1) => aff(B, row * ROW_
 const rowTint = (B, row, glow, col = C.white) => { const o = row * ROW_W * 4; B[o] = col[0]; B[o + 1] = col[1]; B[o + 2] = col[2]; B[o + 3] = glow; B[o + 4] = 0; };
 const wx = (x) => LAND.x + x, wz = (z) => LAND.z + z;
 
-/** the boats' loop: down one side of the river, round the pond, back up the other side, round the fountain */
+/** the boats' loop: down one side of the river, round the pond, back up the other side, and about below the macarons */
 function makeRoute() {
-  const line = riverLine(10).filter(([x, z]) => POOLS.every((p) => Math.hypot(x - p.x, z - p.z) > p.r - 2.6));
-  const lane = (side) => line.map(([x, z], k) => {
-    const a = line[Math.max(0, k - 1)], b = line[Math.min(line.length - 1, k + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
-    return [x - dz / l * side, z + dx / l * side];
-  });
+  const full = riverLine(10), line = full.slice(23).filter(([x, z]) => POOLS.every((p) => Math.hypot(x - p.x, z - p.z) > p.r - 2.6));
+  const along = (k) => { const a = line[Math.max(0, k - 1)], b = line[Math.min(line.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  const lane = (side) => line.map(([x, z], k) => { const [dx, dz] = along(k); return [x - dz * side, z + dx * side]; });
   const down = lane(-1.45), back = lane(1.45).reverse(); // the jetty is on the right going down
-  const round = (pool, r, from, to) => { // the long way round a pool
+  const round = (pool, r, from, to) => { // the long way round the pond
     const a = Math.atan2(from[0] - pool.x, from[1] - pool.z); let turn = Math.atan2(to[0] - pool.x, to[1] - pool.z) - a;
     turn = ((turn % TAU) + TAU) % TAU; if (turn < Math.PI) turn -= TAU;
     const r0 = Math.hypot(from[0] - pool.x, from[1] - pool.z), r1 = Math.hypot(to[0] - pool.x, to[1] - pool.z);
     return Array.from({ length: 23 }, (_, k) => { const t = (k + 1) / 24, q = a + turn * t, grow = Math.min(1, Math.sin(t * Math.PI) * 2.2), rr = (r0 + (r1 - r0) * t) * (1 - grow) + r * grow; return [pool.x + Math.sin(q) * rr, pool.z + Math.cos(q) * rr]; });
   };
-  const pts = [...down, ...round(POOLS[1], 5.1, down[down.length - 1], back[0]), ...back, ...round(POOLS[0], 4.1, back[back.length - 1], down[0])].map(([x, z]) => [wx(x), wz(z)]);
+  const [dx, dz] = along(0), [sx, sz] = line[0];
+  const about = Array.from({ length: 9 }, (_, k) => { const t = ((k + 1) / 10) * Math.PI, c = 1.45 * Math.cos(t), u = 1.45 * Math.sin(t); return [sx - dz * c - dx * u, sz + dx * c - dz * u]; });
+  const pts = [...down, ...round(POOLS[1], 5.1, down[down.length - 1], back[0]), ...back, ...about].map(([x, z]) => [wx(x), wz(z)]);
   pts.push(pts[0]);
   const len = [0]; for (let k = 1; k < pts.length; k++) len.push(len[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
   const total = len[len.length - 1];
@@ -69,11 +68,10 @@ export class Sweet {
     // boats
     this.route = makeRoute();
     this.boats = Array.from({ length: BOATS }, (_, k) => {
-      const b = { k, s: this.route.dock - k * BOAT_GAP, trip: false, gone: 0, since: k, x: 0, z: 0, yaw: 0, carry: (p) => this.sitBoat(p, b), unride: (p) => this.leaveBoat(p, b) };
+      const b = { k, s: this.route.dock - k * BOAT_GAP, trip: false, left: 0, berth: k, x: 0, z: 0, yaw: 0, carry: (p) => this.sitBoat(p, b), unride: (p) => this.leaveBoat(p, b) };
       this.floatBoat(b);
       return b;
     });
-    this.arrivals = BOATS;
     this.jettyAt = { x: wx(JETTY.x), z: wz(JETTY.z) };
     // the slide
     const top = slidePoint(0), end = slidePoint(1);
@@ -144,19 +142,22 @@ export class Sweet {
     const a = this.route.at(b.s), n = this.route.at(b.s + 1.2); b.x = a[0]; b.z = a[1];
     b.yaw = Math.atan2(n[0] - a[0], n[1] - a[1]);
   }
-  queue() { return this.boats.filter((b) => !b.trip).sort((a, b) => a.since - b.since); }
+  /** the boats tied up, the one at the jetty first */
+  moored() { return this.boats.filter((b) => !b.trip).sort((a, b) => a.berth - b.berth); }
+  berthAt(k) { return this.route.dock - k * BOAT_GAP; }
+  moor(b) { const used = new Set(this.boats.filter((q) => q !== b && !q.trip).map((q) => q.berth)); b.trip = false; b.berth = 0; while (used.has(b.berth)) b.berth++; }
   /** a boat that is waiting, or call an empty one home so nobody ever queues */
   readyBoat() {
-    const q = this.queue().filter((b) => !this.riderOf(b)); if (q.length) return q[0];
-    const spare = this.boats.filter((b) => !this.riderOf(b)).sort((a, b) => b.gone - a.gone)[0];
-    if (spare) { this.moor(spare); spare.s = this.route.dock - (this.queue().length - 1) * BOAT_GAP; this.floatBoat(spare); }
+    const free = this.moored().find((b) => !this.riderOf(b)); if (free) return free;
+    const spare = this.boats.filter((b) => !this.riderOf(b)).sort((a, b) => a.left - b.left)[0];
+    if (spare) { this.moor(spare); spare.s = this.berthAt(spare.berth); this.floatBoat(spare); }
     return spare || null;
   }
-  moor(b) { b.trip = false; b.gone = 0; b.since = this.arrivals++; }
   boardBoat(p, b) {
     if (!b || this.riderOf(b)) b = this.readyBoat();
     if (!b || !getOn(this.g, p, b, { cam: [8, 1.3, -0.34] })) return;
-    b.trip = true; b.gone = 0; this.g.acts.jingle([7, 12, 16], 0.09, 0.08); this.sitBoat(p, b);
+    const T = this.route.total; b.left = ((this.route.dock - b.s) % T + T) % T; if (b.left < T * 0.5) b.left += T; // all the way round
+    b.trip = true; this.g.acts.jingle([7, 12, 16], 0.09, 0.08); this.sitBoat(p, b);
   }
   sitBoat(p, b) {
     p.x = b.x; p.z = b.z; p.y = CHOC + SEAT_BOAT + Math.sin(this.t * 2.2 + b.k) * 0.04; p.yaw = b.yaw; p.vx = p.vy = p.vz = 0; p.speed = SAIL;
@@ -177,21 +178,21 @@ export class Sweet {
   }
   leaveBoat(p, b) { const [x, z] = this.ashore(b); getOff(this.g, p, x, this.g.world.surface(x, z, CHOC + 2) + 0.2, z); }
   updateBoats(dt) {
-    const g = this.g, R = this.route, B = g.gfx.bones, waiting = this.queue();
+    const g = this.g, T = this.route.total, B = g.gfx.bones;
     rowTint(B, BOAT_ROW, 0.2);
     for (const b of this.boats) {
       const rider = this.riderOf(b);
       if (b.trip) {
-        const v = rider ? SAIL : SAIL * 1.6, step = v * dt; b.s += step; b.gone += step;
+        const step = Math.min(b.left, (rider ? SAIL : SAIL * 1.6) * dt); b.s += step; b.left -= step;
         if (rider && Math.random() < dt * 8) g.gfx.spawn(b.x - Math.sin(b.yaw) * 1.6, CHOC + 0.1, b.z - Math.cos(b.yaw) * 1.6, (Math.random() - 0.5), 0.9, (Math.random() - 0.5), { size: 0.22, col: CHOC_DROP, life: 0.7, shape: 7, g: 4, add: 0.05 });
-        const home = ((R.dock - waiting.length * BOAT_GAP - b.s) % R.total + R.total) % R.total;
-        if (b.gone > R.total * 0.6 && (home < step * 2 || b.gone > R.total + BOATS * BOAT_GAP)) {
-          this.moor(b); waiting.push(b);
+        if (b.left <= 1e-3) { // home again
+          this.floatBoat(b);
           if (rider) { g.hearts(rider); g.acts.jingle([19, 16, 12, 24], 0.09, 0.08); this.leaveBoat(rider, b); }
+          this.moor(b);
         }
-      } else {
-        const rank = waiting.indexOf(b), ahead = ((R.dock - rank * BOAT_GAP - b.s) % R.total + R.total) % R.total;
-        if (ahead > 0.02 && ahead < R.total - 6) b.s += Math.min(ahead, dt * 5); // drift up the queue
+      } else { // drift to the berth, forwards or back, whichever is nearer
+        const gap = (((this.berthAt(b.berth) - b.s) % T) + T * 1.5) % T - T / 2;
+        b.s += clamp(gap, -3 * dt, 5 * dt);
       }
       this.floatBoat(b);
       put3(B, BOAT_ROW, b.k, b.x, CHOC + 0.06 + Math.sin(this.t * 2.2 + b.k) * 0.04, b.z, b.yaw, Math.sin(this.t * 1.7 + b.k * 2) * 0.04);
@@ -348,7 +349,7 @@ export class Sweet {
       const c = this.freeCup(p); if (c) put(p.x, p.y, p.z, 3, { icon: '🫖', text: 'Ride a teacup', go: () => this.boardCup(p, c) });
     }
     {
-      const near = Math.hypot(p.x - this.jettyAt.x, p.z - this.jettyAt.z), berth = this.queue().find((b) => !this.riderOf(b));
+      const near = Math.hypot(p.x - this.jettyAt.x, p.z - this.jettyAt.z), berth = this.moored().find((b) => !this.riderOf(b));
       if (near < 6.5 && Math.abs(p.y - 3.5) < 2) put(p.x, p.y, p.z, 3, { icon: '⛵', text: 'Sail the river', go: () => this.boardBoat(p, berth) });
       else for (const b of this.boats) if (!this.riderOf(b) && Math.hypot(p.x - b.x, p.z - b.z) < 2.6) put(b.x, p.y, b.z, 2.8, { icon: '⛵', text: 'Climb aboard', go: () => this.boardBoat(p, b) });
     }

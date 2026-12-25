@@ -1,8 +1,8 @@
 // Sweetwhirl Isle: what stands on it. Shapes are in sweet-cake.js and sweet-props.js; layout() places them.
 import { TAU, rng } from '../../core/math.js';
 import { CAKE, TOP_Y, TOP_R, BIG_CANDLE, SPIRAL, SLIDE, slidePoint } from './sweet-cake.js';
-import { RIVER_AT, riverLine, JETTY, HOUSE_BED, CUPCAKE } from './sweet-props.js';
-import LAND, { HILL, POOLS, BRIDGE, CHOC, BANK, riverDist } from './sweet-land.js';
+import { RIVER_AT, riverLine, HOUSE_BED } from './sweet-props.js';
+import { HILL, BRIDGE, CHOC, riverDist, JETTY, TEACUPS, BAKERY, HOUSE, COTTAGES, JELLIES } from './sweet-land.js';
 
 /** animals that live here: [kind, local x, local z, how many]. Kinds are in src/actors/critters.js */
 export const HERDS = [['penguin', -37, 31, 5], ['bunny', 8, -38, 5], ['cat', 27, -18, 3], ['deer', 48, 14, 4], ['hedgehog', -24, -36, 3]];
@@ -15,21 +15,19 @@ export const SPOTS = [
 ];
 
 // where the things you can do are (the game reads these)
-export const TEACUPS = { x: -38, z: -12 };
-export const BAKERY = { x: 18, z: -5, ry: -0.55 };
-export const HOUSE = { x: 36, z: -30, ry: -0.55 };
-export const COTTAGES = [[23, -37, 0.35, 0.3], [45, -21, -1.2, 0.55], [19, -26, 0.95, 0.05]];
-export const JELLIES = [[-6, -37, 1], [-11, -43, 0.85], [-2, -45, 1.15], [-13, -50, 0.95], [-5, -52, 0.8], [2, -37, 0.75]];
+export { TEACUPS, BAKERY, HOUSE, COTTAGES, JELLIES };
 export const STONES = [-4.1, -2.05, 0, 2.05, 4.1].map((o) => [-5 + o * 0.8, 31 + o * 0.6]);
 const DONUT = [-33, -33];
 const LAMPS = [[4, -6.4], [15, -16], [26, -23.5], [-7.6, 0.4], [-19, -9.8], [14, 24.5], [-17, 5.5], [-30.5, -24.5], [-24, -38]];
-const GUMDROPS = [[-10, -24], [11, -30], [42, 11], [-47, -2], [-22, -20], [44, -34], [-56, 14], [8, 51], [38, 46]];
+const GUMDROPS = [[-10, -24], [11, -30], [42, 11], [-47, -2], [-28, -18.5], [44, -34], [-56, 14]];
+/** gumdrops sprouting on the slopes of Soft-Serve Peak, clear of the slide */
+const HILL_DROPS = [[-46.5, 22], [-44, 36], [-33, 40.5], [-22, 33], [-21.5, 24], [-42, 13]];
 
 /** keep trees off everything else */
 const clear = (x, z, gap = 0) => {
   const near = (px, pz, r) => Math.hypot(x - px, z - pz) < r + gap;
   if (riverDist(x, z) < 6.6 + gap) return false;
-  if (near(CAKE.x, CAKE.z, 15) || near(HILL.x, HILL.z, 17) || near(TEACUPS.x, TEACUPS.z, 9.5) || near(BAKERY.x, BAKERY.z, 6.5) || near(HOUSE.x, HOUSE.z, 8) || near(0, 12, 8) || near(...DONUT, 11)) return false;
+  if (near(CAKE.x, CAKE.z, 15) || near(HILL.x, HILL.z, 17) || near(TEACUPS.x, TEACUPS.z, 9.5) || near(BAKERY.x, BAKERY.z, 6.5) || near(HOUSE.x, HOUSE.z, 8) || near(0, 12, 8) || near(...DONUT, 12)) return false;
   if (near(JETTY.x, JETTY.z, 8) || near(BRIDGE.x, BRIDGE.z, 9) || near(-5, 31, 8)) return false;
   if (COTTAGES.some(([cx, cz]) => near(cx, cz, 5)) || JELLIES.some(([jx, jz]) => near(jx, jz, 4)) || LAMPS.some(([lx, lz]) => near(lx, lz, 1.5)) || GUMDROPS.some(([gx, gz]) => near(gx, gz, 2))) return false;
   if (x < 6 && z < 6 && Math.abs(x - z) < 9) return false; // the causeway comes in here
@@ -58,6 +56,8 @@ export function layout(world, put, star, isle) {
   for (const [x, z] of LAMPS) if (riverDist(x, z) > 5.2) put('sweetlamp', x, z, { ry: r() * TAU });
   for (const [k, [x, z]] of GUMDROPS.entries()) put('sweetgumdrop', x, z, { v: (k * 0.37) % 1, s: 0.9 + r() * 0.6, ry: r() * TAU });
 
+  for (const [k, [x, z]] of HILL_DROPS.entries()) put('sweetgumdrop', x, z, { v: (k * 0.53 + 0.1) % 1, s: 0.8 + r() * 0.35, ry: r() * TAU });
+
   // the sweet woods: lollipops to the west and south, candy floss to the north and east
   const grove = (type, spots, n) => {
     const placed = [];
@@ -67,8 +67,8 @@ export function layout(world, put, star, isle) {
       placed.push([x, z]); made++; put(type, x, z, { v: r(), s: 0.85 + r() * 0.45, ry: face(x, z, 0, 0) + (r() - 0.5) * 0.9 });
     }
   };
-  grove('sweetlolly', [[-44, 6, 12], [6, -28, 12], [22, -48, 10], [-44, -22, 12], [48, -6, 8], [-10, -20, 8]], 13);
-  grove('sweetfloss', [[46, 18, 12], [4, 46, 12], [30, 50, 11], [-44, 42, 10], [-20, -52, 10], [-20, 52, 8]], 11);
+  grove('sweetlolly', [[-44, 6, 12], [6, -28, 12], [22, -48, 10], [-44, -22, 12], [48, -6, 8], [-10, -20, 8]], 12);
+  grove('sweetfloss', [[46, 18, 12], [4, 46, 12], [30, 50, 11], [-44, 42, 10], [-20, -52, 10], [-20, 52, 8]], 10);
 
   // ---- wish stars
   const at = (x, z, y) => star(x, z, 0, y);
@@ -79,7 +79,7 @@ export function layout(world, put, star, isle) {
   { const p = slidePoint(0.52); at(p[0], p[2], p[1] + 0.9); }                                              // whee
   for (const [x, z, up] of [[-6, -37, 7.5], [-2, -45, 9.5], [-13, -50, 6]]) at(x, z, ground(x, z) + up);   // bounce for these
   at(STONES[2][0], STONES[2][1], CHOC + 1.9);
-  { const line = riverLine(4); for (const k of [7, line.length - 6]) at(line[k][0], line[k][1], CHOC + 1.7); } // from a boat
+  { const line = riverLine(4); for (const k of [13, line.length - 6]) at(line[k][0], line[k][1], CHOC + 1.7); } // from a boat
   { const c = Math.cos(HOUSE.ry), s = Math.sin(HOUSE.ry); at(HOUSE.x + HOUSE_BED.x * c + HOUSE_BED.z * s, HOUSE.z - HOUSE_BED.x * s + HOUSE_BED.z * c, house.y + 2.1); }
   at(DONUT[0], DONUT[1], ground(...DONUT) + 1.4);
   at(45, -31, ground(45, -31) + 1.3);

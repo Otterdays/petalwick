@@ -88,7 +88,7 @@ const emblemOutline = (name, s, n) => {
   return Array.from({ length: n * 2 }, (_, k) => { const a = (k / (n * 2)) * TAU, r = s * (0.55 + 0.5 * Math.abs(Math.sin(a * 2))); return [Math.cos(a) * r, Math.sin(a) * r]; }); // four leaves
 };
 const frostAt = (u, phi) => { // the piped swirl: three coils that narrow to a curl
-  const a = u * 2.8 * TAU, R = 0.95 * Math.pow(1 - u, 0.9) + 0.03, y = 1.55 + u * 1.25, rad = 0.52 * (1 - u * 0.7) * (1 + 0.12 * Math.cos(phi * 6));
+  const a = u * 2.8 * TAU, R = 0.95 * Math.pow(1 - u, 0.9) + 0.03, y = 1.55 + u * 1.25, rad = 0.52 * (1 - u * 0.7) * (1 + 0.12 * Math.cos(phi * 6)) * (0.06 + 0.94 * Math.min(1, u / 0.1));
   const o = [Math.sin(a), 0, Math.cos(a)], c = Math.cos(phi), s = Math.sin(phi);
   return [o[0] * (R + c * rad), y + s * rad, o[2] * (R + c * rad), o[0] * c, s, o[2] * c];
 };
