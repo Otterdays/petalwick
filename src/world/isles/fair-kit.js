@@ -11,7 +11,7 @@ export const shade = (c, k = 0.18) => mix(c, C.plum, k);
 export const tint = (c, k = 0.35) => mix(c, W, k);
 
 /** a surface of revolution: prof = [[y, r], ...] from the bottom up; col(band, wedge) picks a colour; inside faces in as well */
-export function revolve(m, x, y, z, prof, seg, col, { inside = false, outside = true, from = 0, to = TAU } = {}) {
+export function revolve(m, x, y, z, prof, seg, col, { inside = false, outside = true, from = 0, to = TAU, warm = 0 } = {}) {
   const n = prof.length, nrm = prof.map((_, i) => {
     const a = prof[Math.max(0, i - 1)], b = prof[Math.min(n - 1, i + 1)], dy = b[0] - a[0], dr = b[1] - a[1], l = Math.hypot(dy, dr) || 1;
     return [dy / l, -dr / l];
@@ -22,17 +22,22 @@ export function revolve(m, x, y, z, prof, seg, col, { inside = false, outside = 
     for (let i = 0; i + 1 < n; i++) {
       const c = typeof col === 'function' ? col(i, j) : col;
       if (outside) m.quadI(emit(i, t0, c, 1), emit(i, t1, c, 1), emit(i + 1, t1, c, 1), emit(i + 1, t0, c, 1));
-      if (inside) { const k = shade(c, 0.12); m.quadI(emit(i + 1, t0, k, -1), emit(i + 1, t1, k, -1), emit(i, t1, k, -1), emit(i, t0, k, -1)); }
+      if (inside) { const k = warm ? tint(c, 0.12) : shade(c, 0.12), e = m.emissive; if (warm) m.emissive = warm; m.quadI(emit(i + 1, t0, k, -1), emit(i + 1, t1, k, -1), emit(i, t1, k, -1), emit(i, t0, k, -1)); m.emissive = e; }
     }
   }
 }
 
-/** a little light: eight faces, glows by day and shines by night */
-export function bulb(m, x, y, z, r, col, glow = 0.9) {
+/** a little light: a round-bellied bulb near by, eight faces from afar. Glows by day and shines by night */
+export function bulb(m, x, y, z, r, col, glow = 0.9, fine = false) {
   const c = m.col, e = m.emissive; m.color(col, glow);
-  const at = (dx, dy, dz) => m.v(x + dx * r, y + dy * r, z + dz * r, dx, dy, dz);
-  const t = at(0, 1.15, 0), b = at(0, -1.15, 0), p = [at(0, 0, 1), at(1, 0, 0), at(0, 0, -1), at(-1, 0, 0)];
-  for (let k = 0; k < 4; k++) { m.tri(t, p[k], p[(k + 1) % 4]); m.tri(b, p[(k + 1) % 4], p[k]); }
+  const at = (nx, ny, nz, k, h) => m.v(x + nx * r * k, y + h * r, z + nz * r * k, nx, ny, nz);
+  const rings = fine ? [[0.62, -0.72, -0.7], [1, 0, 0], [0.55, 0.8, 0.6]] : [[1, 0, 0]], n = fine ? 6 : 4;
+  const low = at(0, -1, 0, 1, -1.05), rows = rings.map(([k, h, ny]) => Array.from({ length: n }, (_, j) => { const a = (j / n) * TAU, q = Math.sqrt(1 - ny * ny); return m.v(x + Math.sin(a) * r * k, y + h * r, z + Math.cos(a) * r * k, Math.sin(a) * q, ny, Math.cos(a) * q); })), top = at(0, 1, 0, 1, fine ? 1.35 : 1.1);
+  for (let j = 0; j < n; j++) {
+    const k = (j + 1) % n; m.tri(low, rows[0][k], rows[0][j]);
+    for (let i = 0; i + 1 < rows.length; i++) m.quadI(rows[i][j], rows[i][k], rows[i + 1][k], rows[i + 1][j]);
+    m.tri(rows[rows.length - 1][j], rows[rows.length - 1][k], top);
+  }
   m.color(c, e);
 }
 
@@ -50,17 +55,17 @@ export function star3d(m, x, y, z, R, depth, col, glow = 0, inner = 0.48) {
   m.color(c, e);
 }
 
-/** a candy pole: barber stripes wound round */
+/** a candy pole: barber stripes wound round. Each wedge twists as it rises, so the stripes are clean spirals */
 export function candy(m, x, z, y0, y1, r, a, b, d, turns = 1) {
   if (d > 1) { m.color(mix(a, b, 0.4)).cyl(x, y0, z, r * 1.1, y1 - y0, 5); return; }
-  const seg = S(d, 12, 8), rows = Math.max(1, Math.round((y1 - y0) * S(d, 1.1, 0.4))), h = (y1 - y0) / rows;
+  const seg = S(d, 12, 8), per = S(d, 3, 2), rows = Math.max(1, Math.round((y1 - y0) * S(d, 2, 0.8))), h = (y1 - y0) / rows, twist = turns * S(d, 2, 1.3);
   for (let j = 0; j < seg; j++) {
-    const t0 = (j / seg) * TAU, t1 = ((j + 1) / seg) * TAU;
-    for (let i = 0; i < rows; i++) {
-      const col = (Math.floor((j / seg) * 4 + (y0 + i * h) * turns * 1.3 + 400) & 1) ? a : b;
-      const v = (th, yy) => m.v(x + Math.sin(th) * r, yy, z + Math.cos(th) * r, Math.sin(th), 0, Math.cos(th), 0, 0, col);
-      m.quadI(v(t0, y0 + i * h), v(t1, y0 + i * h), v(t1, y0 + (i + 1) * h), v(t0, y0 + (i + 1) * h));
+    const col = Math.floor(j / per) & 1 ? a : b, base = m.count;
+    for (let i = 0; i <= rows; i++) for (const e of [j, j + 1]) {
+      const th = (e / seg) * TAU + i * h * twist;
+      m.v(x + Math.sin(th) * r, y0 + i * h, z + Math.cos(th) * r, Math.sin(th), 0, Math.cos(th), 0, 0, col);
     }
+    for (let i = 0; i < rows; i++) { const q = base + i * 2; m.quadI(q, q + 1, q + 3, q + 2); }
   }
 }
 
@@ -90,7 +95,7 @@ export function garland(m, a, b, sag, step, d, r = 0.1, seed = 0) {
   const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
   if (d < 2) { m.color(DEEP); m.tube(Array.from({ length: S(d, 7, 4) }, (_, k) => at(k / (S(d, 7, 4) - 1))), 0.018, 3); }
   const skip = S(d, 1, 3, 4);
-  for (let k = 0; k < n; k += skip) { const p = at((k + 0.5) / n); bulb(m, p[0], p[1] - r, p[2], r * S(d, 1, 1.25, 1.8), BRIGHT[(k + seed) % BRIGHT.length]); }
+  for (let k = 0; k < n; k += skip) { const p = at((k + 0.5) / n); bulb(m, p[0], p[1] - r * 1.2, p[2], r * S(d, 0.95, 1.25, 1.8), BRIGHT[(k + seed) % BRIGHT.length], 0.95, d === 0); }
 }
 
 /** a soft round step or plinth with a lighter top */

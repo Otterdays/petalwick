@@ -73,7 +73,7 @@ PROPS.fairteadeck = {
 
 // ---------------------------------------------------------------- the bumper clouds' padded ring
 PROPS.fairbumper = {
-  shadows: [], lamp: 3,
+  shadows: [],
   solids: [0, 1, 2, 3].map((k) => { const a = (k / 4 + 0.125) * TAU; return { x: Math.sin(a) * (BUMPER.r + 0.55), z: Math.cos(a) * (BUMPER.r + 0.55), r: 0.3, y0: 0, y1: 3.4 }; }),
   build(m, d) {
     const n = S(d, 36, 24, 16), R = BUMPER.r;
@@ -102,7 +102,7 @@ const RAIL = 20, GAPS = [0, 1, 10, 11];                      // two wide ways in
 const railAt = (k) => { const a = (k / RAIL) * TAU + 0.16; return [Math.sin(a) * (RINK.r + 0.35), Math.cos(a) * (RINK.r + 0.35)]; };
 const HORN = { x: -(RINK.r + 1.9), z: 0 };
 PROPS.fairrink = {
-  shadows: [{ x: HORN.x, z: HORN.z, r: 0.9, h: 2.5, k: 0.4 }], lamp: 3.4,
+  shadows: [{ x: HORN.x, z: HORN.z, r: 0.9, h: 2.5, k: 0.4 }],
   solids: [{ x: HORN.x, z: HORN.z, r: 0.75, y0: 0, y1: 1.3 }, ...[2, 6, 12, 16].map((k) => ({ x: railAt(k)[0], z: railAt(k)[1], r: 0.2, y0: 0, y1: 3.6 }))],
   build(m, d) {
     for (let k = 0; k < RAIL; k++) {

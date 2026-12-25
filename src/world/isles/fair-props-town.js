@@ -1,6 +1,6 @@
 // The fair's streets: the entrance arch, the big top, the stands, the star button, lamps and strings of light.
 import { TAU } from '../../core/math.js';
-import { mix } from '../../brand.js';
+import { mix, hex } from '../../brand.js';
 import { PROPS, rbox, bowShape } from '../props.js';
 import { TENT } from './fair-plan.js';
 import { W, CREAM, GOLD, ROSE, BUTTER, SKY, MINT, LILAC, PEACH, BLUSH, DEEP, BERRY, RED, WOOD, PLANK, BRIGHT, S, tint, shade, revolve, bulb, star3d, candy, strut, flag, garland, disc, foot, balloon } from './fair-kit.js';
@@ -65,7 +65,7 @@ PROPS.fairbigtop = {
   build(m, d) {
     const sub = S(d, 2, 1, 1);
     // the roof: red and cream wedges, warm inside
-    revolve(m, 0, 0, 0, ROOF, 24 * sub, (i, j) => (Math.floor(j / sub) & 1 ? CREAM : RED), { inside: d < 2 });
+    revolve(m, 0, 0, 0, ROOF, 24 * sub, (i, j) => (Math.floor(j / sub) & 1 ? CREAM : RED), { inside: d < 2, warm: 0.3 });
     m.color(GOLD, 0.25).lathe(0, WALL + 7.2, 0, [[0, 0.42], [0.3, 0.55], [0.7, 0.3], [0.95, 0.05]], S(d, 16, 10, 6), { capB: false });
     flag(m, 0, WALL + 8.1, 0, 2.3, BUTTER, d, 1.2);
     // the valance: little tongues round the eave
@@ -83,7 +83,7 @@ PROPS.fairbigtop = {
       for (let i = 0; i < n; i++) {
         const a = tentWall(k + i / n), b = tentWall(k + (i + 1) / n), ra = R - 0.02 + (d < 2 && i & 1 ? 0.2 : 0), rb = R - 0.02 + (d < 2 && !(i & 1) && n > 1 ? 0.2 : 0);
         const A = wallAt(a, ra), B = wallAt(b, rb);
-        m.color(k & 1 ? tint(ROSE, 0.55) : CREAM);
+        m.color(k & 1 ? tint(ROSE, 0.55) : CREAM, 0.16);
         m.quad([A[0], -0.1, A[1]], [B[0], -0.1, B[1]], [B[0], WALL, B[1]], [A[0], WALL, A[1]], true);
       }
     }
@@ -105,8 +105,12 @@ PROPS.fairbigtop = {
     m.color(tint(LILAC, 0.45)).lathe(0, 0.25, STAGE.z, [[0, STAGE.r + 0.72], [0.01, 0.02]], S(d, 30, 18, 10), { capB: false });
     m.color(BERRY).lathe(0, 0.2, STAGE.z, [[0, STAGE.r], [0.3, STAGE.r - 0.04]], S(d, 30, 18, 10), { capB: false });
     revolve(m, 0, 0, STAGE.z, [[0.5, STAGE.r - 0.04], [0.505, STAGE.r * 0.55], [0.51, 0.02]], S(d, 30, 18, 10), (i, j) => (i === 0 ? GOLD : (j >> (d ? 0 : 1)) & 1 ? PLANK : tint(PEACH, 0.4)));
-    for (let k = 0; k < S(d, 13, 9, 5); k++) { const th = Math.PI * (0.62 + (k / (S(d, 13, 9, 5) - 1)) * 0.76), [x, z] = wallAt(th, R - 0.45); m.color(k & 1 ? BERRY : mix(BERRY, RED, 0.5)).cyl(x, 0, z, 0.55, 4.1, S(d, 9, 6, 4), 0.45); if (d < 2) m.color(GOLD, 0.2).ball(x, 4.15, z, 0.5, 0.22, 0.5, S(d, 8, 5), S(d, 5, 4)); }
-    star3d(m, 0, 3.0, -R + 1.25, 1.3, 0.2, GOLD, 0.5);
+    { // a velvet curtain in soft folds, with a gold rail along the top
+      const n = S(d, 36, 18, 8), P = (k, y) => { const th = Math.PI * (0.6 + (k / n) * 0.8), [x, z] = wallAt(th, R - (k & 1 ? 0.75 : 0.35)); return [x, y, z]; };
+      for (let k = 0; k < n; k++) { m.color((k >> (d ? 0 : 1)) & 1 ? BERRY : mix(BERRY, RED, 0.55), 0.18); m.quad(P(k, -0.1), P(k + 1, -0.1), P(k + 1, 4.1), P(k, 4.1), true); }
+      m.color(GOLD, 0.3).tube(Array.from({ length: S(d, 13, 7, 5) }, (_, k) => { const th = Math.PI * (0.6 + (k / (S(d, 13, 7, 5) - 1)) * 0.8), [x, z] = wallAt(th, R - 0.55); return [x, 4.15, z]; }), 0.16, S(d, 8, 5, 3));
+    }
+    star3d(m, 0, 2.7, -R + 1.25, 1.3, 0.2, GOLD, 0.75); star3d(m, 0, 2.7, -R + 1.5, 0.55, 0.12, CREAM, 0.9);
     for (let k = 0; k < S(d, 9, 5, 0); k++) { const a = Math.PI * (k / (S(d, 9, 5) - 1)) - Math.PI / 2; bulb(m, Math.sin(a) * (STAGE.r + 0.05), STAGE.top - 0.1, STAGE.z + Math.cos(a) * (STAGE.r + 0.05), 0.1, BRIGHT[k % 6], 1); }
     // the posts the spotlights hang from
     for (const [x, y, z] of SPOTS_AT) {
@@ -120,7 +124,7 @@ PROPS.fairbigtop = {
 
 // ---------------------------------------------------------------- the balloon cart
 PROPS.fairballoons = {
-  shadows: [{ x: 0, z: 0, r: 1.3, h: 2, k: 0.4 }], solids: [{ x: 0, z: 0, r: 1.15, y0: 0, y1: 1.2 }], lamp: 3,
+  shadows: [{ x: 0, z: 0, r: 1.3, h: 2, k: 0.4 }], solids: [{ x: 0, z: 0, r: 1.15, y0: 0, y1: 1.2 }],
   build(m, d) {
     const g = S(d, 18, 10, 6);
     m.color(SKY); rbox(m, 0, 0.45, 0, 2, 0.75, 1.15, { seg: S(d, 28, 16, 8), bevel: 0.2 });
@@ -147,7 +151,7 @@ PROPS.fairballoons = {
 
 // ---------------------------------------------------------------- popcorn
 PROPS.fairpopcorn = {
-  shadows: [{ x: 0, z: 0, r: 1.4, h: 3, k: 0.45 }], solids: [{ x: 0, z: 0, r: 1.25, y0: 0, y1: 2.4 }], lamp: 2.8,
+  shadows: [{ x: 0, z: 0, r: 1.4, h: 3, k: 0.45 }], solids: [{ x: 0, z: 0, r: 1.25, y0: 0, y1: 2.4 }],
   build(m, d) {
     m.color(RED); rbox(m, 0, 0.35, 0, 2.2, 0.85, 1.4, { seg: S(d, 28, 16, 8), bevel: 0.18 });
     m.color(CREAM); rbox(m, 0, 1.15, 0, 2.35, 0.13, 1.55, { seg: S(d, 28, 16, 8), bevel: 0.05 });
@@ -159,14 +163,14 @@ PROPS.fairpopcorn = {
     const pop = S(d, 46, 16, 6);
     for (let k = 0; k < pop; k++) {
       const a = k * 2.4, q = Math.sqrt((k + 0.5) / pop), x = Math.sin(a) * q * 0.85, z = Math.cos(a) * q * 0.45, y = 1.36 + (1 - q * q) * 0.45 + (k % 3) * 0.04;
-      m.color(k % 3 ? tint(BUTTER, 0.55) : BUTTER, 0.25).ball(x, y, z, S(d, 0.14, 0.24, 0.36), S(d, 0.12, 0.2, 0.3), S(d, 0.14, 0.24, 0.36), S(d, 6, 5), S(d, 4, 4));
+      m.color(k % 3 ? hex('#FFE9A6') : hex('#FFC94D'), 0.42).ball(x, y, z, S(d, 0.14, 0.24, 0.36), S(d, 0.12, 0.2, 0.3), S(d, 0.14, 0.24, 0.36), S(d, 6, 5), S(d, 4, 4));
     }
     revolve(m, 0, 2.28, 0, [[0, 1.45], [0.14, 1.42], [0.6, 0.9], [0.82, 0.1]], S(d, 24, 16, 8), (i, j) => ((j >> (d ? 0 : 1)) & 1 ? CREAM : RED), { inside: d < 2 });
     around(S(d, 14, 8, 0), (sx, sz, k) => bulb(m, sx * 1.44, 2.28, sz * 1.44, 0.09, k & 1 ? BUTTER : CREAM, 1));
     // the giant bucket on top, overflowing
     revolve(m, 0, 3.05, 0, [[0, 0.36], [0.85, 0.56]], S(d, 24, 16, 8), (i, j) => ((j >> (d ? 0 : 1)) & 1 ? CREAM : RED));
     m.color(GOLD, 0.2).torus(0, 3.9, 0, 0.56, 0.06, S(d, 24, 14, 8), S(d, 6, 4, 3), 0, TAU, 'y');
-    for (let k = 0; k < S(d, 16, 8, 3); k++) { const a = k * 2.4, q = Math.sqrt((k + 0.5) / S(d, 16, 8, 3)) * 0.45, r = S(d, 0.18, 0.25, 0.4); m.color(k % 3 ? tint(BUTTER, 0.55) : BUTTER, 0.2).ball(Math.sin(a) * q, 3.98 + (0.45 - q) * 0.7, Math.cos(a) * q, r, r * 0.85, r, S(d, 7, 5, 5), S(d, 5, 4, 4)); }
+    for (let k = 0; k < S(d, 16, 8, 3); k++) { const a = k * 2.4, q = Math.sqrt((k + 0.5) / S(d, 16, 8, 3)) * 0.45, r = S(d, 0.18, 0.25, 0.4); m.color(k % 3 ? hex('#FFE9A6') : hex('#FFC94D'), 0.42).ball(Math.sin(a) * q, 3.98 + (0.45 - q) * 0.7, Math.cos(a) * q, r, r * 0.85, r, S(d, 7, 5, 5), S(d, 5, 4, 4)); }
     if (d < 2) star3d(m, 0, 3.45, 0.62, 0.24, 0.07, GOLD, 0.6);
   },
 };
@@ -179,7 +183,7 @@ const cloud = (m, x, y, z, r, col, d) => {
     m.ball(x + dx * r, y + dy * r, z + dz * r, r * k, r * k * 0.95, r * k, S(d, 9, 7, 6), S(d, 6, 5, 4), tone);
 };
 PROPS.fairfloss = {
-  shadows: [{ x: 0, z: 0, r: 1.5, h: 3, k: 0.4 }], solids: [{ x: 0, z: 0, r: 1.3, y0: 0, y1: 1.3 }], lamp: 3,
+  shadows: [{ x: 0, z: 0, r: 1.5, h: 3, k: 0.4 }], solids: [{ x: 0, z: 0, r: 1.3, y0: 0, y1: 1.3 }],
   build(m, d) {
     const g = S(d, 26, 16, 8);
     revolve(m, 0, 0, 0, [[-0.1, 1.3], [0.2, 1.22], [1.0, 1.25], [1.12, 1.36]], g, (i, j) => ((j >> (d ? 0 : 1)) & 1 ? CREAM : mix(ROSE, W, 0.15)));
@@ -222,7 +226,9 @@ PROPS.fairstarbutton = {
       const z = -2.35; revolve(m, x, 0, z, [[0, 0.3], [h, 0.3], [h + 0.02, 0.38], [h + 0.14, 0.36]], S(d, 14, 10, 6), c);
       m.color(DEEP).lathe(x, h, z, [[0, 0.3], [0.02, 0.02]], S(d, 14, 10, 6), { capB: false });
       star3d(m, x, h * 0.55, z + 0.32, 0.17, 0.05, BUTTER, 0.7);
-      if (d < 2) for (let i = 0; i < 3; i++) bulb(m, x + (i - 1) * 0.16, h + 0.35 + (i & 1) * 0.2, z, 0.07, BRIGHT[i * 2], 1);
+      candy(m, x, z, h - 0.1, h + 0.55, 0.16, c, CREAM, d, 1.6);                  // a rocket peeping out, waiting
+      m.color(BERRY).lathe(x, h + 0.55, z, [[0, 0.24], [0.04, 0.22], [0.46, 0.02]], S(d, 12, 8, 5), { capB: false });
+      star3d(m, x, h + 1.14, z, 0.14, 0.045, GOLD, 0.8);
     }
   },
 };

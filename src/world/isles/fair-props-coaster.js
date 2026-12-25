@@ -68,11 +68,12 @@ PROPS.fairtrack = {
   build(m, d, v) {
     const K = track(), k = clamp(Math.round(v * PIECES), 0, PIECES - 1), s0 = k * span(), s1 = s0 + span(), [ax, az] = pieceAt(k);
     m.ox = ax; m.oz = az;                              // the pieces are written round their own middle
-    const n = Math.max(2, Math.ceil((s1 - s0) / S(d, 1.15, 2.8, 4))), fr = Array.from({ length: n + 1 }, (_, i) => frame(s0 + ((s1 - s0) * i) / n, F()));
+    const bent = Array.from({ length: 8 }, (_, i) => frame(s0 + ((s1 - s0) * (i + 0.5)) / 8, F()).kind).includes('l');
+    const n = Math.max(2, Math.ceil((s1 - s0) / (bent ? S(d, 0.9, 1.3, 2) : S(d, 1.15, 2.4, 3.6)))), fr = Array.from({ length: n + 1 }, (_, i) => frame(s0 + ((s1 - s0) * i) / n, F()));
     m.set({ gloss: S(d, 0.9, 0.5, 0) });
-    for (const side of [-0.56, 0.56]) sweep(m, fr, side, 0, S(d, 0.085, 0.095, 0.12), S(d, 5, 3, 3), GOLD);
-    sweep(m, fr, 0, -0.46, S(d, 0.19, 0.2, 0.22), S(d, 6, 4, 3), (i) => spine(s0 + ((s1 - s0) * i) / n));
-    m.set({ gloss: 0 });
+    m.color(GOLD, 0.3); for (const side of [-0.56, 0.56]) sweep(m, fr, side, 0, S(d, 0.085, 0.095, 0.12), S(d, 5, 3, 3), GOLD);
+    m.color(W, 0.42); sweep(m, fr, 0, -0.46, S(d, 0.19, 0.2, 0.22), S(d, 6, 4, 3), (i) => spine(s0 + ((s1 - s0) * i) / n));
+    m.set({ gloss: 0 }); m.color(CREAM);
     if (d < 2) { // ties: a little V from rail to backbone to rail
       const gap = S(d, 1.7, 6.8);
       for (let s = Math.ceil(s0 / gap) * gap; s < s1; s += gap) {
@@ -82,10 +83,10 @@ PROPS.fairtrack = {
         if (d === 0 && f.kind === 'u') strut(m, at(0, -0.34), at(0, -0.1), 0.14, DEEP);   // the dogs of the lift chain
       }
     }
-    const gap = S(d, 2.4, 9, 14);
+    const gap = S(d, 2.4, 5, 7);
     for (let s = Math.ceil(s0 / gap) * gap, i = Math.round(s / gap); s < s1; s += gap, i++) {
       const f = frame(s, F());
-      for (const side of [-0.76, 0.76]) bulb(m, f.p[0] + f.x[0] * side - ax, f.p[1] + f.x[1] * side, f.p[2] + f.x[2] * side - az, S(d, 0.08, 0.13, 0.22), BRIGHT[(i + (side > 0 ? 3 : 0)) % 6]);
+      for (const side of [-0.76, 0.76]) bulb(m, f.p[0] + f.x[0] * side - ax, f.p[1] + f.x[1] * side, f.p[2] + f.x[2] * side - az, S(d, 0.09, 0.16, 0.27), BRIGHT[(i + (side > 0 ? 3 : 0)) % 6], 1);
     }
     for (const q of supports()) {
       if (q.piece !== k) continue;
@@ -131,7 +132,7 @@ PROPS.fairstation = {
     const boards = S(d, 20, 10, 4);
     for (let k = 0; k < boards; k++) { m.color(k & 1 ? PLANK : tint(PEACH, 0.45)); m.box(L + 0.15 + ((k + 0.5) * (w - 0.3)) / boards, TOP - 0.14, mid, (w - 0.3) / boards, 0.14, dz - 0.3); }
     if (d < 2) {
-      for (let k = 0; k < 8; k++) { m.color(k & 1 ? BUTTER : CREAM); rbox(m, -7 + k * 2, -0.2, Z1 + 0.33, 1.96, 0.46, 0.66, { seg: S(d, 12, 8), bevel: 0.1 }); }
+      m.color(mix(BUTTER, W, 0.3)); rbox(m, 0, -0.2, Z1 + 0.3, 17, 0.46, 0.7, { seg: S(d, 28, 16), bevel: 0.1, pow: 14 });
       for (let x = L + 0.5; x < R; x += S(d, 0.9, 2.7)) bulb(m, x, TOP + 0.02, Z0 + 0.14, S(d, 0.07, 0.1), BUTTER, 0.6); // little lights along the edge of the platform
     }
     // the columns and the barrel roof over platform and track
@@ -152,7 +153,12 @@ PROPS.fairstation = {
         if (d < 2) m.quadI(V(s, n1, under, -1), V(r, n1, under, -1), V(q, n0, under, -1), V(p, n0, under, -1));
       }
       // scallops under both eaves
-      if (d < 2) for (const t of [0, 1]) { const p = P((a + b) / 2, t); m.color(j & 1 ? BUTTER : CREAM).ball(p[0], p[1] - 0.06, p[2], (b - a) / 2, 0.3, 0.09, S(d, 8, 5), S(d, 5, 4)); }
+      if (d < 2) for (const t of [0, 1]) { // a half-round tongue hanging from each stripe
+        const p = P(a, t), w2 = (b - a) / 2, n2 = S(d, 7, 4), q = (i) => { const th = Math.PI * (i / n2); return [a + w2 - Math.cos(th) * w2, p[1] - 0.12 - Math.sin(th) * 0.42, p[2]]; };
+        m.color(j & 1 ? BUTTER : SKY); m.quad([a, p[1] - 0.12, p[2]], [b, p[1] - 0.12, p[2]], [b, p[1] + 0.03, p[2]], [a, p[1] + 0.03, p[2]], true);
+        for (let i = 0; i < n2; i++) m.tri3([a + w2, p[1] - 0.12, p[2]], q(i), q(i + 1), true);
+        bulb(m, a, p[1] - 0.2, p[2] + (t ? -0.08 : 0.08), 0.09, CREAM, 1);
+      }
     }
     for (const x of [x0, x1]) { // the two end arches, piped in gold
       m.set({ gloss: 1 }).color(GOLD, 0.15).tube(Array.from({ length: arc + 1 }, (_, i) => P(x, i / arc)), 0.13, S(d, 8, 5, 3)); m.set({ gloss: 0 });

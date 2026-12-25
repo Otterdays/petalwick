@@ -12,7 +12,7 @@ const starness = (dx, dz, R, r) => { const d = Math.hypot(dx, dz), a = Math.atan
 
 // round pads under the rides: centre, radius, middle colour, rim colour
 const PADS = [[CUPS, CUPS.r + 2, MINT, PINK], [SWINGS, 8.4, BUTTER, ROSE], [SWAN, 7.8, SKY, LILAC], [BUTTON, 3.8, BUTTER, LILAC], [BOUNCE, 3.4, LILAC, BUTTER],
-  [BALLOONS, 3.6, SKY, ROSE], [POPCORN, 3.4, BUTTER, ROSE], [FLOSS, 3.4, PINK, LILAC]];
+  [BALLOONS, 4.4, SKY, ROSE], [POPCORN, 5.2, BUTTER, ROSE], [FLOSS, 5, PINK, LILAC]];
 
 export default {
   id: 'fair', name: 'Starspin Fair', icon: '🎢', x: ISLE.x, z: ISLE.z, r: ISLE.r, color: '#FFD166', grass: '#A6E3B0',
@@ -28,7 +28,10 @@ export default {
     let d = Math.hypot(x - RINK.x, z - RINK.z);
     if (d < RINK.r + 1.1) {
       const a = Math.atan2(z - RINK.z, x - RINK.x), swirl = 0.5 + 0.5 * Math.sin(a * 3 + d * 1.35);
-      return paint(d > RINK.r ? mix(LILAC, C.white, 0.2) : mix(ICE, mix(SKY, PINK, n1), sm(0.55, 0.95, swirl) * 0.65));
+      if (d > RINK.r) return paint(mix(LILAC, C.white, 0.2));
+      const s = starness(x - RINK.x, z - RINK.z, 4.6, 2);                          // a great star under the ice
+      if (s < 1.12) return paint(s > 1 ? C.white : s > 0.86 ? mix(SKY, LILAC, 0.5) : mix(ICE, PINK, 0.35 + n1 * 0.25));
+      return paint(mix(ICE, mix(SKY, LILAC, n1), sm(0.45, 0.9, swirl) * 0.85));
     }
     d = Math.hypot(x - BUMPER.x, z - BUMPER.z);
     if (d < BUMPER.r + 1) return paint(d > BUMPER.r - 0.5 ? ROSE : starness(x - BUMPER.x, z - BUMPER.z, 5.4, 2.4) < 1 ? mix(LILAC, C.white, 0.45) : mix(LILAC, PINK, sm(2, 7, d) * 0.4));
