@@ -29,7 +29,7 @@ const pop = (age, len = 0.25) => { const t = clamp(age / len, 0, 1) - 1; return 
 export class Gameroom {
   constructor(game, frame = FRAME) {
     this.g = game; this.f = { ...FRAME, ...frame }; this.S = spots(this.f); this.t = 0; this.awake = false;
-    this.beat = 0; this.newBeat = false; this.parties = 0;
+    this.beat = 0; this.newBeat = false; this.parties = 0; this.wave = null;
     this.press = new Float32Array(5); // how far each button cap is pushed down
     this.dance = new Dance(this); this.bowl = new Bowling(this); this.paint = new PaintWall(this);
     this.frog = new FrogToss(this); this.song = new FlowerSong(this); this.marbles = new MarbleRun(this);
@@ -112,6 +112,7 @@ export class Gameroom {
       this.awake = false; return;
     }
     this.awake = true; this.t += dt;
+    this.wake(dt);
     const b = Math.floor(this.g.sound.beat()); this.newBeat = b !== this.beat; this.beat = b;
     const night = this.g.env?.night || 0, B = this.g.gfx.bones;
     for (const [row, glow] of [[ROWS_USED.dance, 1], [ROWS_USED.bowl, 0.35 + night * 0.4], [ROWS_USED.paint, 0.5 + night * 0.3], [ROWS_USED.garden, 1]]) {
@@ -123,6 +124,25 @@ export class Gameroom {
       const { a, b: bz } = this.S.buttons[k], invite = this.invites(k) ? 0.06 * Math.max(0, Math.sin(this.t * 5 + k)) : 0;
       this.bone(ROWS_USED.garden, BONES.cap + k, a, 0.84 - this.press[k] * 0.055 + invite * 0.5, bz, 0, 0, 0, 1 + invite);
     }
+  }
+  /** porcelain wakes into colour: the first child through the door sends a ring of it across the room */
+  wake(dt) {
+    const g = this.g, paint = g.paint, S = this.S; if (!paint?.goal) return;
+    if (!this.wave) {
+      const [x, z] = this.world(0, 0); if (paint.goal[paint.at(x, z)] >= 100) return;
+      const p = g.players.find((q) => this.here(q)); if (!p) return;
+      this.wave = { at: this.local(p), r: 0, col: p.brand.color, slot: p.slot }; this.jingle([0, 7, 12, 16, 19, 24], 0.11, 0.07);
+    }
+    const w = this.wave, r0 = w.r, hw = S.hw + 4, hd = S.hd + 4; w.r += dt * 11;
+    for (let a = -hw; a <= hw; a += 2) for (let b = -hd; b <= hd; b += 2) {
+      const d = Math.hypot(a - w.at[0], b - w.at[1]); if (d > w.r || d <= r0 - 1.5) continue;
+      const [x, z] = this.world(a, b); paint.stamp(x, z, 3.4, w.col, w.slot); g.dirtySave = true;
+    }
+    for (let k = 0; k < 5; k++) { // petals ride the front of the ring
+      const q = Math.random() * TAU, a = w.at[0] + Math.cos(q) * w.r, b = w.at[1] + Math.sin(q) * w.r;
+      if (Math.abs(a) < S.hw && Math.abs(b) < S.hd) this.spawn(a, 0.2, b, 0, 1.2, 0, { size: 0.22, col: mix(w.col, C.white, Math.random() * 0.5), life: 1, shape: 3, g: 2, spin: 5, add: 0.3 });
+    }
+    if (w.r > Math.hypot(hw * 2, hd * 2)) this.wave = null;
   }
   invites(k) { return k === 0 ? this.paint.count >= 6 && this.paint.state === 'paint' : k === 4 ? this.song.state === 'idle' : k === 1; }
   offer(p, put) {
@@ -585,6 +605,7 @@ export class FrogToss {
     for (let k = 0; k < this.lit.length; k++) if (Math.random() < dt * 9) {
       const m = this.at(BUDS[k][0], BUDS[k][1], BUDS[k][2]);
       r.spawn(m[0], m[1], m[2], 0, 0.06, 0, { size: 0.55, col: SEAT_COL[this.lit[k]], life: 0.5, shape: 0, add: 0.75 });
+      if (Math.random() < 0.12) r.spawn(m[0], m[1] + 0.1, m[2], 0, 0.5, 0, { size: 0.22, col: mix(SEAT_COL[this.lit[k]], C.white, 0.4), life: 0.9, shape: 4, add: 0.8, spin: 2 });
     }
     r.twinkle(dt, P.a + 0.3, 2.2, P.b, C.mint, 2, 0.4);
   }

@@ -225,6 +225,8 @@ export function frogMesh(m, use) {
     use(M.skin, b, FROG_D).ball(s * 0.7, 0.085, 0.26, 0.2, 0.075, 0.24, 14, 9); // back feet
     for (let k = -1; k <= 1; k++) use(M.skin, b, FROG_D).ball(s * 0.7 + k * 0.12, 0.065, 0.48 - Math.abs(k) * 0.04, 0.066, 0.055, 0.078, 10, 7);
     use(M.skin, b, FROG).tube([[s * 0.45, 0.66, 0.3], [s * 0.45, 0.36, 0.53], [s * 0.34, 0.1, 0.62]], 0.115, 10, 0.085); // front legs
+    use(M.skin, b, FROG).ball(s * 0.45, 0.67, 0.3, 0.15, 0.16, 0.15, 14, 10);
+    use(M.skin, b, FROG).ball(s * 0.345, 0.11, 0.62, 0.1, 0.09, 0.11, 12, 8);
     for (let k = -1; k <= 1; k++) use(M.skin, b, FROG).ball(s * 0.34 + k * 0.085, 0.052, 0.72 - Math.abs(k) * 0.035, 0.054, 0.046, 0.062, 9, 7);
   }
   for (const [x, y, z, r] of [[-0.55, 0.82, -0.3, 0.07], [-0.34, 0.96, -0.42, 0.045], [0.5, 0.86, -0.36, 0.06]]) use(M.skin, b, FROG_D).ball(x, y, z, r, r * 0.6, r, 10, 6);
@@ -247,14 +249,14 @@ export function frogMesh(m, use) {
     use(M.gloss, h, INK).ball(x - s * 0.015, y - 0.005, z + 0.122, 0.082, 0.092, 0.045, 16, 11);
     use(M.glow, h, W).ball(x - s * 0.015 + 0.028, y + 0.035, z + 0.162, 0.027, 0.028, 0.016, 8, 6);
     use(M.glow, h, W).ball(x - s * 0.015 - 0.028, y - 0.032, z + 0.163, 0.011, 0.012, 0.008, 6, 4);
-    use(M.skin, h, hex('#FF9FBC')).ball(...at(s * 0.45, 1.2, 0.43), 0.09, 0.055, 0.045, 12, 8);
+    use(M.skin, h, hex('#FF9FBC')).ball(...at(s * 0.385, 1.2, 0.43), 0.085, 0.055, 0.05, 12, 8);
     use(M.gloss, h, FROG_D).ball(...at(s * 0.075, 1.32, 0.56), 0.022, 0.018, 0.016, 7, 5);
     // eyelids: a cap that rolls down over the eye
     const l = BONES.lid + (s + 1) / 2;
     use(M.skin, l, FROG).lathe(0, 0, 0, [[0.025, LID_R * 0.99], [LID_R * 0.55, LID_R * 0.85], [LID_R * 0.86, LID_R * 0.54], [LID_R + 0.006, 0.01]], 22, { capB: false });
     use(M.gloss, l, FROG_D).torus(0, 0.025, 0, LID_R * 0.99, 0.014, 22, 5, 0, TAU, 'y');
   }
-  { const [x, y, z] = at(0, 1.45, 0.2); // a little golden crown, tipped to one side
+  { const [x, y, z] = at(-0.02, 1.455, -0.14); // a little golden crown, set back between the eyes
     use(M.gloss, h, GOLD).lathe(x + 0.02, y, z, [[0, 0.13], [0.07, 0.14]], 18, { capB: false });
     for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; use(M.gloss, h, GOLD).cone(x + 0.02 + Math.sin(a) * 0.125, y + 0.06, z + Math.cos(a) * 0.125, 0.045, 0.11, 8); use(M.glow, h, [C.rose, C.sky, C.lilac, C.rose, C.mint][k]).ball(x + 0.02 + Math.sin(a) * 0.142, y + 0.035, z + Math.cos(a) * 0.142, 0.02, 0.02, 0.02, 7, 5); }
   }

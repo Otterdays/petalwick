@@ -48,7 +48,7 @@ export function spots(f) {
   const buttons = [
     { a: 0.3, b: back + 1.05 }, { a: marble.a, b: back + 1.35 }, { a: marble.a - 1.05, b: back + 1.2 }, { a: marble.a + 1.05, b: back + 1.2 }, { a: song.a, b: song.b },
   ];
-  return { hw, hd, lane, pins, rack, wall, marble, frog, toss, basket, bagSlots, song, flowers, petals, floor, buttons, puff: [2.9, hd - 0.6], lamps: [[-hw + 0.45, back + 0.45], [hw - 0.45, hd - 0.45]] };
+  return { hw, hd, lane, pins, rack, wall, marble, frog, toss, basket, bagSlots, song, flowers, petals, floor, buttons, puff: [2.9, hd - 0.6], lamps: [[-hw + 0.45, back + 0.45], [-hw + 0.45, hd - 0.45]] };
 }
 
 // ---------------------------------------------------------------- the marble run's ways, in board space (u right, y up)
@@ -359,6 +359,8 @@ PROPS.gamemarble = {
 };
 
 // ---------------------------------------------------------------- the frog's lily pad, toss mat and beanbag basket (origin under the frog, facing +z)
+/** where the five water lilies are, in the frog pad's own space (y: where their light sits) */
+export const BUDS = Array.from({ length: 5 }, (_, k) => { const a = (k - 2) * 0.56; return [Math.sin(a) * 1.22, 0.24, Math.cos(a) * 1.22]; });
 PROPS.gamefrogpad = {
   shadows: [],
   solids: [{ x: 0, z: -0.1, r: 0.72, y0: 0, y1: 1.45 }, { x: -0.95, z: 2.4, hx: 0.22, hz: 0.48, y0: 0, y1: 0.18, platform: 1 }],
@@ -385,18 +387,20 @@ PROPS.gamefrogpad = {
     // the basket beside it (local -x: it stands toward the front of the room once the pad is turned)
     m.color(WOOD); rbox(m, -0.95, -0.02, 2.4, 0.46, 0.18, 0.98, { seg: S(d, 20, 14, 10), bevel: 0.06, pow: 6 });
     m.color(WOOD2).tube([[-0.73, 0.17, 1.95], [-0.73, 0.17, 2.85], [-1.17, 0.17, 2.85], [-1.17, 0.17, 1.95], [-0.73, 0.17, 1.95]], 0.035, S(d, 7, 5, 4));
-    // five buds on stalks: they light, one more for every beanbag swallowed
-    for (let k = 0; k < 5; k++) {
-      const x = (k - 2) * 0.36, z = -0.86 + Math.abs(k - 2) * 0.1, h = 1.9 - Math.abs(k - 2) * 0.12;
-      m.color(LEAF).tube([[x * 0.8, 0, z], [x * 1.25, h * 0.55, z - 0.06], [x * 1.3, h, z]], 0.032, S(d, 6, 4, 3));
-      m.color(mix(C.butter, W, 0.4), 0.2).ball(x * 1.3, h + 0.09, z, 0.1, 0.12, 0.1, S(d, 10, 8, 6), S(d, 7, 5, 4));
-      if (d < 2) for (const s of [-1, 1]) m.color(LEAF2).ball(x * 1.3 + s * 0.07, h - 0.01, z, 0.08, 0.035, 0.05, 8, 5);
+    // five water lilies round the front of the pad: one more lights up for every beanbag swallowed
+    for (const [x, , z] of BUDS) {
+      m.color(LEAF2).lathe(x, -0.03, z, [[0, 0.17], [0.05, 0.19], [0.06, 0.01]], S(d, 14, 10, 7));
+      const n = S(d, 7, 5, 4);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU, at = (r, y) => [x + Math.sin(a) * r, y, z + Math.cos(a) * r];
+        m.color(i & 1 ? mix(C.blush, W, 0.25) : W, 0.12).loft([
+          { p: at(0.035, 0.05), rx: 0.035, rz: 0.02 }, { p: at(0.12, 0.1), rx: 0.065, rz: 0.022 }, { p: at(0.165, 0.2), rx: 0.008, rz: 0.008 },
+        ], S(d, 8, 6, 4));
+      }
+      m.color(C.butter, 0.5).ball(x, 0.11, z, 0.065, 0.06, 0.065, S(d, 10, 8, 6), S(d, 7, 5, 4));
     }
   },
 };
-/** where the five buds are, in the frog pad's own space */
-export const BUDS = Array.from({ length: 5 }, (_, k) => [(k - 2) * 0.468, 1.99 - Math.abs(k - 2) * 0.12, -0.86 + Math.abs(k - 2) * 0.1]);
-
 // ---------------------------------------------------------------- the singing garden
 export const FLOWER_COL = [C.rose, C.butter, C.mint, C.sky, C.lilac];
 PROPS.gameflower = { // stalk, leaves and a mossy cushion; the singing head is rigged
