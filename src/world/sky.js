@@ -33,18 +33,19 @@ PROPS.skyblossom = sky({ // step in, and it throws you to the next isle
     if (d < 2) for (let k = 0; k < 7; k++) { const a = k / 7 * TAU; m.color(W, 0.8).ball(Math.sin(a) * 0.62, 0.24, Math.cos(a) * 0.62, 0.1, 0.07, 0.1, 5, 4); }
   },
 });
-const SLIDE_W = 1.5;
-PROPS.skyslide = sky({ // one piece of one rainbow slide: v = slide * 100 + piece. Points are in the world, so it is put at 0, 0, 0
+const SLIDE_W = 1.5, UP = -1; // which way a strip of slide looks
+PROPS.skyslide = sky({ raw: true, // one piece of one rainbow slide: v = slide * 100 + piece. Points are in the world, so it is put at 0, 0, 0
   build(m, d, v) {
     const s = SLIDES[Math.floor(v / 100)] || SLIDES[0], P = s.path.pts, i0 = (Math.floor(v) % 100) * PIECE, i1 = Math.min(P.length - 1, i0 + PIECE), O = P[Math.min(P.length - 1, i0 + (PIECE >> 1))];
-    if (i1 <= i0) return; const step = S(d, 2, 4, 8), idx = []; for (let k = i0; k < i1; k += step) idx.push(k); idx.push(i1);
+    if (i1 <= i0) return; const step = S(d, 1, 2, 6), idx = []; for (let k = i0; k < i1; k += step) idx.push(k); idx.push(i1);
     const rows = idx.map((k) => { const a = P[Math.max(0, k - 1)], b = P[Math.min(P.length - 1, k + 1)], p = P[k], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, x = (b[2] - a[2]) / l, z = -(b[0] - a[0]) / l; return { p: [p[0] - O[0], p[1] - O[1], p[2] - O[2]], x, z }; });
-    const lift = (u) => 0.62 * u ** 4; // a trough: flat in the middle, curling up at the sides
-    const at2 = (r, u, y) => [r.p[0] + r.x * u * SLIDE_W, r.p[1] + lift(Math.abs(u)) + y, r.p[2] + r.z * u * SLIDE_W];
-    const strip = (u0, u1, y0, y1, col, e, flip) => { for (let k = 0; k < rows.length - 1; k++) { const a = rows[k], b = rows[k + 1], q = [at2(a, u0, y0), at2(b, u0, y0), at2(b, u1, y1), at2(a, u1, y1)]; m.color(col, e); flip ? m.quad(...q.reverse()) : m.quad(...q); } };
-    for (let c = 0; c < 6; c++) strip(-1 + c / 3, -1 + (c + 1) / 3, 0, 0, RAINBOW[c], 0.6, false);
-    strip(-1, 1, -0.34, -0.34, mix(TONE.cloudLow, W, 0.4), 0.45, true); strip(-1.14, -1, -0.34, 0, W, 0.5, false); strip(1, 1.14, 0, -0.34, W, 0.5, false);
-    if (d < 2) { const r = rows[rows.length >> 1], q = r.p; cloud(m, d, [[q[0], q[1] - 1.1, q[2], 1.5, 0.6], [q[0] + r.x * 1.3, q[1] - 1.2, q[2] + r.z * 1.3, 1, 0.7], [q[0] - r.x * 1.3, q[1] - 1.25, q[2] - r.z * 1.3, 1.05, 0.7]], { cell: 1 }); for (const e of [-1, 1]) for (let k = 0; k < rows.length; k += S(d, 4, 4)) m.color(GOLD, 0.8).ball(...at2(rows[k], e * 1.07, 0.12), 0.17, 0.17, 0.17, 5, 3); }
+    const lift = (u) => 0.62 * Math.abs(u) ** 3.4, at2 = (r, u, y) => [r.p[0] + r.x * u * SLIDE_W, r.p[1] + lift(u) + y, r.p[2] + r.z * u * SLIDE_W]; // a trough: flat in the middle, curling up at the sides
+    const strip = (u0, u1, y0, y1, col, e, side) => { // two vertices a row, smooth along the way
+      m.color(col, e); const base = m.count; for (const [k, r] of rows.entries()) { const a = at2(r, u0, y0), b = at2(r, u1, y1), f = at2(rows[Math.min(rows.length - 1, k + 1)], u0, y0), g = at2(rows[Math.max(0, k - 1)], u0, y0), X = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], T2 = [f[0] - g[0], f[1] - g[1], f[2] - g[2]], n = [X[1] * T2[2] - X[2] * T2[1], X[2] * T2[0] - X[0] * T2[2], X[0] * T2[1] - X[1] * T2[0]], l = side / Math.hypot(...n); m.v(...a, n[0] * l, n[1] * l, n[2] * l); m.v(...b, n[0] * l, n[1] * l, n[2] * l); }
+      for (let k = 0; k < rows.length - 1; k++) { const a = base + k * 2; side > 0 ? m.quadI(a, a + 1, a + 3, a + 2) : m.quadI(a, a + 2, a + 3, a + 1); } };
+    m.set({ ground: 0.03 }); for (let c = 0; c < 6; c++) strip(-1 + c / 3, -1 + (c + 1) / 3, 0, 0, RAINBOW[c], 0.6, UP);
+    strip(-1.12, -1, 0.1, 0, W, 0.5, UP); strip(1, 1.12, 0, 0.1, W, 0.5, UP); strip(-1.12, 1.12, -0.3, -0.3, mix(TONE.cloudLow, W, 0.35), 0.45, -UP); strip(-1.12, -1.12, 0.1, -0.3, W, 0.5, -UP); strip(1.12, 1.12, -0.3, 0.1, W, 0.5, -UP); m.set({ ground: 0 });
+    if (d < 1) { const r = rows[rows.length >> 1], q = r.p; cloud(m, d, [[q[0], q[1] - 1.1, q[2], 1.5, 0.6], [q[0] + r.x * 1.3, q[1] - 1.2, q[2] + r.z * 1.3, 1, 0.7], [q[0] - r.x * 1.3, q[1] - 1.25, q[2] - r.z * 1.3, 1.05, 0.7]], { cell: 1 }); for (const e of [-1, 1]) for (let k = 0; k < rows.length; k += 8) m.color(GOLD, 0.8).ball(...at2(rows[k], e * 1.06, 0.1), 0.2, 0.2, 0.2, 5, 3); }
   },
 });
 PROPS.skygate = sky({ // over the top of every slide
@@ -53,9 +54,9 @@ PROPS.skygate = sky({ // over the top of every slide
 });
 PROPS.windring = sky({ // a hoop of cloud and ribbon: fly in, and the wind takes you along. Fly through along +z
   build(m, d, v) {
-    const c = RAINBOW[Math.floor(v * 6) % 6], R = 3; m.color(mix(c, W, 0.15), 0.7).torus(0, 0, 0, R, 0.17, S(d, 24, 12, 8), S(d, 5, 3, 3)); if (d > 1) return;
-    for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + Math.PI / 2; m.color(k ? W : GOLD, 0.75).ball(Math.cos(a) * R, Math.sin(a) * R, 0, 0.36, 0.36, 0.3, S(d, 6, 4), S(d, 4, 3)); }
-    if (d < 1) for (const s of [-1, 1]) m.color(mix(c, W, 0.35), 0.6).tube([[s * 1.7, -2.5, 0], [s * 2, -3.4, -0.6], [s * 1.6, -4.2, -1.5], [s * 2.1, -5, -2.6]], 0.14, 3, 0.03);
+    const c = RAINBOW[Math.floor(v * 6) % 6], R = 3; m.color(mix(c, W, 0.15), 0.7).torus(0, 0, 0, R, 0.17, S(d, 28, 18, 10), S(d, 5, 3, 3)); if (d) return;
+    for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + Math.PI / 2; m.color(k ? W : GOLD, 0.75).ball(Math.cos(a) * R, Math.sin(a) * R, 0, 0.36, 0.36, 0.3, 7, 5); }
+    for (const s of [-1, 1]) m.color(mix(c, W, 0.35), 0.6).tube([[s * 1.7, -2.5, 0], [s * 2, -3.4, -0.6], [s * 1.6, -4.2, -1.5], [s * 2.1, -5, -2.6]], 0.14, 3, 0.03);
   },
 });
 
@@ -67,8 +68,8 @@ PROPS.skypillow = sky({ // a cloud you can bounce on
 PROPS.skyislet = sky({ // small floating isles near and far: a fairy tower, a blossom, or a spring
   solids: [floor(0, 0, 9, 0)], solidsFor: (v) => [floor(0, 0, 9, 0), v < 0.33 ? { x: 0, z: -2.5, r: 2.2, y0: 0, y1: 9 } : { x: -1, z: -3, r: 0.8, y0: 0, y1: 6 }],
   build(m, d, v) {
-    const k = Math.floor(v * 3) % 3; land(m, d, { r: 9, seed: 1 + v * 13, depth: 13, drops: 4, fine: 0.62, crystals: [RAINBOW[Math.floor(v * 17) % 6], C.lilac], vines: d === 0, grass: [TONE.grass, hex('#A5E88E'), hex('#8FE0C2')][k] });
-    if (k === 0) { const g = S(d, 22, 12, 7), tower = (x, z, r, h, c) => { m.color(TONE.pearl).lathe(x, -0.3, z, [[0, r * 1.15], [h * 0.8, r * 0.9], [h * 0.86, r * 1.15], [h, r * 1.15]], g); m.color(c).lathe(x, h - 0.35, z, [[0, r * 1.45], [r * 0.3, r * 1.3], [r * 1.5, r * 0.6], [r * 3.2, 0.03]], g, { capB: false }); m.color(GOLD, 0.7).ball(x, h - 0.3 + r * 3.2, z, r * 0.18, r * 0.2, r * 0.18, 7, 5); if (d < 2) for (const a of [0, 2.1, 4.2]) m.color(TONE.glass, 0.95).ball(x + Math.sin(a) * r * 0.95, h * 0.55, z + Math.cos(a) * r * 0.95, r * 0.26, r * 0.42, r * 0.2, 8, 6); }; tower(0, -2.5, 1.9, 8, C.rose); tower(-3.4, -1, 1.1, 5, C.lilac); tower(3.2, -1.2, 1.2, 5.8, C.sky); if (d < 2) { m.color(C.lilac); rbox(m, 0, 0, -0.55, 1.2, 1.9, 0.5, { seg: 14, bevel: 0.45 }); } }
+    const k = Math.floor(v * 3) % 3; land(m, d, { r: 9, seed: 1 + v * 13, depth: 13, drops: 4, fine: 0.62, crystals: [RAINBOW[Math.floor(v * 17) % 6], C.lilac], vines: false, grass: [TONE.grass, hex('#A5E88E'), hex('#8FE0C2')][k] });
+    if (k === 0) { const g = S(d, 18, 10, 6), tower = (x, z, r, h, c) => { m.color(TONE.pearl).lathe(x, -0.3, z, [[0, r * 1.15], [h * 0.8, r * 0.9], [h * 0.86, r * 1.15], [h, r * 1.15]], g); m.color(c).lathe(x, h - 0.35, z, [[0, r * 1.45], [r * 0.3, r * 1.3], [r * 1.5, r * 0.6], [r * 3.2, 0.03]], g, { capB: false }); m.color(GOLD, 0.7).ball(x, h - 0.3 + r * 3.2, z, r * 0.18, r * 0.2, r * 0.18, 7, 5); if (d < 1) for (const a of [0, 2.1, 4.2]) m.color(TONE.glass, 0.95).ball(x + Math.sin(a) * r * 0.95, h * 0.55, z + Math.cos(a) * r * 0.95, r * 0.26, r * 0.42, r * 0.2, 8, 6); }; tower(0, -2.5, 1.9, 8, C.rose); tower(-3.4, -1, 1.1, 5, C.lilac); tower(3.2, -1.2, 1.2, 5.8, C.sky); if (d < 2) { m.color(C.lilac); rbox(m, 0, 0, -0.55, 1.2, 1.9, 0.5, { seg: 14, bevel: 0.45 }); } }
     else tree(m, d, -1, 0, -3, k === 1 ? 1.9 : 1.5, { crown: k === 1 ? C.blush : C.lilac, seed: v * 9, lean: 0.5 });
     if (k === 2) { m.color(TONE.water, 0.5).set({ gloss: 1, sparkle: 1 }); m.lathe(4, 0.05, 1, [[0, 2.6], [0.06, 2.4], [0.061, 0.05]], S(d, 22, 12, 7)); m.set({ gloss: 0, sparkle: 0 }); m.push(8.9, 0, 1.2, Math.PI / 2); pour(m, d, 2.4, 26); m.pop(); m.color(TONE.water, 0.5).quad([5.8, 0.1, 2.3], [9.3, 0.1, 2.4], [9.3, 0.1, 0], [5.8, 0.1, -0.3], true); }
     crystals(m, d, 5.4, -4.5, 0.9, [C.lilac, C.rose]); if (d === 0) for (let q = 0; q < 8; q++) { const a = q * 2.4 + v * 9, x = Math.sin(a) * 6.8, z = Math.cos(a) * 6.8; if (k !== 2 || x < 2) bloom(m, d, x, 0, z, 1, RAINBOW[q % 6]); }

@@ -1,6 +1,6 @@
 // The places high above, each one prop with its land, its landmark and its way in. Local +z looks the way children
 // come and go, so the front half stays open and the landmark stands at the back.
-import { TAU, C, W, S, TONE, RAINBOW, GLOW, mix, hex, noise, sky, floor, deck, web, cloud, land, landSolids, heightOf, crystals, crystal, pour, stream, tree, bloom, lamp } from './sky-kit.js';
+import { KEEP, TAU, C, W, S, TONE, RAINBOW, GLOW, mix, hex, noise, sky, floor, deck, web, cloud, land, landSolids, heightOf, crystals, crystal, pour, stream, tree, bloom, lamp, star } from './sky-kit.js';
 import { heartOutline, starOutline } from '../gfx/meshbuilder.js';
 import { skin, ball, limb } from '../gfx/skin.js';
 import { PROPS, rbox, bowShape } from './props.js';
@@ -23,8 +23,8 @@ const bridgeAt = (k, n = ARCH) => { const u = (k + 0.5) / n; return [22 + 11.5 *
 function house(m, d, [x, z, ry, hue]) {
   const [col, pale] = HUES[hue], R = HOUSE_R, v0 = m.i.length;
   m.push(x, 0, z, ry);
-  // the cloud itself: one soft dome with a whipped top, and a hole where the door is
-  cloud(m, d, [[0, 1.1, 0, R + 0.5, 0.9], [-2.5, 0.6, -1.6, 2, 0.8], [2.6, 0.6, -1.4, 1.9, 0.8], [0, 0.6, -2.7, 2.1, 0.8], [-3, 0.4, 1.3, 1.4, 0.8], [3, 0.4, 1.3, 1.4, 0.8], [0, 4.1, -0.2, 2.3, 0.75], [0.35, 5.5, 0, 1.45, 0.75], [0.7, 6.5, 0.1, 0.8, 0.8], [1.15, 7.1, 0.1, 0.42, 0.9]], { cell: 0.62, warm: mix(pale, C.white, 0.2), top: mix(pale, W, 0.7), low: mix(pale, TONE.cloudLow, 0.6) });
+  // the cloud itself: a round marshmallow on a skirt of puffs, with a hole where the door is
+  cloud(m, d, [[0, 1.25, 0, R + 0.5, 0.86], ...[0.75, 1.55, 2.35, 3.14, 3.93, 4.73, 5.53].map((a, k) => [Math.sin(a) * (R + 0.1), 0.15 + (k & 1) * 0.15, Math.cos(a) * (R + 0.1), 1.3 + (k % 3) * 0.2, 0.75])], { cell: 0.62, melt: 0.22, warm: mix(pale, C.blush, 0.12), top: mix(pale, W, 0.35), low: mix(pale, TONE.cloudLow, 0.7) });
   const cut = (i) => { const t = m.m, c = Math.cos(t.ry), s = Math.sin(t.ry), X = (m.p[i * 3] - t.x) / t.s, Y = (m.p[i * 3 + 1] - t.y) / t.s, Z = (m.p[i * 3 + 2] - t.z) / t.s; return [X * c - Z * s, Y, X * s + Z * c]; };
   const keep = []; for (let k = v0; k < m.i.length; k += 3) { const q = [0, 1, 2].map((n) => cut(m.i[k + n])), cx = (q[0][0] + q[1][0] + q[2][0]) / 3, cy = (q[0][1] + q[1][1] + q[2][1]) / 3, cz = (q[0][2] + q[1][2] + q[2][2]) / 3; if (!(cz > 1.4 && Math.abs(cx) < 1.42 && cy < 2.75 - 0.35 * cx * cx)) keep.push(m.i[k], m.i[k + 1], m.i[k + 2]); }
   m.i.length = v0; for (const q of keep) m.i.push(q);
@@ -39,6 +39,10 @@ function house(m, d, [x, z, ry, hue]) {
     m.push(1.9, 0.05, -1.5, -0.7); m.color(CREAM); rbox(m, 0, 0, 0, 1.1, 0.72, 0.7, { seg: S(d, 14, 8), bevel: 0.12 }); m.color(GOLD, 0.6).ball(0, 0.94, 0, 0.16, 0.2, 0.16, 7, 5); m.pop();
     m.color(TONE.glass, 0.95).extrude(starOutline(0.42, 0.2), 0.16, 0, 2.55, 0);
   }
+  // a roof like whipped cream: one ridge winding up to a gold star
+  const RT = S(d, 20, 11, 6), wide = (t) => 3.55 * (1 - t) ** 0.72 * (0.72 + 0.28 * Math.min(1, t * 9)) + 0.02;
+  web(m, RT + 1, S(d, 26, 15, 9), (r, a) => { const t = 1 - r / RT, f = (t * 3.6 - a / TAU + 9) % 1, q = wide(t) + 0.42 * (1 - t * 0.75) * Math.sin(f * Math.PI) ** 0.7 * Math.min(1, (1 - t) * 6), up = 3.15 + t * 4.3, lean = t * t * 0.5; return [Math.sin(a) * q + lean, up, Math.cos(a) * q, mix(mix(col, W, 0.22), mix(col, W, 0.62), Math.sin(f * Math.PI))]; });
+  m.color(TONE.cloudWarm).lathe(0, 3.05, 0, [[0, 2.2], [0, 2.7], [0.12, 2.9]], S(d, 20, 11, 7), { capB: false }); m.push(0.5, 7.75, 0, 0.3); m.color(GOLD, 0.8).extrude(starOutline(0.5, 0.25), 0.2); m.pop();
   // door frame, round windows, a bow
   const arch = curve(S(d, 11, 7, 5), (t) => { const a = Math.PI * (1 - t); return [Math.cos(a) * 1.42, 1.5 + Math.sin(a) * 1.35, R + 0.5 - 0.1 * Math.sin(a)]; });
   m.color(col).tube([[-1.42, -0.1, R + 0.5], ...arch, [1.42, -0.1, R + 0.5]], 0.24, S(d, 8, 6, 4));
@@ -50,17 +54,17 @@ const V = T.village;
 PROPS.skyvillage = sky({
   solids: [floor(0, 0, V.r, 0), ...SIDE.map((x) => floor(x, 0, SIDE_R, 0)),
     ...SIDE.flatMap((x) => Array.from({ length: ARCH }, (_, k) => { const [a, y] = bridgeAt(k); return deck(Math.sign(x) * a, 0, 11.5 / ARCH / 2 + 0.08, 1.5, y + 0.1); })),
-    ...HOUSES.flatMap(([x, z, ry]) => [...wall(x, z, HOUSE_R + 0.3, 0, 4.2, [[ry, 0.44]], 15), { ...floor(x, z, 2.2, 5.6), bounce: 1 }]),
+    ...HOUSES.flatMap(([x, z, ry]) => [...wall(x, z, HOUSE_R + 0.3, 0, 4.2, [[ry, 0.44]], 15), { ...floor(x, z, 2.6, 4.6), bounce: 1 }]),
     { x: 0, z: -4.5, r: 2.2, y0: 0, y1: 0.8 }],
   build(m, d) {
     const r = V.r, B = [[0, -4.6, 0, r * 0.88, 0.2], [0, -7, 0, r * 0.62, 0.42]], n = 11;
     for (let k = 0; k < n; k++) { const a = k / n * TAU, q = 1 + 0.25 * noise(k * 2.7, 1); B.push([Math.sin(a) * r * 0.92, -3.6, Math.cos(a) * r * 0.92, 5.2 * q, 0.62], [Math.sin(a + 0.3) * r * 0.62, -7.4, Math.cos(a + 0.3) * r * 0.62, 5.6 * q, 0.75]); }
-    cloud(m, d, B, { cell: 2.1 });
+    cloud(m, d, B, { cell: 2.3, cap: -0.55 });
     const way = pathTo([[0, 22], [0, 2], [-13, -3], [-20, 0]], 1.7), way2 = pathTo([[0, 2], [13, -3], [21, 0]], 1.7), way3 = pathTo([[-6, -9], [0, 0], [6, -9]], 1.4);
-    const top = (rr, seed, paint) => web(m, S(d, 13, 7, 5), S(d, 44, 24, 14), (k, a) => { const N = S(d, 10, 5, 3), q = k <= N ? (k / N) * rr : rr + [0, 0.9, 1.1][k - N], x = Math.sin(a) * q, z = Math.cos(a) * q, w = noise(x * 0.2 + seed, z * 0.2), c = paint && paint(x, z) ? hex('#FFE0C4') : mix(hex('#FFF3FA'), hex('#FFD6E8'), w * 0.9); return [x, k <= N ? 0 : [0, -0.5, -1.6][k - N], z, c]; });
+    const top = (rr, seed, paint) => m.set({ ground: KEEP }) && web(m, S(d, 13, 7, 5), S(d, 44, 24, 14), (k, a) => { const N = S(d, 10, 5, 3), q = k <= N ? (k / N) * rr : rr + [0, 0.9, 1.1][k - N], x = Math.sin(a) * q, z = Math.cos(a) * q, w = noise(x * 0.2 + seed, z * 0.2), c = paint && paint(x, z) ? hex('#FFC79E') : mix(hex('#E9D9F2'), hex('#F6C6DE'), Math.min(1, w * 1.15)); return [x, k <= N ? 0 : [0, -0.5, -1.6][k - N], z, c]; });
     top(r, 1, (x, z) => way(x, z) || way2(x, z) || way3(x, z));
-    for (const x of SIDE) { m.push(x, 0, 0); top(SIDE_R, x); cloud(m, d, [[0, -3, 0, SIDE_R * 0.9, 0.3], ...Array.from({ length: 7 }, (_, k) => [Math.sin(k / 7 * TAU) * SIDE_R * 0.86, -2.4, Math.cos(k / 7 * TAU) * SIDE_R * 0.86, 3.2 + (k % 3) * 0.4, 0.62]), [0, -5, 0, 5, 0.6]], { cell: 1.5 }); m.pop(); }
-    for (const h of HOUSES) house(m, d, h);
+    for (const x of SIDE) { m.push(x, 0, 0); top(SIDE_R, x); cloud(m, d, [[0, -3, 0, SIDE_R * 0.9, 0.3], ...Array.from({ length: 7 }, (_, k) => [Math.sin(k / 7 * TAU) * SIDE_R * 0.86, -2.4, Math.cos(k / 7 * TAU) * SIDE_R * 0.86, 3.2 + (k % 3) * 0.4, 0.62]), [0, -5, 0, 5, 0.6]], { cell: 1.9, cap: -0.55 }); m.pop(); }
+    m.set({ ground: 0 }); for (const h of HOUSES) house(m, d, h);
     // two rainbow bridges
     for (const s of [-1, 1]) for (let c = 0; c < 6; c++) { const n2 = S(d, 14, 7, 4), z0 = -1.5 + c * 0.5;
       for (let k = 0; k < n2; k++) { const P = (q) => { const u = q / n2; return [s * (21.6 + 12.4 * u), Math.sin(u * Math.PI) * 2.35 + 0.1]; }, [a, ya] = P(k), [b, yb] = P(k + 1); m.color(RAINBOW[c], 0.55); s > 0 ? m.quad([a, ya, z0 + 0.5], [b, yb, z0 + 0.5], [b, yb, z0], [a, ya, z0]) : m.quad([b, yb, z0 + 0.5], [a, ya, z0 + 0.5], [a, ya, z0], [b, yb, z0]); s > 0 ? m.quad([a, ya - 0.3, z0], [b, yb - 0.3, z0], [b, yb - 0.3, z0 + 0.5], [a, ya - 0.3, z0 + 0.5]) : m.quad([b, yb - 0.3, z0], [a, ya - 0.3, z0], [a, ya - 0.3, z0 + 0.5], [b, yb - 0.3, z0 + 0.5]); } }
@@ -108,7 +112,7 @@ const O = T.orchard, O_HILL = [{ x: 0, z: -11, r: 10, h: 3, flat: 0.45 }];
 export const OLD_TREE = { x: 0, z: -11, y: 3 }, NEST = 12.4;
 export const FRUIT_TREES = [[-15, -3, 1.35], [15.5, -4, 1.3], [-11.5, 8.5, 1.05], [12.5, 8, 1.1]];
 const STAIR = Array.from({ length: 21 }, (_, k) => { const a = 0.3 + k * 0.36; return [Math.sin(a) * 3.9, Math.cos(a) * 3.9 + OLD_TREE.z, OLD_TREE.y + 0.45 * (k + 1), a]; }); // up round the old tree to the nest
-const starfruit = (m, d, x, y, z, k, s = 1) => { m.push(x, y, z, k * 1.9); m.color([GOLD, C.peach, C.rose, C.butter][k % 4], 0.75).extrude(starOutline(0.5 * s, 0.27 * s), 0.34 * s); if (d === 0) m.color(TONE.moss).ball(0, 0.46 * s, 0, 0.13 * s, 0.08 * s, 0.13 * s, 5, 3); m.pop(); };
+const starfruit = (m, d, x, y, z, k, s = 1) => star(m, x, y, z, k * 1.9, 0.56 * s, 0.24 * s, [GOLD, C.peach, C.rose, C.butter][k % 4]);
 PROPS.skyorchard = sky({
   solids: [...landSolids(O.r, O_HILL), { x: 0, z: OLD_TREE.z, r: 1.9, y0: 0, y1: NEST - 0.6 }, floor(0, OLD_TREE.z, 3.3, NEST), ...STAIR.map(([x, z, y]) => floor(x, z, 0.95, y)), ...FRUIT_TREES.map(([x, z, s]) => ({ x, z, r: 0.55 * s, y0: 0, y1: 5 * s })), { x: 6.8, z: -1.5, r: 0.8, y0: 0, y1: 1 }],
   build(m, d) {
@@ -122,7 +126,7 @@ PROPS.skyorchard = sky({
     m.set({ sway: 0.25 }); cloud(m, d, [0.4, 2.5, 4.6].flatMap((a, q) => [[Math.sin(a) * 5.4, 12.6, Math.cos(a) * 5.4, 3, 0.8], [Math.sin(a + 0.45) * 6.6, 11.6, Math.cos(a + 0.45) * 6.6, 2, 0.8], [Math.sin(a - 0.45) * 6.6, 12, Math.cos(a - 0.45) * 6.6, 2.1, 0.8], [Math.sin(a) * 5, 14.6, Math.cos(a) * 5, 2, 0.8]]), { cell: 0.95, top: hex('#FFF0A8'), warm: hex('#B9EE8E'), low: hex('#5FCB9A') });
     if (d < 2) for (let k = 0; k < S(d, 15, 9); k++) { const q = k % 3, a = [0.4, 2.5, 4.6][q] + (k - 7) * 0.11, R = 6.4 + (k % 4) * 0.7; starfruit(m, d, Math.sin(a) * R, 9.3 + (k % 5) * 0.35, Math.cos(a) * R, k, 1.3); } m.set({ sway: 0 }); m.pop();
     for (const [k, [x, z, y, a]] of STAIR.entries()) { m.color(CREAM).lathe(x, y - 0.75, z, [[0, 0.12], [0.45, 0.3]], S(d, 7, 5, 3), { capB: false }); m.color([C.rose, C.peach, C.lilac][k % 3], 0.5).lathe(x, y - 0.34, z, [[0, 0.7], [0.1, 1], [0.27, 0.92], [0.34, 0.6], [0.341, 0.04]], S(d, 14, 8, 5)); if (d === 0) for (let q = 0; q < 3; q++) m.color(W, 0.7).ball(x + Math.sin(a + q * 2.1) * 0.6, y - 0.06, z + Math.cos(a + q * 2.1) * 0.6, 0.13, 0.05, 0.13, 5, 3); }
-    for (const [k, [x, z, s]] of FRUIT_TREES.entries()) tree(m, d, x, 0, z, s, { crown: [hex('#8FE08A'), hex('#A9E57F'), hex('#7FDCA8'), hex('#B7E886')][k], seed: k + 1, fruit: [(M, D, a, b, c, q) => starfruit(M, D, a, b, c, q, 1), S(d, 11, 6, 0)] });
+    for (const [k, [x, z, s]] of FRUIT_TREES.entries()) tree(m, d, x, 0, z, s, { crown: [hex('#8FE08A'), hex('#A9E57F'), hex('#7FDCA8'), hex('#B7E886')][k], seed: k + 1, fruit: [(M, D, a, b, c, q) => starfruit(M, D, a, b, c, q, 1), S(d, 13, 8, 0)] });
     // baskets, a picnic, a hive
     if (d < 2) { for (const [x, z] of [[-6.5, 5], [7.5, 4.5], [9, -11]]) { m.color(hex('#E9B98C')).lathe(x, 0, z, [[0, 0.5], [0.5, 0.75], [0.62, 0.8], [0.63, 0.6], [0.45, 0.05]], S(d, 14, 8)); m.color(hex('#C98C6B')).torus(x, 0.6, z, 0.78, 0.07, S(d, 16, 9), 4, 0, TAU, 'y'); m.torus(x, 0.6, z, 0.7, 0.05, S(d, 12, 8), 4, 0, Math.PI, 'z'); for (let k = 0; k < 4; k++) starfruit(m, 1, x + Math.sin(k * 1.6) * 0.32, 0.72, z + Math.cos(k * 1.6) * 0.32, k, 0.7); }
       m.color(C.rose); rbox(m, -7, 0.01, -2.5, 3.6, 0.07, 3.6, { seg: 16, bevel: 0.03 }); m.color(W); for (const o of [-0.9, 0.3]) { rbox(m, -7 + o + 0.3, 0.03, -2.5, 0.42, 0.075, 3.4, { seg: 8, bevel: 0.02 }); }
@@ -135,10 +139,10 @@ PROPS.skyorchard = sky({
 // ---------------------------------------------------------------- Whale's Rest: a pier on a quiet cloud lagoon
 const R0 = T.whale;
 PROPS.skywhalerest = sky({
-  solids: [floor(0, 0, R0.r, 0), deck(0, -R0.r - 1.4, 1.7, 3.4, 0.3), { x: -9.5, z: -8, r: 2.1, y0: 0, y1: 11 }, { x: 9.3, z: -9.5, r: 0.35, y0: 0, y1: 4.5 }, { x: 12.7, z: -9.5, r: 0.35, y0: 0, y1: 4.5 }, { x: 8.5, z: 2.5, r: 1.5, y0: 0, y1: 0.7, bounce: 1 }, { x: 11.8, z: 0.2, r: 1.3, y0: 0, y1: 0.6, bounce: 1 }],
+  solids: [floor(0, 0, R0.r, 0), deck(0, -R0.r - 1.4, 1.7, 3.4, 0.3), { x: -9.5, z: -8, r: 2.1, y0: 0, y1: 11 }, { x: 9.3, z: -9.5, r: 0.35, y0: 0, y1: 4.5 }, { x: 12.7, z: -9.5, r: 0.35, y0: 0, y1: 4.5 }, { x: -8.5, z: -1.5, r: 1.5, y0: 0, y1: 0.7, bounce: 1 }, { x: -5.8, z: -4.4, r: 1.3, y0: 0, y1: 0.6, bounce: 1 }],
   build(m, d) {
     const way = pathTo([[0, 19], [0, -20]], 1.6);
-    land(m, d, { r: R0.r, seed: 6.3, depth: 18, grass: hex('#FFE6C9'), light: hex('#FFF6E0'), drops: 6, vines: false, crystals: [C.sky, C.mint], edge: hex('#FFEBD6'), paint: (x, z) => (way(x, z) ? hex('#FFC9B8') : mix(hex('#FFE3C6'), hex('#FFF3DC'), noise(x * 0.3, z * 0.3))) });
+    land(m, d, { r: R0.r, seed: 6.3, depth: 18, grass: hex('#F7D9BE'), light: hex('#FBE9CF'), drops: 6, vines: false, crystals: [C.sky, C.mint], edge: hex('#F7DDC4'), paint: (x, z) => (way(x, z) ? hex('#FFB9A6') : mix(hex('#F4D3B8'), hex('#FBE6C8'), noise(x * 0.3, z * 0.3))) });
     // a bank of cloud all round: her bed
     cloud(m, d, Array.from({ length: 12 }, (_, k) => { const a = k / 12 * TAU + 0.26, q = R0.r + 3.5; return [Math.sin(a) * q, -3.4 - (k % 2), Math.cos(a) * q, 4.2 + (k % 3) * 0.8, 0.55]; }).filter((q) => q[2] < 18), { cell: 1.6, melt: 0.7 });
     // the pier
@@ -153,8 +157,8 @@ PROPS.skywhalerest = sky({
     // the whale bell
     m.color(W); for (const x of [9.3, 12.7]) m.lathe(x, -0.1, -9.5, [[0, 0.5], [0.4, 0.3], [4, 0.22]], S(d, 12, 7, 4)); m.tube([[8.9, 4, -9.5], [10, 4.8, -9.5], [11, 5.05, -9.5], [12, 4.8, -9.5], [13.1, 4, -9.5]], 0.26, S(d, 8, 5, 4)); shine(m); m.color(GOLD, 0.5).lathe(11, 2.4, -9.5, [[0, 1.05], [0.15, 0.95], [0.8, 0.62], [1.5, 0.42], [1.8, 0.05]], S(d, 20, 11, 6)); m.ball(11, 2.35, -9.5, 0.24, 0.24, 0.24, 7, 5); shine(m, 0); if (d < 2) bowShape(m, 11, 5.4, -9.4, 0.7, C.sky, d);
     // shells to bounce on, cloud corals, bubbles
-    for (const [x, z, r, c] of [[8.5, 2.5, 1.5, C.blush], [11.8, 0.2, 1.3, C.lilac]]) { m.color(c).ball(x, 0.05, z, r, 0.68, r, S(d, 22, 12, 7), S(d, 10, 6, 4)); if (d < 2) for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; m.color(mix(c, W, 0.5)).tube([[x + Math.sin(a) * 0.2, 0.74, z + Math.cos(a) * 0.2], [x + Math.sin(a) * r * 0.6, 0.62, z + Math.cos(a) * r * 0.6], [x + Math.sin(a) * r * 1.02, 0.08, z + Math.cos(a) * r * 1.02]], 0.07, 4); } }
-    if (d < 2) for (const [k, [x, z]] of [[-15, 4], [-13, 9], [15, -5], [14, 8], [-4.5, -15]].entries()) { const c = [C.rose, C.peach, C.lilac, C.mint, C.sky][k], v0 = m.count; skin(m, [limb([x, -0.3, z], [x, 1.5, z], 0.42, 0.32), ...[0, 2.1, 4.2].map((a, q) => limb([x, 0.8 + q * 0.25, z], [x + Math.sin(a) * 1.1, 2.3 + q * 0.35, z + Math.cos(a) * 1.1], 0.27, 0.22))], { cell: S(d, 0.3, 0.5), melt: 0.3 }); for (let q = v0; q < m.count; q++) { const t = Math.min(1, Math.max(0, 0.4 + m.n[q * 3 + 1] * 0.5)), cc = mix(c, W, t * 0.5); for (let i = 0; i < 3; i++) m.c[q * 4 + i] = cc[i]; } }
+    for (const [x, z, r, c] of [[-8.5, -1.5, 1.5, C.blush], [-5.8, -4.4, 1.3, C.lilac]]) { m.color(c).ball(x, 0.05, z, r, 0.68, r, S(d, 22, 12, 7), S(d, 10, 6, 4)); if (d < 2) for (let k = 0; k < 9; k++) { const a = k / 9 * TAU; m.color(mix(c, W, 0.5)).tube([[x + Math.sin(a) * 0.2, 0.74, z + Math.cos(a) * 0.2], [x + Math.sin(a) * r * 0.6, 0.62, z + Math.cos(a) * r * 0.6], [x + Math.sin(a) * r * 1.02, 0.08, z + Math.cos(a) * r * 1.02]], 0.07, 4); } }
+    for (const [k, [x, z, h]] of [[-15.5, -3, 4.6], [-4.5, 15, 3.2], [15.5, -4.5, 4.2], [17, 4.5, 3], [-5, -15, 3.6]].entries()) { const c = [C.rose, C.peach, C.lilac, C.mint, C.sky][k]; m.set({ sway: 0.3 }); m.color(TONE.pearl).tube([[x, -0.2, z], [x + 0.25, h * 0.45, z], [x - 0.1, h, z]], 0.24, S(d, 9, 6, 4), 0.13); cloud(m, d, [[x - 0.1, h + 0.7, z, 1.2, 0.9], [x + 0.75, h + 0.3, z + 0.3, 0.75, 0.9], [x - 0.9, h + 0.35, z - 0.2, 0.8, 0.9], [x, h + 0.3, z + 0.8, 0.7, 0.9], [x + 0.1, h + 0.35, z - 0.85, 0.7, 0.9]], { cell: 0.42, melt: 0.3, top: mix(c, W, 0.55), warm: mix(c, W, 0.3), low: mix(c, C.lilac, 0.3) }); m.set({ sway: 0 }); }
   },
 });
 
@@ -251,19 +255,21 @@ export const SWING = { x: CRESCENT.x + 5.6, z: CRESCENT.z, top: 0, seat: 1.05 };
 const PERCH_Y = CRESCENT.y + CRESCENT.R + 1.7;
 export const PERCH = { x: moonAt(2.05)[0], z: CRESCENT.z, y: PERCH_Y + 0.35, r: 3 };
 SWING.top = moonAt(1.12)[1] - 0.6; SWING.x = moonAt(1.12)[0];
-const PILLOW = [[-13, 2, 1.9, C.blush], [-9.5, 6.5, 1.6, C.lilac], [13.5, 4.5, 1.8, C.butter]];
+const PILLOW = [[10.5, 9.5, 1.9, C.blush], [15.2, 4.2, 1.6, C.lilac], [7.2, 14.4, 1.5, C.butter]];
 PROPS.skymoon = sky({
   solids: [floor(0, 0, M0.r, 0), floor(PERCH.x, PERCH.z, PERCH.r, PERCH.y), ...[2.9, 3.4, 3.9, 4.4].map((a) => { const [x, y, z, r] = moonAt(a); return { x, z, r: r * 0.85, y0: Math.max(0, y - r), y1: y + r * 0.6 }; }), ...PILLOW.map(([x, z, r]) => ({ x, z, r, y0: 0, y1: 0.9, bounce: 1 }))],
   build(m, d) {
     const r = M0.r, B = [[0, -4.6, 0, r * 0.88, 0.2], [0, -8, 0, r * 0.6, 0.5]], n = 10; for (let k = 0; k < n; k++) { const a = k / n * TAU, q = 1 + 0.3 * noise(k * 3.3, 7); B.push([Math.sin(a) * r * 0.9, -3.4, Math.cos(a) * r * 0.9, 5.6 * q, 0.62], [Math.sin(a + 0.3) * r * 0.55, -8.5, Math.cos(a + 0.3) * r * 0.55, 6 * q, 0.8]); }
-    cloud(m, d, B, { cell: 2.2, warm: hex('#FFE3C4'), top: hex('#FFFBEF'), low: hex('#C9B6F6') });
-    const way = pathTo([[0, 23], [0, 4], [5, -8]], 1.6); web(m, S(d, 13, 7, 5), S(d, 44, 24, 14), (k, a) => { const N = S(d, 10, 5, 3), q = k <= N ? (k / N) * r : r + [0, 0.9, 1.1][k - N], x = Math.sin(a) * q, z = Math.cos(a) * q; return [x, k <= N ? 0 : [0, -0.5, -1.6][k - N], z, way(x, z) ? hex('#FFDDA0') : mix(hex('#FFF9EC'), hex('#E6DAFF'), noise(x * 0.17, z * 0.17 + 5))]; });
+    cloud(m, d, B, { cell: 2.3, cap: -0.55, warm: hex('#FAD9C0'), top: hex('#F3EADF'), low: hex('#BFAEF2') });
+    const way = pathTo([[0, 23], [0, 4], [5, -8]], 1.6); m.set({ ground: KEEP }); web(m, S(d, 13, 7, 5), S(d, 44, 24, 14), (k, a) => { const N = S(d, 10, 5, 3), q = k <= N ? (k / N) * r : r + [0, 0.9, 1.1][k - N], x = Math.sin(a) * q, z = Math.cos(a) * q; return [x, k <= N ? 0 : [0, -0.5, -1.6][k - N], z, way(x, z) ? hex('#FFCB80') : mix(hex('#F3E3CC'), hex('#D9CBF6'), Math.min(1, 1.2 * noise(x * 0.17, z * 0.17 + 5)))]; }); m.set({ ground: 0 });
     // the moon: plump and golden, asleep and smiling
-    const v0 = m.count, N = 17, A = Array.from({ length: N }, (_, k) => 0.95 + 4.38 * k / (N - 1)), L = []; for (let k = 0; k < N - 1; k++) { const a = moonAt(A[k]), b = moonAt(A[k + 1]); L.push(limb([a[0], a[1], a[2]], [b[0], b[1], b[2]], a[3], b[3])); }
-    shine(m, 0.5, d < 2 ? 0.35 : 0); skin(m, L, { cell: S(d, 1.05, 1.75, 3), melt: 0.6, shade: 0.1 }); for (let k = v0; k < m.count; k++) { const y = m.n[k * 3 + 1], c = y > 0 ? mix(hex('#FFDC7A'), hex('#FFF3BE'), y) : mix(hex('#FFDC7A'), hex('#FFB27A'), -y); for (let i = 0; i < 3; i++) m.c[k * 4 + i] = c[i]; m.c[k * 4 + 3] = 0.72; } shine(m, 0);
-    { const f = moonAt(3.14), x = f[0] + 1.2, y = f[1], z = f[2] + f[3] * 0.93, ink = hex('#8A4B6E'); // a face on the round of her cheek
-      for (const s of [-1, 1]) { m.color(ink, 0.5).torus(x + s * 1.75, y + 1.35, z - (s < 0 ? 0.45 : 0.3), 0.8, 0.17, S(d, 14, 9, 6), S(d, 6, 4, 3), Math.PI, TAU); m.color(C.rose, 0.6).ball(x + s * 2.6, y - 0.15, z - (s < 0 ? 1.15 : 0.95), 0.72, 0.48, 0.4, S(d, 12, 8, 5), S(d, 8, 5, 4)); if (d === 0) for (const q of [-1, 0, 1]) m.color(ink, 0.5).tube([[x + s * 1.75 + q * 0.62, y + 0.7 + Math.abs(q) * 0.22, z - 0.3], [x + s * 1.75 + q * 0.85, y + 0.38 + Math.abs(q) * 0.25, z - 0.2]], 0.08, 4, 0.03); }
-      m.color(ink, 0.5).torus(x, y - 0.35, z + 0.05, 0.75, 0.16, S(d, 14, 9, 6), S(d, 6, 4, 3), Math.PI * 1.12, Math.PI * 1.88); }
+    { const N = S(d, 46, 26, 15), K = S(d, 24, 14, 8), base = m.count, A0 = 0.95, A1 = 0.95 + 4.38; m.set({ sparkle: d < 2 ? 0.25 : 0, gloss: 0.4 });
+      for (let k = 0; k <= N; k++) { const a = A0 + (A1 - A0) * k / N, [x, y, z, t] = moonAt(a), c = Math.cos(a), s = Math.sin(a), rr = k === 0 || k === N ? 0.04 : t, e = (moonAt(Math.min(A1, a + 0.05))[3] - moonAt(Math.max(A0, a - 0.05))[3]) / (0.1 * CRESCENT.R); for (let q = 0; q <= K; q++) { const h = q / K * TAU, u = Math.cos(h), w = Math.sin(h), l = Math.hypot(1, e), n = [(c * u + s * e) / l, (s * u - c * e) / l, w / l], f = n[1] * 0.5 + 0.5; m.color([1, 1, 1], 0.8); m.v(x + c * u * rr, y + s * u * rr, z + w * rr * 0.9, ...n, 0, 0, mix(mix(hex('#FFC18A'), hex('#FFE59C'), Math.min(1, f * 1.7)), hex('#FFFAE0'), Math.max(0, f * 2 - 1))); } }
+      for (let k = 0; k < N; k++) for (let q = 0; q < K; q++) { const a = base + k * (K + 1) + q, b = a + K + 1; m.tri(a, b, a + 1); m.tri(a + 1, b, b + 1); } shine(m, 0); }
+    if (d < 2) for (const [a, h, r] of [[2.35, 0.8, 0.9], [2.62, 1.35, 0.6], [3.95, 1.0, 1.0], [4.35, 1.5, 0.6], [4.2, 0.6, 0.45]]) { const [x, y, z, t] = moonAt(a), u = Math.cos(h), w = Math.sin(h); m.color(hex('#FFE9B4')).ball(x + Math.cos(a) * u * t * 0.97, y + Math.sin(a) * u * t * 0.97, z + w * t * 0.87, r, r, 0.16, S(d, 18, 10), S(d, 8, 5)); } // soft craters
+    { const f = moonAt(3.14), x = f[0], y = f[1], t = f[3], ink = hex('#8A4B6E'), on = (dx, dy) => f[2] + 0.9 * t * Math.sqrt(Math.max(0.05, 1 - (dx / t) ** 2)) - 0.02 * dy * dy; // a face on the round of her cheek
+      for (const s of [-1, 1]) { const e = 0.35 + s * 1.95; m.push(x + e, y + 1.5, on(e, 1.5) + 0.02, s * 0.42); m.color(ink, 0.5).torus(0, 0, 0, 0.92, 0.2, S(d, 18, 10, 6), S(d, 7, 5, 3), Math.PI, TAU); if (d === 0) for (const q of [-1, 0, 1]) m.tube([[q * 0.6, -0.72 + Math.abs(q) * 0.12, 0], [q * 0.9, -1.12 + Math.abs(q) * 0.2, 0.05]], 0.1, 5, 0.03); m.pop(); m.push(x + 0.35 + s * 3.0, y - 0.4, on(0.35 + s * 3.0, 0.4), s * 0.7); m.color(C.rose, 0.6).ball(0, 0, 0, 0.8, 0.52, 0.2, S(d, 16, 9, 6), S(d, 9, 6, 4)); m.pop(); }
+      m.color(ink, 0.5).torus(x + 0.35, y - 0.3, on(0.35, 0) + 0.06, 0.95, 0.19, S(d, 18, 10, 6), S(d, 7, 5, 3), Math.PI * 1.1, Math.PI * 1.9); }
     // a perch on her brow with a flag of hearts, stars hung from her horn
     m.color(TONE.pearl).lathe(PERCH.x, PERCH.y - 1.4, PERCH.z, [[0, 1.2], [1, PERCH.r], [1.4, PERCH.r], [1.401, 0.05]], S(d, 26, 14, 8)); m.color(GOLD, 0.7).torus(PERCH.x, PERCH.y - 0.15, PERCH.z, PERCH.r + 0.03, 0.17, S(d, 30, 16, 8), S(d, 6, 4, 3), 0, TAU, 'y');
     m.color(W).cyl(PERCH.x - 1.9, PERCH.y, PERCH.z - 1.4, 0.1, 5, S(d, 7, 5, 4)); m.color(C.rose, 0.7).extrude(heartOutline(0.95, S(d, 20, 14, 8)), 0.18, PERCH.x - 0.95, PERCH.y + 4.1, PERCH.z - 1.4); m.color(GOLD, 0.7).ball(PERCH.x - 1.9, PERCH.y + 5.1, PERCH.z - 1.4, 0.22, 0.22, 0.22, 7, 5);

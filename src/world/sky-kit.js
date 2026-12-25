@@ -8,16 +8,17 @@ import { skin, ball, limb } from '../gfx/skin.js';
 export const W = C.white, GLOW = 0.44;
 export const S = (d, a, b, c) => (d === 0 ? a : d === 1 ? b : c);
 export const RAINBOW = [C.rose, C.peach, C.butter, C.mint, C.sky, C.lilac];
+const KEEP = 0.03; // a trace of the ground flag: floors never melt away in front of the camera
 export const TONE = {
   grass: hex('#8FE6B4'), grass2: hex('#B9F2B0'), moss: hex('#5FCBA6'), path: hex('#FFE9D2'), soil: hex('#F2B79F'), soil2: hex('#D98FA6'),
-  rock: hex('#C6B2EC'), rockLow: hex('#8A72CE'), rockTip: hex('#6E63C4'), cloud: hex('#FFF7FC'), cloudLow: hex('#D9C6F6'), cloudWarm: hex('#FFD9E6'),
-  water: hex('#7FDCF4'), foam: hex('#F2FDFF'), bark: hex('#A9727E'), pearl: hex('#FFF1FA'), glass: hex('#FFE7A6'), night: hex('#4B4FB4'), night2: hex('#2F2F86'),
+  rock: hex('#C6B2EC'), rockLow: hex('#8A72CE'), rockTip: hex('#6E63C4'), cloud: hex('#F4EAF7'), cloudLow: hex('#CDBBF4'), cloudWarm: hex('#F8CFE2'),
+  water: hex('#7FDCF4'), foam: hex('#F2FDFF'), bark: hex('#A9727E'), pearl: hex('#FFF1FA'), glass: hex('#FFF1C4'), night: hex('#4B4FB4'), night2: hex('#2F2F86'),
 };
 
-/** a prop that is always awake: every colour glows at least a little */
+/** a prop that is always awake: every colour glows at least a little, and is a little lighter, for the shade is deep up here */
 export const sky = (o) => ({ shadows: [], solids: [], ...o, build(m, d, v) {
-  const plain = m.color; m.color = function (c, e = 0) { return plain.call(this, c, Math.max(e, GLOW)); };
-  m.ao = null; m.set({ gloss: 0, sparkle: 0, sway: 0 }); m.color(W); o.build(m, d, v); delete m.color; m.set({ gloss: 0, sparkle: 0, sway: 0 });
+  const plain = m.color; m.color = function (c, e = 0) { return plain.call(this, o.raw ? c : mix(c, W, 0.2), Math.max(e, GLOW)); };
+  m.ao = null; m.set({ gloss: 0, sparkle: 0, sway: 0, ground: 0 }); m.color(W); o.build(m, d, v); delete m.color; m.set({ gloss: 0, sparkle: 0, sway: 0, ground: 0 });
 } });
 /** somewhere to stand that never blocks from below: its bottom is above its top, so walls and cameras ignore it */
 export const floor = (x, z, r, y, more) => ({ x, z, r, y0: y + 3, y1: y, platform: 1, ...more });
@@ -29,12 +30,14 @@ export function tone(m, v0, f) {
   for (let k = v0; k < m.count; k++) { const c = f((m.p[k * 3 + 1] - t.y) / t.s, m.n[k * 3 + 1], [m.c[k * 4], m.c[k * 4 + 1], m.c[k * 4 + 2]], m.p[k * 3] - t.x, m.p[k * 3 + 2] - t.z); m.c[k * 4] = c[0]; m.c[k * 4 + 1] = c[1]; m.c[k * 4 + 2] = c[2]; }
 }
 /** one soft cloud from many balls [x, y, z, r, squash]: no seams, lit from above, lilac below */
-export function cloud(m, d, list, { cell = 1, top = TONE.cloud, warm = TONE.cloudWarm, low = TONE.cloudLow, melt = 0.5 } = {}) {
+export function cloud(m, d, list, { cell = 1, top = TONE.cloud, warm = TONE.cloudWarm, low = TONE.cloudLow, melt = 0.5, cap = null } = {}) {
   const v0 = m.count, big = Math.max(...list.map((q) => q[3]));
   const L = d === 2 ? list.filter((q) => q[3] > big * 0.45) : list;
-  skin(m, L.map(([x, y, z, r, s = 0.8]) => ball(x, y, z, r, r * s, r)), { cell: cell * S(d, 1.18, 2.05, 3.2), melt: big * melt * 0.6, shade: S(d, 0.16, 0.12, 0) });
-  tone(m, v0, (y, n, c) => { const k = c[0]; const q = n > 0 ? mix(warm, top, smooth(0, 0.7, n)) : mix(warm, low, smooth(0, 0.9, -n)); return q.map((a) => a * (0.8 + 0.2 * k)); });
+  skin(m, L.map(([x, y, z, r, s = 0.8]) => ball(x, y, z, r, r * s, r)), { cell: cell * S(d, 1.18, 2.05, 3.2), melt: big * melt * 0.6, shade: S(d, 0.16, 0.12, 0) }); if (cap !== null) under(m, v0, cap);
+  tone(m, v0, (y, n, c) => { const k = c[0]; const q = n > 0 ? mix(warm, top, smooth(0, 0.7, n)) : mix(warm, low, smooth(0, 0.9, -n)); return q.map((a) => a * (0.86 + 0.14 * k)); });
 }
+/** nothing drawn since v0 may stick up through the floor */
+function under(m, v0, cap) { const t = m.m || { y: 0, s: 1 }, top = t.y + cap * t.s; for (let k = v0; k < m.count; k++) if (m.p[k * 3 + 1] > top) m.p[k * 3 + 1] = top; }
 
 /**
  * a surface from rows of points going outward and down; every row has the same number of points, and closes.
@@ -64,17 +67,17 @@ export function landSolids(r, hills = []) {
 }
 /** a floating isle: rolling top, a rim that turns under, a band of earth and rock hanging below in long drops */
 export function land(m, d, { r, hills = [], depth = r * 1.05, seed = 1, paint = null, grass = TONE.grass, light = TONE.grass2, drops = 7, vines = true, crystals = [C.lilac, C.rose, C.sky], edge = null, fine = 1 }) {
-  const seg = S(d, fine < 1 ? 26 : 40, fine < 1 ? 15 : 22, fine < 1 ? 9 : 13), hgt = heightOf(hills), inner = S(d, fine < 1 ? 4 : 9, fine < 1 ? 2 : 5, fine < 1 ? 1 : 3), rim = S(d, 6, 4, 3);
+  const seg = S(d, fine < 1 ? 26 : 44, fine < 1 ? 14 : 26, fine < 1 ? 9 : 13), hgt = heightOf(hills), inner = S(d, fine < 1 ? 3 : 8, fine < 1 ? 2 : 4, fine < 1 ? 1 : 3), rim = S(d, 6, 4, 3);
   const wob = (a) => (r / 24) * (1.1 + 0.55 * Math.sin(a * 5 + seed) + 0.4 * Math.sin(a * 9 + seed * 2)), sink = [[0, 0], [1, -0.35], [0.95, -1.15], [0.1, -1.7], [-0.5, -3], [-1.7, -5.2]], pick = S(d, [0, 1, 2, 3, 4, 5], [0, 2, 3, 5], [0, 2, 5]);
   const col = (x, z, y) => { const n = noise(x * 0.16 + seed * 7, z * 0.16 + 3) * 0.7 + noise(x * 0.5, z * 0.5 + seed) * 0.3, g = mix(mix(TONE.moss, grass, smooth(0.1, 0.5, n)), light, smooth(0.45, 0.85, n) * 0.8 + Math.min(0.2, y * 0.04)); return paint ? paint(x, z, g, y) : g; };
-  web(m, inner + rim, seg, (k, a) => {
+  m.set({ ground: KEEP }); web(m, inner + rim, seg, (k, a) => {
     if (k < inner) { const q = (k / inner) ** 0.85 * r, x = Math.sin(a) * q, z = Math.cos(a) * q, y = hgt(x, z); return [x, y, z, col(x, z, y)]; }
     const i = pick[k - inner], [o, y] = sink[i], w = wob(a), q = r + w * (i < 3 ? o : o > 0 ? o : 0) + (o < 0 ? o * r / 24 : 0), x = Math.sin(a) * q, z = Math.cos(a) * q, sway = i > 2 ? 0.35 * Math.sin(a * 7 + seed) : 0;
     return [x, y * (r / 24) + sway, z, i < 3 ? mix(edge || col(x, z, 0), W, i === 1 ? 0.12 : 0) : i === 3 ? TONE.soil : i === 4 ? TONE.soil2 : mix(TONE.rock, TONE.soil2, 0.3)];
   });
-  const v0 = m.count, sc = r / 24, shapes = [ball(0, -5.4 * sc, 0, r * 0.93, 4.4 * sc, r * 0.93), limb([0, -6 * sc, 0], [r * 0.12, -depth, r * 0.08], r * 0.62, r * 0.035)];
-  for (let k = 0; k < drops; k++) { const a = (k / drops) * TAU + seed, q = r * (0.45 + 0.22 * noise(k * 3.1, seed)), long = depth * (0.42 + 0.4 * noise(k * 1.7 + 9, seed * 3)), x = Math.sin(a) * q, z = Math.cos(a) * q; shapes.push(limb([x, -5 * sc, z], [x * 0.86, -long, z * 0.86], r * 0.25, r * 0.03)); }
-  skin(m, shapes, { cell: r * S(d, 0.1, 0.17, 0.28) / fine, melt: r * 0.13, shade: 0.3 });
+  m.set({ ground: 0 }); const v0 = m.count, sc = r / 24, shapes = [ball(0, -5.4 * sc, 0, r * 0.93, 4.2 * sc, r * 0.93), limb([0, -r * 0.62, 0], [r * 0.12, -depth, r * 0.08], r * 0.46, r * 0.035)];
+  for (let k = 0; k < drops; k++) { const a = (k / drops) * TAU + seed, q = r * (0.45 + 0.22 * noise(k * 3.1, seed)), long = depth * (0.42 + 0.4 * noise(k * 1.7 + 9, seed * 3)), x = Math.sin(a) * q, z = Math.cos(a) * q; shapes.push(limb([x, -8.5 * sc, z], [x * 0.86, -long, z * 0.86], r * 0.25, r * 0.03)); }
+  skin(m, shapes, { cell: r * S(d, 0.12, 0.2, 0.3) / (fine < 1 ? 0.72 : 1), melt: r * 0.13, shade: 0.3 }); under(m, v0, -1.6 * sc);
   tone(m, v0, (y, n, c) => { const t = smooth(-4 * sc, -depth * 0.95, y), k = 0.78 + 0.22 * c[0], b = 0.5 + 0.5 * Math.sin(y * 1.1 / sc + 2 * noise(y, seed)); return mix(mix(mix(TONE.rock, TONE.soil2, 0.25 * (1 - t)), TONE.rockLow, smooth(0, 0.5, t)), TONE.rockTip, smooth(0.5, 1, t)).map((v) => v * k * (0.93 + 0.09 * b)); });
   if (d < 2) { m.set({ gloss: 1, sparkle: 0.8 }); for (let k = 0; k < drops; k++) { // crystals grow where the rock is oldest
     const a = (k / drops) * TAU + seed + 0.45, q = r * 0.5, y = -(8 + 5 * noise(k, seed)) * sc, x = Math.sin(a) * q, z = Math.cos(a) * q; crystal(m, d, x, y, z, 1.0 * sc, 5.2 * sc, crystals[k % crystals.length], Math.sin(a) * 0.35, Math.cos(a) * 0.35, -1); } m.set({ gloss: 0, sparkle: 0 }); }
@@ -97,6 +100,8 @@ export function crystals(m, d, x, z, s, cols, y = 0) {
   for (let k = 0; k < n; k++) { const a = k * 2.2, q = k ? s * 0.55 : 0, h = s * (k ? 1.1 + 0.8 * ((k * 0.37) % 1) : 2.7); crystal(m, d, x + Math.sin(a) * q, y - 0.3, z + Math.cos(a) * q, s * (k ? 0.24 : 0.42), h, cols[k % cols.length], Math.sin(a) * 0.32 * (k ? 1 : 0), Math.cos(a) * 0.32 * (k ? 1 : 0)); }
   m.set({ gloss: 0, sparkle: 0 });
 }
+/** a two-sided quad lit as if it looked at the sky: water has no dark side */
+export const lit = (m, q) => { const v = q.map((p) => m.v(p[0], p[1], p[2], 0, 0.95, 0.3)); m.quadI(...v); m.quadI(v[3], v[2], v[1], v[0]); };
 /** water over a rim and down into nothing: strands of different length that thin out into drops. Faces +z */
 export function pour(m, d, w, len) {
   const n = S(d, 7, 5, 3), rows = S(d, 7, 5, 3);
@@ -104,7 +109,7 @@ export function pour(m, d, w, len) {
   for (let k = 0; k < n; k++) {
     const u = (k + 0.5) / n, x0 = (u - 0.5) * w, l = len * (0.55 + 0.45 * Math.sin(u * Math.PI)) * (k & 1 ? 0.82 : 1), hw = (w / n) * 0.62, z0 = (k & 1) * 0.16, a = k & 1 ? mix(TONE.water, W, 0.6) : TONE.water;
     const P = (r) => { const t = r / rows, y = -l * t, z = 0.9 * Math.sqrt(Math.min(1, t * 9)) + z0 + t * 1.6, q = hw * (1 - t ** 2.2 * 0.94), x = x0 * (1 + t * 0.35); return [[x - q, y, z], [x + q, y, z]]; };
-    for (let r = 0; r < rows; r++) { const [a0, a1] = P(r), [b0, b1] = P(r + 1); m.color(mix(a, W, 0.5 * r / rows), 0.5); m.quad(b0, b1, a1, a0, true); }
+    for (let r = 0; r < rows; r++) { const [a0, a1] = P(r), [b0, b1] = P(r + 1); m.color(mix(a, W, 0.5 * r / rows), 0.5); lit(m, [b0, b1, a1, a0]); }
     if (d < 2) for (let q = 0; q < S(d, 4, 2); q++) m.color(TONE.foam, 0.6).ball(x0 * 1.35 + Math.sin(k * 3 + q) * 0.5, -l - 1.4 - q * 2.4, 2.4 + z0, 0.2 - q * 0.03, 0.55 - q * 0.08, 0.2 - q * 0.03, 5, 4);
   }
   m.set({ gloss: 0, sparkle: 0 });
@@ -125,23 +130,29 @@ export function tree(m, d, x, y, z, s, { crown = C.blush, lean = 0.3, fruit = nu
   if (d < 2) { for (const a of [0.4, 2.6, 4.5]) m.tube([[0, 0.35, 0], [Math.sin(a) * 0.55, 0.02, Math.cos(a) * 0.55], [Math.sin(a) * 0.95, -0.2, Math.cos(a) * 0.95]], 0.2, 5, 0.07); m.tube([[lean * 0.6, 2.1, 0], [lean + 0.9, 3.4, 0.4]], 0.17, 5, 0.1); m.tube([[lean * 0.5, 2.3, 0], [lean - 1, 3.5, -0.3]], 0.17, 5, 0.1); }
   const v0 = m.count, B = [[0, 5.3, 0, 1.9], [1.5, 4.5, 0.6, 1.35], [-1.5, 4.6, -0.3, 1.4], [0.2, 4.4, -1.5, 1.3], [-0.3, 4.4, 1.5, 1.3], [0.7, 6.4, 0.2, 1.15], [-0.9, 6, 0.5, 1.05]];
   m.set({ sway: 0.35 }); skin(m, B.slice(0, S(d, 7, 7, 4)).map(([a, b, c, r]) => ball(lean + a, b, c, r, r * 0.86, r)), { cell: S(d, 0.52, 0.95, 1.7), melt: 0.45, shade: 0.35 });
-  tone(m, v0, (q, n, c) => { const k = 0.72 + 0.28 * c[0], t = n * 0.5 + 0.5; return mix(mix(crown, C.plum, 0.2), mix(crown, W, 0.45), t).map((v) => v * k); });
+  tone(m, v0, (q, n, c) => { const k = 0.84 + 0.16 * c[0], t = n * 0.5 + 0.5; return mix(mix(crown, C.plum, 0.07), mix(crown, W, 0.55), t).map((v) => v * k); });
   if (fruit && d < 2) for (let k = 0; k < fruit[1]; k++) { const a = k * 2.399 + seed, b = -0.55 + 1.1 * ((k * 0.618) % 1), h = Math.sqrt(1 - b * b), R = 2.72; fruit[0](m, d, lean + Math.sin(a) * h * R, 4.95 + b * 2.1, Math.cos(a) * h * R, k); }
   m.set({ sway: 0 }); m.pop();
 }
 /** a little five-petal flower on a stem: a cup of petals round a gold heart, 37 vertices */
 export function bloom(m, d, x, y, z, s, col, h = 0.7) {
-  m.set({ sway: 0.25 }); const r = 0.46 * s, Y = y + h * s, n = S(d, 15, 10), hi = mix(col, W, 0.4);
+  m.set({ sway: 0.25 }); s *= 1.25; const r = 0.46 * s, Y = y + h * s, n = S(d, 15, 10), hi = mix(col, W, 0.4);
   if (d === 0) { const g = TONE.moss; m.color(g).quad([x - 0.05, y - 0.05, z], [x + 0.05, y - 0.05, z], [x + 0.04, Y, z], [x - 0.04, Y, z], true); }
   m.color(col, 0.5); const o = m.v(x, Y, z, 0, 1, 0, 0, 0, hi); for (let k = 0; k < n; k++) { const a = k / n * TAU, q = r * (n === 15 ? (k % 3 ? 1 : 0.5) : k & 1 ? 0.55 : 1); m.v(x + Math.sin(a) * q, Y + r * 0.35, z + Math.cos(a) * q, Math.sin(a) * 0.3, 0.95, Math.cos(a) * 0.3, 0, 0, col); }
   for (let k = 0; k < n; k++) { m.tri(o, o + 1 + k, o + 1 + (k + 1) % n); m.tri(o, o + 1 + (k + 1) % n, o + 1 + k); }
   if (d < 2) m.color(C.gold, 0.7).ball(x, Y + 0.1 * s, z, 0.13 * s, 0.1 * s, 0.13 * s, 5, 3);
   m.set({ sway: 0 });
 }
+/** a plump little star with two faces, 22 vertices */
+export function star(m, x, y, z, ry, R, fat, col, glow = 0.8) {
+  m.push(x, y, z, ry); m.color(col, glow);
+  for (const f of [1, -1]) { const o = m.v(0, 0, fat * f, 0, 0, f); for (let k = 0; k < 10; k++) { const a = Math.PI / 2 + k / 10 * TAU * f, q = k & 1 ? R * 0.52 : R; m.v(Math.cos(a) * q, Math.sin(a) * q, 0, Math.cos(a) * 0.6, Math.sin(a) * 0.6, f * 0.5); } for (let k = 0; k < 10; k++) m.tri(o, o + 1 + k, o + 1 + (k + 1) % 10); }
+  m.pop();
+}
 /** a lamp on a post: gold collar, glowing drop */
 export function lamp(m, d, x, y, z, h, col = TONE.glass) {
-  m.color(TONE.pearl).lathe(x, y - 0.1, z, [[0, 0.34], [0.2, 0.16], [h * 0.9, 0.1]], S(d, 9, 6, 4)); if (d < 2) m.color(C.gold, 0.5).torus(x, y + h * 0.88, z, 0.2, 0.07, S(d, 12, 8), 5, 0, TAU, 'y');
-  m.color(col, 0.95).ball(x, y + h + 0.16, z, 0.34, 0.42, 0.34, S(d, 12, 8, 5), S(d, 9, 6, 4));
+  m.color(TONE.pearl).lathe(x, y - 0.1, z, [[0, 0.34], [0.2, 0.16], [h * 0.9, 0.1]], S(d, 9, 6, 4)); if (d < 2) m.color(C.gold, 0.5).torus(x, y + h * 0.9, z, 0.2, 0.07, S(d, 16, 8), 5, 0, TAU, 'y');
+  m.color(col, 0.95).ball(x, y + h + 0.16, z, 0.34, 0.42, 0.34, S(d, 18, 10, 6), S(d, 12, 7, 4));
 }
 export const ease = (u) => u * u * (3 - 2 * u);
-export { TAU, C, mix, hex, noise, smooth };
+export { KEEP, TAU, C, mix, hex, noise, smooth };
