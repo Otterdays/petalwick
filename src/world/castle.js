@@ -271,7 +271,7 @@ function interior(m, d) {
 }
 function furnish(m, d) {
   const H = HALL, f = H.floor, x = 12.6, z0 = -19.6, z1 = -4.4, up = H.spring - f, e = 0.16;
-  const paper = (u, v) => mix(hex('#FFE0EC'), hex('#FFF6F0'), v), low = hex('#F3C6DC');
+  const paper = (u, v) => mix(hex('#F9C9DC'), hex('#FBE3E6'), v), low = hex('#E9AFCB');
   // floor: cream and blush, with a great star in the middle to dance on
   { const nx = S(d, 18, 9), nz = S(d, 11, 5), w = 25.2 / nx, l = 15.2 / nz; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = -12.6 + i * w, b = z0 + j * l; m.color((i + j) & 1 ? hex('#FFD9E6') : hex('#FFF7EF'), 0.12); m.quad([a, f + 0.01, b + l], [a + w, f + 0.01, b + l], [a + w, f + 0.01, b], [a, f + 0.01, b]); } }
   m.set({ gloss: 0.5 }); for (const [r, c, y] of [[4.3, GOLD, 0.02], [4.1, hex('#CFC2FF'), 0.03], [3.0, GOLD, 0.04], [2.85, hex('#FFF7EF'), 0.05]]) m.color(c, 0.14).lathe(0, f + y, -10.6, [[0, r], [0.004, 0.02]], S(d, 40, 20), { capB: false });

@@ -4,6 +4,7 @@
 import { FABRIC, SKIN, HAIR, css } from '../brand.js';
 import { lookOf, buttonName, keyName, keyOf } from '../core/input.js';
 import { keyHTML, hairIcon, outfitIcon, extraIcon, wingIcon, choiceIcon, styleIcon } from './icons.js';
+import { paint } from './dom.js';
 import { DRESS_ROWS, DRESS_TABS, GO_ROW, dressOptions, chosen, tabOf, sizeOf } from './logic.js';
 
 function picture(key, o, look) {
@@ -38,5 +39,5 @@ export function drawDress(t, p, g) {
   }
   const tip = (go, key, icon, off = '') => `<span class="${off}" data-go="btn:${go}">${keyHTML(pad, key)}<i>${icon}</i></span>`;
   const turn = pad.kind === 'pad' ? buttonName(pad, pad.conf?.swap ? 10 : 11) : keyName(keyOf(pad, 'cr'), pad.layout); // the look stick, or its key
-  t.panel.innerHTML = `<div class="tabs">${tabs}</div><div class="wear">${body}</div><div class="tips">${tip('dice', 'dice', '🎲')}${tip('undo', 'gear', '↩️', undo ? '' : 'dim')}<span><span class="cap">${turn}</span><i>🔄</i></span>${tip('no', 'no', '✔️')}</div>`;
+  paint(t, `dress${p.dressRow === GO_ROW ? 'go' : DRESS_ROWS[p.dressRow].key}`, `<div class="tabs">${tabs}</div><div class="wear">${body}</div><div class="tips">${tip('dice', 'dice', '🎲')}${tip('undo', 'gear', '↩️', undo ? '' : 'dim')}<span><span class="cap">${turn}</span><i>🔄</i></span>${tip('no', 'no', '✔️')}</div>`);
 }

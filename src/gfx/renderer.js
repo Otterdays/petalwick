@@ -23,7 +23,7 @@ export class Renderer {
     this.md = gl.getExtension('WEBGL_multi_draw');
     this.tq = gl.getExtension('EXT_disjoint_timer_query_webgl2');
     gl.getExtension('EXT_color_buffer_float');
-    this.scale = 1; this.msaa = 2; /* 4x costs 1.6 ms on the N150; 2x at full resolution looks better than 4x at 71% */ this.density = 1; this.lodBias = 1; this.glow = 1; this.gpuMs = 0; this.queries = []; this.stats = {};
+    this.scale = 1; this.msaa = 2; /* 4x costs 1.6 ms on the N150; 2x at full resolution looks better than 4x at 71% */ this.density = 1; this.lodBias = 1; this.glow = 1; this.rich = 1.14; this.bright = 0; this.sparkle = 1; this.gpuMs = 0; this.queries = []; this.stats = {};
     this.programs(); this.buffers(); this.targets();
   }
 
@@ -236,6 +236,7 @@ export class Renderer {
 
   // ------------------------------------------------------------ particles
   spawn(x, y, z, vx, vy, vz, o) {
+    if (this.sparkle < 1 && Math.random() > this.sparkle) return; // the family's own choice: fewer sparkles
     const k = this.partHead, a = k * 16, d = this.partData; this.partHead = (k + 1) % MAX_PARTICLES;
     d[a] = x; d[a + 1] = y; d[a + 2] = z; d[a + 3] = o.size ?? 0.3; d[a + 4] = vx; d[a + 5] = vy; d[a + 6] = vz; d[a + 7] = this.time + (o.delay || 0);
     const c = o.col || C.white; d[a + 8] = c[0]; d[a + 9] = c[1]; d[a + 10] = c[2]; d[a + 11] = o.add ?? 0.8; d[a + 12] = o.life ?? 1; d[a + 13] = o.shape ?? 4; d[a + 14] = o.g ?? 0; d[a + 15] = o.spin ?? 0;
@@ -293,7 +294,7 @@ export class Renderer {
     gl.useProgram(P.blur.p);
     for (const [src, dst, x, y] of [[this.b0t, this.b1, 1.6, 0], [this.b1t, this.b0, 0, 1.6]]) { gl.bindTexture(gl.TEXTURE_2D, src); gl.bindFramebuffer(gl.FRAMEBUFFER, dst); gl.uniform2f(P.blur.u.uD, x / this.bw, y / this.bh); gl.drawArrays(gl.TRIANGLES, 0, 3); }
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(P.final.p); gl.uniform4f(P.final.u.uS, ...S); gl.uniform4f(P.final.u.uGrade, (0.30 + e.night * 0.55) * this.glow, 1.14, 0.30, f.flash || 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(P.final.p); gl.uniform4f(P.final.u.uS, ...S); gl.uniform4f(P.final.u.uGrade, (0.30 + e.night * 0.55) * this.glow, this.rich, 0.30, (f.flash || 0) + this.bright);
     gl.bindTexture(gl.TEXTURE_2D, this.sceneTex); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.b0t); gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null); this.endTimer(); this.blobN = 0;
   }

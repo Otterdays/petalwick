@@ -166,11 +166,24 @@ body.mouse { cursor:auto; }
 .pola { position:absolute; left:50%; top:50%; width:min(46vw,66vh); padding:1.4vh 1.4vh 1vh; background:#fff; border-radius:1.4vh; z-index:5; animation:pola 3.6s both; } .pola img { width:100%; display:block; border-radius:.7vh; } .pola p { text-align:center; padding-top:1vh; font-size:2.2vh; } @keyframes pola { 0% { transform:translate(-50%,40%) rotate(9deg) scale(.6); opacity:0; } 12%,82% { transform:translate(-50%,-50%) rotate(-3deg); opacity:1; } 100% { transform:translate(-50%,-160%) rotate(5deg); opacity:0; } }
 .perf { position:absolute; left:8px; bottom:8px; padding:6px 10px; border-radius:8px; background:#2a1433e0; color:#fff; font:600 13px/1.4 Consolas,monospace; white-space:pre; z-index:8; }
 .notice { position:absolute; left:50%; bottom:1.6vh; translate:-50% 0; display:flex; align-items:center; gap:.8em; max-width:86vw; padding:.7vh 2.2vh .7vh 1.2vh; border-radius:3em; background:var(--paper); border:.4vh solid var(--gold); font-size:2.1vh; z-index:6; transition:opacity .3s; } .busy .notice { opacity:0; } /* it comes back when the panels are shut */ .notice i { font-size:1.5em; line-height:1; }
+/* ---------- how menus feel: highlights glide, pages slide in, a press gives a little. transform and opacity only ---------- */
+.card { background:linear-gradient(#fffdfb,var(--paper) 55%,color-mix(in srgb,var(--c) 9%,var(--paper))); box-shadow:0 .5em 1.6em #4a235538,inset 0 0 0 .12em #fff; }
+.mtile, .crow, .bind, .tab, .foot, .opt, .rail i, .tabs i, .picks u, .pips u { transition:transform .2s var(--spring); }
+.mtile .pic > i, .crow > i, .tab > i { display:block; transition:transform .3s var(--spring); }
+.mtile.on .pic > i { transform:scale(1.16) rotate(-5deg); } .crow.on > i { transform:scale(1.14); } .tab.on > i { transform:scale(1.12); }
+.mtile { box-shadow:0 .16em 0 #4a23551c; } .mtile.on { box-shadow:0 .3em .7em #4a23552e; }
+.crow.on { transform:scale(1.015); } .foot.on, .bind.on { transform:scale(1.04); }
+.mtile:active, .crow:active, .bind:active, .foot:active, .opt:active, .tab:active { transform:scale(.96); }
+.switch u { transition:transform .22s var(--spring); } .pips u.on { transform:scaleY(1.12); }
+.turn-a > .page, .turn-a > .wear, .turn-a > .mrow { animation:turn-a .22s ease-out; } .turn-b > .page, .turn-b > .wear, .turn-b > .mrow { animation:turn-b .22s ease-out; }
+@keyframes turn-a { from { transform:translateX(1.1em); opacity:0; } } @keyframes turn-b { from { transform:translateX(1.1em); opacity:0; } }
+.settings { width:min(37em,97cqw); } .settings .tab { padding:.28em .1em; gap:.2em; } .tall .settings .tab span { display:none; } .tall .settings .tab.on span { display:inline; }
+
 /* Reduced motion: no bouncing, growing or spinning. Things still appear and disappear, by fading only. */
 @media (prefers-reduced-motion:reduce) {
-  .start, .card, .listen, .noted-ok, .meter.ready, .map i.ready, .map b.me, .stars b, .stars.bump-a b { animation:none; }
+  .start, .card, .turn-a > *, .turn-b > *, .listen, .noted-ok, .meter.ready, .map i.ready, .map b.me, .stars b, .stars.bump-a b { animation:none; }
   .count.pop-a, .count.pop-b { animation:fade .95s both; } @keyframes fade { 0%,80% { opacity:1; } 100% { opacity:0; } }
   .pola { animation:none; transform:translate(-50%,-50%) rotate(-3deg); }
-  .hint, .place, .toast, .mtile, .rail i, .meter, .seat s { transition:opacity .15s; }
+  .hint, .place, .toast, .mtile, .crow, .bind, .tab, .foot, .opt, .rail i, .tabs i, .meter, .seat s, .switch u, .mtile .pic > i, .crow > i, .tab > i { transition:opacity .15s; }
   .hint.off, .place.off, .toast.off { transform:translate(-50%,0); }
 }

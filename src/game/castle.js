@@ -33,7 +33,8 @@ export class Castle {
     if (Math.abs(p.y - this.top) < 2 && Math.hypot(p.x - bx, p.z - bz) < 9) put(p.x, p.y, p.z, 1, { icon: '🔔', text: 'Ring the bells', go: () => this.ring(p) });
   }
   sit(s, p) {
-    s.who = p; s.t = 0; getOn(this.g, p, s, { pose: 'sit', cam: [6.4, 1.3, -0.16] }); this.g.hearts(p); this.g.fx('gift', p);
+    s.who = p; s.t = 0; getOn(this.g, p, s, { pose: 'sit', cam: [6.4, 1.3, -0.16] }); p.cam.yaw = Math.PI; // look at the child, not at the back of the throne
+    this.g.hearts(p); this.g.fx('gift', p);
     if (this.seats.every((q) => q.who || this.g.players.length < 5 && !this.g.players.some((r) => r !== p && r.mode === 'foot'))) for (let k = 0; k < 3; k++) this.g.firework(...this.over(k), k * 0.4);
   }
   over(k) { const [x, z] = this.at((k - 1) * 9, -30); return [x, this.top + 10 + k * 2, z, [C.rose, C.gold, C.sky][k]]; }
