@@ -251,6 +251,6 @@ PROPS.fairlights = {
       m.color(CREAM).cyl(x, -0.1, 0, 0.07, 4.65, S(d, 6, 4, 3));
       m.color(GOLD, 0.3).ball(x, 4.65, 0, 0.14, 0.14, 0.14, S(d, 7, 5, 4), S(d, 5, 4, 3));
     }
-    garland(m, [-h, 4.5, 0], [h, 4.5, 0], Math.min(0.9, span(v) * 0.07), 0.95, d, 0.11, Math.round(v * 97));
+    garland(m, [-h, 4.5, 0], [h, 4.5, 0], Math.min(0.9, span(v) * 0.07), 1.2, d, 0.11, Math.round(v * 97));
   },
 };

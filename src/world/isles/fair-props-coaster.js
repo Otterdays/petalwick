@@ -26,7 +26,7 @@ export function supports() {
     for (let k = 0; k < K.n; k += 2) { const d = Math.abs(k * K.step - s); if (Math.min(d, K.len - d) > 6 && K.P[k * 3 + 1] < y - 1 && Math.hypot(K.P[k * 3] - x, K.P[k * 3 + 2] - z) < 1.7) return true; }
     return false;
   };
-  for (let s = 3; s < K.len - 2; s += 6.2) {
+  for (let s = 3; s < K.len - 2; s += 7.4) {
     const f = frame(s, F()), [x, y, z] = f.p; if (f.kind === 'l' || Math.abs(z - STATION.z) < 1 && x > STATION.x0 - 3 && x < STATION.x1 + 3) continue;
     const g = groundAt(x, z); if (y - g < 1.2 || nearPath(x, z) || under(x, y, z, s)) continue;
     posts.push({ x, z, y, g, s, piece: Math.min(PIECES - 1, Math.floor(s / span())), loop: 0 });
@@ -68,13 +68,13 @@ PROPS.fairtrack = {
   build(m, d, v) {
     const K = track(), k = clamp(Math.round(v * PIECES), 0, PIECES - 1), s0 = k * span(), s1 = s0 + span(), [ax, az] = pieceAt(k);
     m.ox = ax; m.oz = az;                              // the pieces are written round their own middle
-    const n = Math.max(2, Math.ceil((s1 - s0) / S(d, 0.95, 2.1, 3.6))), fr = Array.from({ length: n + 1 }, (_, i) => frame(s0 + ((s1 - s0) * i) / n, F()));
+    const n = Math.max(2, Math.ceil((s1 - s0) / S(d, 1.15, 2.8, 4))), fr = Array.from({ length: n + 1 }, (_, i) => frame(s0 + ((s1 - s0) * i) / n, F()));
     m.set({ gloss: S(d, 0.9, 0.5, 0) });
     for (const side of [-0.56, 0.56]) sweep(m, fr, side, 0, S(d, 0.085, 0.095, 0.12), S(d, 5, 3, 3), GOLD);
     sweep(m, fr, 0, -0.46, S(d, 0.19, 0.2, 0.22), S(d, 6, 4, 3), (i) => spine(s0 + ((s1 - s0) * i) / n));
     m.set({ gloss: 0 });
     if (d < 2) { // ties: a little V from rail to backbone to rail
-      const gap = S(d, 1.35, 3.4);
+      const gap = S(d, 1.7, 6.8);
       for (let s = Math.ceil(s0 / gap) * gap; s < s1; s += gap) {
         const f = frame(s, F()), at = (a, b) => [f.p[0] + f.x[0] * a + f.u[0] * b - ax, f.p[1] + f.x[1] * a + f.u[1] * b, f.p[2] + f.x[2] * a + f.u[2] * b - az];
         const pts = [at(-0.56, 0), at(0, -0.4), at(0.56, 0)];
@@ -82,7 +82,7 @@ PROPS.fairtrack = {
         if (d === 0 && f.kind === 'u') strut(m, at(0, -0.34), at(0, -0.1), 0.14, DEEP);   // the dogs of the lift chain
       }
     }
-    const gap = S(d, 2.1, 6, 12);
+    const gap = S(d, 2.4, 9, 14);
     for (let s = Math.ceil(s0 / gap) * gap, i = Math.round(s / gap); s < s1; s += gap, i++) {
       const f = frame(s, F());
       for (const side of [-0.76, 0.76]) bulb(m, f.p[0] + f.x[0] * side - ax, f.p[1] + f.x[1] * side, f.p[2] + f.x[2] * side - az, S(d, 0.08, 0.13, 0.22), BRIGHT[(i + (side > 0 ? 3 : 0)) % 6]);

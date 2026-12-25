@@ -53,7 +53,7 @@ export function star3d(m, x, y, z, R, depth, col, glow = 0, inner = 0.48) {
 /** a candy pole: barber stripes wound round */
 export function candy(m, x, z, y0, y1, r, a, b, d, turns = 1) {
   if (d > 1) { m.color(mix(a, b, 0.4)).cyl(x, y0, z, r * 1.1, y1 - y0, 5); return; }
-  const seg = S(d, 12, 8), rows = Math.max(1, Math.round((y1 - y0) * S(d, 1.5, 0.5))), h = (y1 - y0) / rows;
+  const seg = S(d, 12, 8), rows = Math.max(1, Math.round((y1 - y0) * S(d, 1.1, 0.4))), h = (y1 - y0) / rows;
   for (let j = 0; j < seg; j++) {
     const t0 = (j / seg) * TAU, t1 = ((j + 1) / seg) * TAU;
     for (let i = 0; i < rows; i++) {
@@ -88,8 +88,8 @@ export function flag(m, x, y, z, h, col, d, dir = 0.6) {
 export function garland(m, a, b, sag, step, d, r = 0.1, seed = 0) {
   const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(2, Math.round(L / step));
   const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
-  if (d < 2) { m.color(DEEP); m.tube(Array.from({ length: S(d, 9, 5) }, (_, k) => at(k / (S(d, 9, 5) - 1))), 0.018, 4); }
-  const skip = S(d, 1, 2, 4);
+  if (d < 2) { m.color(DEEP); m.tube(Array.from({ length: S(d, 7, 4) }, (_, k) => at(k / (S(d, 7, 4) - 1))), 0.018, 3); }
+  const skip = S(d, 1, 3, 4);
   for (let k = 0; k < n; k += skip) { const p = at((k + 0.5) / n); bulb(m, p[0], p[1] - r, p[2], r * S(d, 1, 1.25, 1.8), BRIGHT[(k + seed) % BRIGHT.length]); }
 }
 
