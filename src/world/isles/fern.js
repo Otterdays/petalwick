@@ -20,7 +20,7 @@ export const drumAt = (k) => { const a = (k / DRUMS.n) * TAU + 0.5; return [DRUM
 
 // [x, z, size] by hand: framed round the walk, never on it
 const BLOOMS = [[-1, 61, 1.1], [28, 57, 0.95], [60.5, 23, 1.05], [-59, -7, 1], [-45, -40, 0.9], [46, -43, 1.15], [-14, 4, 0.72]];
-const SPLITS = [[-36, -27, 1.1], [-11, 44, 0.8], [1, 39, 0.75], [-37, 35.5, 0.8], [42, 30, 1], [47, -17, 1.05], [23, -46, 1.15], [-15, -45, 1], [-60, 21, 1.1], [62, -13, 1]];
+const SPLITS = [[-36, -27, 1.1], [-11, 44, 0.8], [1, 39, 0.75], [-37, 35.5, 0.8], [42, 30, 1], [47, -17, 1.05], [23, -46, 1.15], [-15, -45, 1], [-60, 21, 1.1]];
 const FRONDS = [[-10, -17, 1], [17, -11, 0.85], [-39, -13, 1.15], [-23, -28, 1.1], [-38.5, 27, 0.9], [-22, 40, 0.85], [12, 39, 0.8], [17, 41.5, 0.9], [44, 11, 1], [41, 25, 0.8], [20, -44, 1], [37, -37, 1.1], [-5, -50, 1], [-30, -35, 1.2], [-55, -22, 1], [55, 33, 1.1]];
 const PALMS = [[-57, 33], [-58, -28], [-30, -58], [61, -26], [45, 52], [-48, 47], [62, 6], [8, 64]];
 
@@ -48,7 +48,7 @@ export function layout(world, put, star, isle = land) {
     && along(MUD, x, z) > 2.6 && Math.hypot(x - FALLS.x, z - FALLS.z) > 7 && Math.hypot(x - PERCH.x, z - PERCH.z) > 3.4 && RAMP_FOOT.every(([a, b]) => Math.hypot(x - a, z - b) > 3.5)
     && Math.hypot(x - HILL.x, z - HILL.z) > HILL.rim + 4 && TREES.every(([a, b]) => Math.hypot(x - a, z - b) > 2.2);
   let made = 0;
-  for (let k = 0; k < 900 && made < 30; k++) {
+  for (let k = 0; k < 900 && made < 24; k++) {
     let x, z;
     if (k & 1) { const a = r() * TAU, d = 14 + r() * 13; x = HILL.x + Math.cos(a) * d; z = HILL.z + Math.sin(a) * d; }
     else { const a = r() * TAU, d = 12 + Math.sqrt(r()) * 50; x = Math.cos(a) * d; z = Math.sin(a) * d; }

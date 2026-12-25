@@ -31,17 +31,27 @@ const railSolid = (q) => ({ x: q.x, z: q.z, ry: q.ry, hx: q.hx, hz: q.hz, y0: un
 
 /** planks and vine rails along a flight of steps; the vine hangs with little flowers */
 function drawRun(m, d, steps, { ground = false } = {}) {
-  const stride = S(d, 1, 4, 6);
-  for (let k = 0; k < steps.length; k += stride) {
-    const g = steps.slice(k, k + stride), mid = g[g.length >> 1], top = g[g.length - 1].top, len = mid.hz * g.length;
-    m.push(mid.x, 0, mid.z, mid.ry);
-    const lo = ground && top < 2 ? -0.5 : top - 0.26 - (g.length - 1) * RISE;
-    m.color((k / stride) & 1 ? WOOD : WOOD2);
-    m.box(0, lo, 0, mid.hx * 2 - 0.06, top - lo, len * 2 - (d === 0 ? 0.06 : 0));
-    if (lo > 0.5 && d < 2) m.color(mix(WOOD2, C.plum, 0.25)).quad([-mid.hx, lo, -len], [mid.hx, lo, -len], [mid.hx, lo, len], [-mid.hx, lo, len]);
+  const edgeAt = (q, side, up) => { const off = side * q.hx; return [q.x + Math.cos(q.ry) * off, q.top + up, q.z - Math.sin(q.ry) * off]; };
+  if (d === 0) for (let k = 0; k < steps.length; k++) {
+    const q = steps[k]; m.push(q.x, 0, q.z, q.ry);
+    const lo = ground && q.top < 0.8 ? -0.3 : q.top - 0.24;
+    m.color(k & 1 ? WOOD : WOOD2).box(0, lo, 0, q.hx * 2 - 0.08, q.top - lo, q.hz * 2 - 0.07);
+    m.color(mix(WOOD2, C.plum, 0.25)).quad([-q.hx, lo, -q.hz], [q.hx, lo, -q.hz], [q.hx, lo, q.hz], [-q.hx, lo, q.hz]);
     m.pop();
+  } else { // from further off: the same flight as one smooth plank walk
+    const marks = [0, Math.floor(steps.length / 3), Math.floor(steps.length * 2 / 3), steps.length - 1];
+    for (let i = 0; i < marks.length - 1; i++) {
+      const a = steps[marks[i]], b = steps[marks[i + 1]];
+      m.color(i & 1 ? WOOD : WOOD2);
+      m.quad(edgeAt(a, -1, 0), edgeAt(a, 1, 0), edgeAt(b, 1, 0), edgeAt(b, -1, 0), true);
+      for (const s of [-1, 1]) m.color(BARK).quad(edgeAt(a, s, -0.55), edgeAt(b, s, -0.55), edgeAt(b, s, 0), edgeAt(a, s, 0), true);
+    }
   }
   if (d === 2) return;
+  if (d === 0) for (const side of [-0.92, 0.92]) { // two great vines carry the boards
+    const under = steps.filter((_, k) => k % 3 === 0 || k === steps.length - 1).map((q) => edgeAt(q, side, -0.3));
+    if (under.length > 1) m.color(BARK).tube(under, 0.17, 6);
+  }
   for (const side of [-1, 1]) {
     const at = (q, up = RAIL_H) => { const off = side * (q.hx + 0.08); return [q.x + Math.cos(q.ry) * off, q.top + up, q.z - Math.sin(q.ry) * off]; };
     const posts = steps.filter((_, k) => k % S(d, 6, 10) === 0 || k === steps.length - 1);
@@ -65,22 +75,24 @@ const FLOOR = gridHeight(HILL.x, HILL.z);
 const rimAt = (a, r) => gridHeight(HILL.x + Math.cos(a) * r, HILL.z + Math.sin(a) * r) - FLOOR;
 const TRAIL_END = (() => { const [x, z] = trailAt(1); return Math.atan2(z - HILL.z, x - HILL.x); })();
 /** eight great petals round the rim, with gaps where the trail comes in and at the front (+z, angle PI/2) */
-const PETALS = [-0.5, 0.18, 0.86, 1.95, 3.9, 4.6, 5.3, 6.0].map((a) => (a + TAU) % TAU)
-  .filter((a) => Math.abs(Math.atan2(Math.sin(a - TRAIL_END), Math.cos(a - TRAIL_END))) > 0.45);
+const PETALS = [-0.38, 0.28, 0.94, 2.2, 3.55, 4.25, 4.95, 5.6].map((a) => (a + TAU) % TAU)
+  .filter((a) => Math.abs(Math.atan2(Math.sin(a - TRAIL_END), Math.cos(a - TRAIL_END))) > 0.4);
 const PETAL_AT = 9.0;
 
 function crownPetal(m, d, a, k) {
   const sa = Math.sin(a), ca = Math.cos(a), rows = S(d, 11, 7, 4), cols = S(d, 7, 5, 3), y0 = rimAt(a, PETAL_AT) - 0.9;
-  const col = [C.rose, hex('#FF86B8'), hex('#C58CFF'), hex('#FF9E8A')][k % 4], tip = mix(col, C.butter, 0.65);
+  const col = [hex('#FF5FA8'), hex('#FF86C4'), hex('#B57CFF'), hex('#FF8FA0')][k % 4], tip = mix(col, C.butter, 0.75), tall = 1 + 0.22 * Math.max(0, -sa); // the ones at the back stand tallest
   const P = Array.from({ length: rows }, (_, r) => {
-    const t = r / (rows - 1), rad = PETAL_AT - 0.9 + t * 4.6 + t * t * t * 1.0, y = y0 + 6.6 * t - 1.6 * t * t * t * t;
-    const w = 2.35 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.14 + t * 0.84)), 0.65) * (r === rows - 1 ? 0.2 : 1);
+    const t = r / (rows - 1), rad = PETAL_AT - 0.9 + t * 4.4 + t * t * t * 2.2, y = y0 + (10.4 * t - 2.4 * t * t * t * t) * tall;
+    const w = 2.6 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.14 + t * 0.84)), 0.65) * (r === rows - 1 ? 0.2 : 1);
     return Array.from({ length: cols }, (_, q) => {
       const e = q / (cols - 1) - 0.5, cup = e * e * 2.4 * w * 0.5 + (Math.abs(e) > 0.4 ? 0.12 : 0);
       return [ca * (rad - cup * 0.6) - sa * e * w * 2, y + cup, sa * (rad - cup * 0.6) + ca * e * w * 2];
     });
   });
-  surf(m, P, (r, q) => { const t = r / (rows - 1); const c = mix(mix(col, C.plum, 0.14), col, Math.min(1, t * 2.5)); const e = Math.abs(q / (cols - 1) - 0.5) * 2; return mix(mix(c, tip, t * t * t), W, e > 0.9 ? 0.42 : (q === (cols >> 1) ? 0.16 : 0)); }, { under: 0.06 });
+  m.color(col, 0.22);
+  surf(m, P, (r, q) => { const t = r / (rows - 1); const c = mix(mix(col, C.plum, 0.08), col, Math.min(1, t * 2.5)); const e = Math.abs(q / (cols - 1) - 0.5) * 2; return mix(mix(c, tip, t * t * t), W, e > 0.9 ? 0.42 : (q === (cols >> 1) ? 0.16 : 0)); }, { under: 0.0 });
+  m.color(col, 0);
   if (d < 2) { // a gold midrib and three dewdrops
     const mid = P.map((row) => add(row[cols >> 1], [0, 0.07, 0]));
     m.color(C.butter, 0.3).tube(mid.filter((_, i) => i % S(d, 2, 3) === 0 || i === rows - 1), 0.13, S(d, 6, 4), 0.04);
@@ -168,21 +180,23 @@ function giantTree(m, d, k) {
     }
   }
   // the crown: clusters of big soft leaves high above the walk
-  const top = h + 6.4, cols = [LEAF[1], TEAL, LEAF[2]];
+  const top = h + 6.8, cols = [LEAF[1], TEAL, LEAF[2]];
   m.set({ sway: 0.18 });
-  puff(m, 0, top, 0, 3.0, cols[k], d, 0.66);
-  const clumps = S(d, 5, 4, 3);
-  for (let n = 0; n < clumps; n++) { const a = (n / clumps) * TAU + k; puff(m, Math.cos(a) * 2.6, top - 0.75 + (n & 1) * 0.5, Math.sin(a) * 2.6, 1.85, cols[(k + n) % 3], d, 0.7); }
+  const crown = (x, y, z, r, c) => { const hi = mix(c, LIME, 0.6), lo = mix(c, C.plum, 0.2); m.ball(x, y, z, r, r * 0.66, r, S(d, 14, 10, 7), S(d, 8, 6, 4), (cp) => (cp > 0 ? mix(c, hi, cp * cp) : mix(c, lo, -cp))); };
+  crown(0, top + 0.3, 0, 3.7, cols[k]);
+  const clumps = S(d, 5, 5, 4);
+  for (let n = 0; n < clumps; n++) { const a = (n / clumps) * TAU + k; crown(Math.cos(a) * 3.2, top - 0.8 + (n & 1) * 0.55, Math.sin(a) * 3.2, 2.25, cols[(k + n) % 3]); }
+  crown(0.4, top + 2.3, -0.3, 2.2, cols[(k + 1) % 3]);
   if (d < 2) for (let n = 0; n < S(d, 7, 4); n++) {
     const a = (n / S(d, 7, 4)) * TAU + 0.3, cx = Math.cos(a), cz = Math.sin(a);
-    blade(m, [cx * 2.4, top - 0.4, cz * 2.4], [cx * 5.0, top + 0.6, cz * 5.0], [cx * 5.8, top - 2.2, cz * 5.8], 1.05, cols[(n + k) % 3], LEAF[3], { n: S(d, 6, 4), jag: 0.18 });
+    blade(m, [cx * 3.0, top - 0.4, cz * 3.0], [cx * 6.2, top + 0.9, cz * 6.2], [cx * 7.0, top - 2.4, cz * 7.0], 1.3, cols[(n + k) % 3], LEAF[3], { n: S(d, 6, 4), jag: 0.18 });
     if (d === 0 && n % 2 === 0) { // hanging vine with a lantern flower
       const hx = cx * 3.7, hz = cz * 3.7, len = 1.7 + (n % 3) * 0.6;
       m.color(LEAF[0]).tube([[hx, top - 0.9, hz], [hx + 0.12, top - 0.9 - len * 0.5, hz], [hx, top - 0.9 - len, hz]], 0.03, 3);
       m.color(PETAL[(n + k * 2) % 6], 0.65).lathe(hx, top - 1.25 - len, hz, [[0, 0.24], [0.2, 0.3], [0.38, 0.06]], 7, { capB: false });
     }
   }
-  if (d < 2) for (let n = 0; n < S(d, 10, 5); n++) { const a = n * 2.4 + k, y = top + 0.4 + (n % 3) * 0.7, r = 2.3 - (n % 3) * 0.5; m.color(PETAL[(n + k) % 6], 0.2).ball(Math.cos(a) * r, y, Math.sin(a) * r, 0.34, 0.24, 0.34, S(d, 6, 5), 3); }
+  if (d < 2) for (let n = 0; n < S(d, 7, 0); n++) { const a = n * 2.4 + k, y = top + 0.4 + (n % 3) * 0.7, r = 2.3 - (n % 3) * 0.5; m.color(PETAL[(n + k) % 6], 0.2).ball(Math.cos(a) * r, y, Math.sin(a) * r, 0.34, 0.24, 0.34, S(d, 6, 5), 3); }
   m.set({ sway: 0 });
   m.pop();
 }
@@ -228,11 +242,11 @@ function sheet(m, d, x0, width, top, bottom, z1, z0, bulge = 0.5) {
   const n = S(d, 8, 4, 3), rows = S(d, 7, 4, 3), w = width / n;
   m.set({ gloss: 1, sparkle: 1 });
   for (let k = 0; k < n; k++) {
-    const x = x0 - width / 2 + k * w, off = (k & 1) * 0.09 + Math.sin(k * 2.3) * 0.05;
-    const P = Array.from({ length: rows }, (_, r) => { const t = r / (rows - 1), y = top + (bottom - top) * t, z = z1 + (z0 - z1) * t + Math.sin(t * Math.PI) * bulge + off; return [[x - 0.015, y, z], [x + w / 2, y, z + 0.08], [x + w + 0.015, y, z]]; });
-    const col = k % 3 === 0 ? mix(WATER, W, 0.6) : k % 3 === 1 ? WATER : mix(WATER, C.sky, 0.35);
+    const x = x0 - width / 2 + k * w, off = (k & 1) * 0.05 + Math.sin(k * 2.3) * 0.04, drop = Math.sin(k * 3.7) * 0.12;
+    const P = Array.from({ length: rows }, (_, r) => { const t = r / (rows - 1), y = top + (bottom - top) * t + (r === 0 ? drop * 0.3 : 0), z = z1 + (z0 - z1) * t + Math.sin(t * Math.PI) * bulge + off, sw = Math.sin(t * 7 + k * 1.7) * 0.05; return [[x - 0.05 + sw, y, z], [x + w / 2 + sw, y, z + 0.05], [x + w + 0.05 + sw, y, z]]; });
+    const col = k % 3 === 0 ? mix(WATER, W, 0.45) : k % 3 === 1 ? mix(WATER, W, 0.18) : WATER;
     m.color(col, 0.4);
-    surf(m, P, (r, s) => mix(col, FOAM, s === 1 ? 0.18 : 0) , { two: true, under: 0.04, flip: true });
+    surf(m, P, (r, s) => mix(col, FOAM, (r + k) % 3 === 0 ? 0.55 : s === 1 ? 0.14 : 0), { two: true, under: 0.04, flip: true });
   }
   m.set({ gloss: 0, sparkle: 0 });
 }
@@ -282,7 +296,7 @@ PROPS.fernfalls = {
       if (d === 0 && k > 3) { const fx = q.x * 1.02, fz = q.z + q.r * 0.93; m.color(LEAF[0]).tube([[fx, q.h - 0.2, fz - 0.15], [fx + 0.14, q.h - 1.4, fz + 0.15], [fx - 0.05, q.h - 2.6, fz + 0.12]], 0.05, 4); for (let j = 0; j < 4; j++) m.color(PETAL[(k + j) % 6], 0.3).ball(fx + Math.sin(j * 2) * 0.14, q.h - 0.55 - j * 0.6, fz + 0.2, 0.17, 0.15, 0.1, 7, 5); }
     }
     // a rainbow in the spray, low and friendly
-    for (const [k, c] of RAINBOW.entries()) m.color(c, 0.55).torus(0, 0.1, CURTAIN_Z + 1.25, 3.5 - k * 0.2, 0.075, S(d, 30, 18, 10), 4, 0.15, Math.PI - 0.15, 'z');
+    for (const [k, c] of RAINBOW.entries()) m.color(c, 0.55).torus(0, 0.1, CURTAIN_Z + 1.25, 3.5 - k * 0.21, 0.115, S(d, 30, 18, 10), 4, 0.15, Math.PI - 0.15, 'z');
   },
 };
 
@@ -400,8 +414,8 @@ PROPS.ferndrum = {
   shadows: [{ x: 0, z: 0, r: 1.0, h: 0.8, k: 0.4 }], solids: [{ x: 0, z: 0, r: 0.82, y0: -0.4, y1: DRUMS.top }],
   build(m, d, v) {
     const col = DRUM_COLS[Math.floor(v * 6) % 6], g = S(d, 18, 12, 9), top = DRUMS.top;
-    m.color(CREAM).lathe(0, -0.3, 0, [[0, 0.6], [0.2, 0.46], [0.55, 0.52], [0.7, 0.76]], g, { capB: false });
-    m.set({ gloss: 0.6 }).color(col, 0.08).lathe(0, 0, 0, [[0.34, 0.74], [0.38, 0.9], [0.45, 0.93], [top - 0.03, 0.86]], g, { capB: false });
+    m.color(CREAM).lathe(0, -0.3, 0, [[0, 0.72], [0.24, 0.52], [0.4, 0.6]], g, { capB: false });
+    m.set({ gloss: 0.6 }).color(col, 0.08).lathe(0, 0, 0, [[0.06, 0.6], [0.1, 0.86], [0.3, 0.98], [top - 0.1, 0.9], [top - 0.03, 0.86]], g, { capB: false });
     m.set({ gloss: 0 }).color(mix(col, CREAM, 0.68), 0.12).lathe(0, 0, 0, [[top - 0.035, 0.87], [top, 0.78], [top + 0.012, 0.05]], g);
     if (d === 2) return;
     m.color(col, 0.35).torus(0, top + 0.012, 0, 0.45, 0.036, S(d, 16, 10), 3, 0, TAU, 'y');
@@ -409,8 +423,8 @@ PROPS.ferndrum = {
     m.color(col, 0.45).extrude(starOutline(0.2, 0.095).map(([a, b]) => [a, b]), 0.02, 0, top + 0.02, 0);
     for (let k = 0; k < S(d, 6, 0); k++) { // cords and pegs, like a proper drum
       const a = (k / 6) * TAU, cx = Math.cos(a), cz = Math.sin(a), b = a + 0.5;
-      m.color(W).tube([[cx * 0.9, 0.42, cz * 0.9], [Math.cos(b) * 0.62, 0.16, Math.sin(b) * 0.62]], 0.028, 3);
-      m.color(GOLD, 0.2).ball(cx * 0.93, 0.42, cz * 0.93, 0.07, 0.07, 0.07, 5, 3);
+      m.color(W).tube([[cx * 0.89, 0.45, cz * 0.89], [Math.cos(a + 0.52) * 1.0, 0.27, Math.sin(a + 0.52) * 1.0], [Math.cos(a + 1.047) * 0.89, 0.45, Math.sin(a + 1.047) * 0.89]], 0.035, 4);
+      m.color(GOLD, 0.2).ball(cx * 0.92, 0.45, cz * 0.92, 0.085, 0.085, 0.085, 6, 4);
       m.color(W, 0.75).ball(cx * 0.62, top + 0.002, cz * 0.62, 0.07, 0.018, 0.07, 5, 3);
     }
   },

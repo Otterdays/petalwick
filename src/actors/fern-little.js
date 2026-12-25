@@ -34,11 +34,11 @@ export function buildChicks(q = 1) {
     eye(2, CEYE[0], CEYE[1], CEYE[2], 0.064, hex('#8B5CF0'), 0.5, false);
     smileInto(m, k0, fine)(1, 0.515, 0.36, 0.042, 0.0055, 0.6, 0.5);
     // a tuft, and three tail feathers
-    const feather = (bone, from, mid, tip, w, c) => { at(SKIN, bone, c).loft([{ p: from, rx: w * 0.3, rz: w * 0.2 }, { p: mid, rx: w, rz: w * 0.34 }, { p: tip, rx: w * 0.12, rz: w * 0.08 }], fine ? 8 : 5); };
+    const feather = (bone, from, mid, tip, w, c) => { at(SKIN, bone, c).loft([{ p: from, rx: w * 0.5, rz: w * 0.4 }, { p: mid, rx: w * 1.05, rz: w * 0.7 }, { p: tip, rx: w * 0.3, rz: w * 0.2 }], fine ? 9 : 5); };
     for (const [x, len, c] of [[0, 0.19, crest], [-0.07, 0.13, mix(crest, W, 0.3)], [0.07, 0.14, mix(crest, W, 0.3)]]) feather(1, [x * 0.5, 0.76, 0.1], [x, 0.76 + len * 0.6, 0.08], [x * 1.5, 0.76 + len, -0.02], 0.04, c);
     for (const [x, c] of [[0, crest], [-0.11, col], [0.11, col]]) feather(0, [x * 0.3, 0.36, -0.28], [x, 0.47, -0.38], [x * 1.7, 0.62 - Math.abs(x) * 0.5, -0.42], 0.06, c);
     for (const [bone, s] of [[3, 1], [4, -1]]) { // soft little wings of three feathers
-      for (const [y, z, len, c] of [[0.36, -0.01, 0.2, col], [0.31, -0.05, 0.19, mix(col, crest, 0.4)], [0.265, -0.07, 0.15, crest]]) feather(bone, [s * 0.18, y + 0.02, z + 0.06], [s * 0.255, y - 0.02, z - 0.02], [s * 0.27, y - 0.07, z - len * 0.75], 0.052, c);
+      for (const [y, z, len, c] of [[0.36, -0.01, 0.2, col], [0.31, -0.05, 0.19, mix(col, crest, 0.4)], [0.265, -0.07, 0.15, crest]]) feather(bone, [s * 0.17, y + 0.02, z + 0.07], [s * 0.26, y - 0.02, z - 0.01], [s * 0.28, y - 0.07, z - len * 0.7], 0.062, c);
     }
     for (const [bone, s] of [[5, 1], [6, -1]]) {
       at(GLOSS, bone, BEAK).tube([[s * 0.09, 0.2, 0], [s * 0.095, 0.035, 0.015]], 0.034, fine ? 8 : 4, 0.03);

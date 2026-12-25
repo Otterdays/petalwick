@@ -31,7 +31,7 @@ export function kit(q, base = 0) {
         use(GLOW, bone, mix(iris, W, 0.55)).ball(s * r * 0.08, -r * 0.6, r * 0.44, r * 0.26, r * 0.16, r * 0.14, 9, 6);
         use(GLOW, bone, W).ball(-r * 0.22, r * 0.4, r * 0.42, r * 0.28, r * 0.31, r * 0.18, 11, 8);
         use(GLOW, bone, W).ball(r * 0.3, -r * 0.08, r * 0.46, r * 0.13, r * 0.13, r * 0.1, 7, 5);
-        if (lash) { use(SKIN, bone, INK).tube([[s * -r * 0.55, r * 0.95, r * 0.18], [s * r * 0.2, r * 1.16, r * 0.14], [s * r * 0.8, r * 0.88, 0], [s * r * 1.12, r * 0.98, -r * 0.1]], r * 0.085, 5, r * 0.04); }
+        if (lash) for (const [a, h] of [[0.55, 1.0], [0.85, 0.72]]) use(SKIN, bone, INK).tube([[s * r * a * 0.78, r * h * 0.78, r * 0.34], [s * r * (a + 0.28), r * (h + 0.1), r * 0.24], [s * r * (a + 0.5), r * (h + 0.34), r * 0.08]], r * 0.075, 5, r * 0.025);
       } else use(GLOW, bone, W).ball(-r * 0.2, r * 0.34, r * 0.46, r * 0.3, r * 0.32, r * 0.2, 6, 4);
       m.pop();
     }
@@ -86,7 +86,7 @@ export function buildBig(q = 1) {
       ball(x, 0.4, z + 0.1, 0.7, 0.42, 0.74, B(11 + k * 2, { col: mix(col, spot, 0.35), melt: 0.18 })),
     ]),
     // ears like two little petals
-    ...both((s) => [limb([s * 0.72, 10.45, 5.6], [s * 1.22, 10.85, 5.35], 0.22, 0.13, B(5, { col, melt: 0.12 })), patch(s * 1.12, 10.8, 5.5, 0.17, 0.17, 0.14, rose)]),
+    ...both((s) => [ball(s * 0.98, 10.55, 5.55, 0.3, 0.34, 0.2, B(5, { col, melt: 0.14 })), patch(s * 1.02, 10.6, 5.72, 0.2, 0.23, 0.14, rose)]),
     // a cream front, from chin to tail
     patch(0, 2.0, 0.1, 1.32, 0.86, 2.55, belly), patch(0, 2.95, 2.35, 0.86, 1.0, 0.7, belly),
     ...[0.12, 0.37, 0.62, 0.87].flatMap((t) => [0, 1, 2].map((i) => { const a = N[i], b = N[i + 1], p = a.map((v, j) => v + (b[j] - v) * t), r = [0.92, 0.72, 0.62][i]; return patch(p[0], p[1] - r * 0.52, p[2] + r * 0.78, r * 0.62, r * 0.55, r * 0.5, belly); })),
@@ -95,10 +95,11 @@ export function buildBig(q = 1) {
     ...both((s) => [[1.35, 4.55, 0.7, 0.42], [1.62, 3.9, -0.35, 0.3], [1.1, 4.75, -1.5, 0.4], [1.45, 4.15, -2.1, 0.24], [1.3, 4.3, 1.7, 0.22], [0.55, 6.2, 3.45, 0.2], [0.5, 7.5, 4.15, 0.16], [0.62, 3.3, -3.4, 0.24]].map(([x, y, z, r]) => patch(s * x, y, z, r, r, r * 1.1, spot))),
     ...both((s) => [patch(...onBall([0, 9.66, 6.2], [0.98, 0.7, 0.9], [s * 0.78, -0.2, 0.52]), 0.24, 0.17, 0.2, BLUSH)]),
   ];
-  plush(shapes, { cell: 0.163, melt: 0.3, shade: 0.24 });
+  plush(shapes, { cell: 0.167, melt: 0.3, shade: 0.24 });
 
   eyes(6, EYE[0], EYE[1], EYE[2], 0.33, hex('#7A5FE0'), 0.66);
-  smile(5, 9.46, 7.14, 0.45, 0.032, 0.42, 0.5);
+  smile(5, 9.5, 7.24, 0.46, 0.042, 0.46, 0.42);
+  for (const s of [-1, 1]) { const q = onBall([0, 9.66, 6.2], [0.98, 0.72, 0.94], [s * 0.82, -0.14, 0.55], 0.03); use(SKIN, 5, hex('#FF9EC0')); m.push(q[0], q[1], q[2], s * 0.95); m.ball(0, 0, 0, 0.21, 0.14, 0.07, fine ? 14 : 8, fine ? 8 : 5); m.pop(); }
   for (const s of [-1, 1]) use(SKIN, 5, mix(col, INK, 0.55)).ball(s * 0.2, 9.86, 7.13, 0.055, 0.042, 0.03, 8, 5);
 
   // soft round petals down the back of the neck and along the tail
@@ -199,7 +200,7 @@ export function buildTrike(q = 1, base = 0) {
 
 // ================================================================ the chime-back
 const SHEAD = { c: [0, 1.3, 1.86], r: [0.52, 0.48, 0.5] };
-const SEYE = onBall(SHEAD.c, SHEAD.r, [0.58, 0.2, 0.78], 0.015);
+const SEYE = onBall(SHEAD.c, SHEAD.r, [0.68, 0.22, 0.72], 0.02);
 const SLEG = [[0.5, 0.55], [-0.5, 0.55], [0.54, -0.8], [-0.54, -0.8]];
 /** nine plates: [z, height, foot of the plate, a little left or right] */
 export const PLATES = [1.12, 0.78, 0.42, 0.04, -0.36, -0.76, -1.15, -1.54, -1.92].map((z, k) => {
@@ -225,7 +226,7 @@ export function buildStego(q = 1, base = 0) {
     ...both((s) => [[0.76, 1.3, -0.1, 0.2], [0.72, 1.12, -0.62, 0.13], [0.66, 1.55, 0.3, 0.13], [0.5, 1.02, -1.45, 0.14]].map(([x, y, z, r]) => patch(s * x, y, z, r, r, r, spot))),
     ...both((s) => [patch(...onBall(SHEAD.c, SHEAD.r, [s * 0.82, -0.3, 0.58]), 0.13, 0.09, 0.12, BLUSH)]),
   ], { cell: 0.062, melt: 0.18, shade: 0.24 });
-  eyes(2, SEYE[0], SEYE[1], SEYE[2], 0.145, hex('#3FAE9A'), 0.55);
+  eyes(2, SEYE[0], SEYE[1], SEYE[2], 0.16, hex('#3FAE9A'), 0.72);
   smile(1, 1.04, 2.54, 0.17, 0.016, 0.5, 0.5);
   for (const s of [-1, 1]) use(SKIN, 1, mix(col, INK, 0.5)).ball(s * 0.09, 1.23, 2.55, 0.024, 0.02, 0.016, 7, 5);
   SLEG.forEach(([x, z], k) => { for (const t of fine ? [-1, 0, 1] : [0]) use(GLOSS, 4 + k, CREAM).ball(x * 1.06 + t * 0.15, 0.1, z + 0.4 - Math.abs(t) * 0.05, fine ? 0.07 : 0.19, 0.085, 0.06, 8, 5); });
