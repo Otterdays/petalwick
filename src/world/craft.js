@@ -117,18 +117,18 @@ export function crown(m, cx, cy, cz, lobes, f, col, { soft = 0.07, hi = 0.42, lo
 
 // ---------------------------------------------------------------- little things
 /**
- * A flat flower of `petals` petals facing n: 2 petals + 1 vertices, one-sided. The heart sits proud of the petals.
+ * A flat flower of `petals` rounded petals facing n: 3 * petals + 1 vertices, one-sided. The heart sits proud.
  */
 export function bloom(m, p, n, r, col, petals = 5, heart = C.butter, spin = 0) {
   const [a, b, c] = unit(...n), l = Math.sqrt(a * a + c * c);
   const U = l > 0.01 ? [c / l, 0, -a / l] : [1, 0, 0], V = [b * U[2] - c * U[1], c * U[0] - a * U[2], a * U[1] - b * U[0]];
-  const tip = mix(col, W, 0.3), o = m.v(p[0] + a * r * 0.32, p[1] + b * r * 0.32, p[2] + c * r * 0.32, a, b, c, 0, 0, heart);
-  const n2 = petals * 2;
-  for (let k = 0; k < n2; k++) {
-    const t = (k / n2) * TAU + spin, q = k % 2 ? r * 0.5 : r, x = Math.cos(t) * q, y = Math.sin(t) * q, up = k % 2 ? r * 0.04 : r * 0.14;
-    m.v(p[0] + U[0] * x + V[0] * y + a * up, p[1] + U[1] * x + V[1] * y + b * up, p[2] + U[2] * x + V[2] * y + c * up, a, b, c, 0, 0, k % 2 ? col : tip);
+  const tip = mix(col, W, 0.35), o = m.v(p[0] + a * r * 0.3, p[1] + b * r * 0.3, p[2] + c * r * 0.3, a, b, c, 0, 0, heart);
+  const step = TAU / petals, rim = petals * 3;
+  for (let k = 0; k < petals; k++) for (const [da, q, up, tone] of [[-0.5, 0.48, 0.02, col], [-0.25, 1, 0.14, tip], [0.25, 1, 0.14, tip]]) {
+    const t = (k + da) * step + spin, x = Math.cos(t) * r * q, y = Math.sin(t) * r * q, z = r * up;
+    m.v(p[0] + U[0] * x + V[0] * y + a * z, p[1] + U[1] * x + V[1] * y + b * z, p[2] + U[2] * x + V[2] * y + c * z, a, b, c, 0, 0, tone);
   }
-  for (let k = 0; k < n2; k++) face(m, o, o + 1 + k, o + 1 + (k + 1) % n2);
+  for (let k = 0; k < rim; k++) face(m, o, o + 1 + k, o + 1 + (k + 1) % rim);
 }
 
 /**

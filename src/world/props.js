@@ -71,7 +71,7 @@ const spread = (i, n, turn, low = -0.35) => {
 };
 /** blossoms stuck over a crown: at() comes from crown() */
 const blossoms = (m, at, n, r, col, turn, petals = 5, low = -0.35) => {
-  const pale = mix(col, W, 0.55), deep = mix(col, C.rose, 0.35);
+  const pale = mix(col, W, 0.42), deep = mix(col, C.rose, 0.5);
   for (let i = 0; i < n; i++) {
     const [p, u] = at(spread(i, n, turn, low));
     bloom(m, [p[0] + u[0] * 0.05, p[1] + u[1] * 0.05, p[2] + u[2] * 0.05], [u[0], u[1] + 0.25, u[2]], r * (0.85 + rnd(i, turn) * 0.3), i % 3 === 2 ? deep : pale, petals, C.butter, i);
@@ -95,10 +95,10 @@ const drop = (t) => {
 };
 /** a twist of soft cream: ridges wind round a drop of height h from y. Also the topiary cone */
 const twist = (m, x, y, z, R, h, col, rows, seg, turns, lean = 0) => {
-  const ridge = turns ? (th) => Math.abs(Math.sin(th * 0.5)) ** 0.6 : () => 0.7;
+  const ridge = turns ? (th) => Math.abs(Math.sin(th)) ** 0.55 : () => 0.7;
   revolve(m, x, y, z, rows, seg, (i, th) => {
-    const t = i / (rows - 1), g = ridge(th), tone = mix(mix(col, C.plum, 0.2 * (1 - g)), W, t * 0.34 + g * 0.12);
-    return [drop(t) * R * (0.82 + 0.23 * g), t * h + Math.sin(t * 3.1) * lean - (1 - g) * 0.05, t < 0.04 ? mix(tone, C.plum, 0.22) : tone];
+    const t = i / (rows - 1), g = ridge(th), tone = mix(mix(col, C.plum, 0.3 * (1 - g)), W, t * 0.34 + g * 0.2);
+    return [drop(t) * R * (0.74 + 0.33 * g), t * h + Math.sin(t * 3.1) * lean - (1 - g) * 0.08, t < 0.04 ? mix(tone, C.plum, 0.22) : tone];
   }, turns ? { twist: (i) => (i / (rows - 1)) * turns * TAU } : undefined);
 };
 
@@ -115,8 +115,8 @@ export const PROPS = {
         for (const [s, k] of d === 0 ? [[1, 1], [-1, 0.85]] : [[1, 1]]) trunk(m, [[bx, by, bz, 0.16], [bx + s * 0.55, by + 0.55 * k, bz + s * 0.2, 0.11], [bx + s * 1.05, by + 1.3 * k, bz + s * 0.35, 0.06]], S(d, 5, 4), BARK);
       }
       m.set({ sway: 0.5 });
-      const at = crown(m, lean, T.y, 0, T.lobes, S(d, 6, 4, 2), col, { hi: 0.46, lo: 0.3 });
-      if (d < 2) blossoms(m, at, S(d, 24, 7), S(d, 0.25, 0.34), col, v * 9, S(d, 5, 4));
+      const at = crown(m, lean, T.y, 0, T.lobes, S(d, 6, 4, 2), col, { hi: 0.5, lo: 0.24, deep: mix(C.plum, C.rose, 0.6) });
+      if (d < 2) blossoms(m, at, S(d, 22, 7), S(d, 0.26, 0.36), col, v * 9, S(d, 5, 4));
       m.set({ sway: 0 });
     },
   },
@@ -126,7 +126,7 @@ export const PROPS = {
       const col = pick(['#7FDcc0', '#8FE3A8', '#A6E88F', '#FFB0CF'].map(hex), v), kind = shapeOf(v, 3, 89);
       trunk(m, d === 0 ? [[0, -0.35, 0, 0.32], [0, 0.15, 0, 0.25], [0.03, 0.9, 0, 0.2], [0, 2.1, 0, 0.16]] : [[0, -0.35, 0, 0.3], [0, 0.6, 0, 0.21], [0, 2.1, 0, 0.16]], S(d, 8, 6, 4), BARK, { roots: d < 2 ? 3 : 0, flare: 0.8, turn: v * 9 });
       m.set({ sway: 0.4 });
-      const rows = S(d, 21, 13, 6), seg = S(d, 18, 12, 7), turns = d < 2 ? (kind === 1 ? 1.3 : 1.6) : 0;
+      const rows = S(d, 21, 13, 6), seg = S(d, 18, 12, 7), turns = d < 2 ? (kind === 1 ? 0.75 : 0.95) : 0;
       if (kind === 2) { // two scoops
         twist(m, 0, 1.5, 0, 1.28, 3.3, col, S(d, 14, 8, 4), seg, turns * 0.6);
         twist(m, 0.05, 3.9, 0, 0.98, 3.2, mix(col, W, 0.16), S(d, 14, 8, 4), seg, -turns * 0.6, 0.1);
@@ -152,14 +152,14 @@ export const PROPS = {
         const t = k / n, r = wide * (1 - t * 0.7), y = 0.85 + t * 4.25, H = k === n - 1 ? 5.75 - y : 4.6 / n + 0.55;
         // every skirt ends in soft boughs that dip and reach out
         const tip = (s) => (d < 2 && seg % 3 === 0 ? [1.04, 0.93, 0.8][s % 3 === 0 ? 0 : s % 3 === 1 ? 1 : 1] : 1);
-        const prof = d === 2 ? [[r * 0.3, y + 0.3, low], [r, y, col], [0, y + H, W]] : [[r * 0.3, y + 0.34, low], [r, y, mix(col, W, 0.3)], [r * 0.6, y + H * 0.42, mix(col, W, 0.12)], [0, y + H, frost]];
+        const prof = d === 2 ? [[r * 0.3, y + 0.3, low], [r, y, col], [0, y + H, W]] : [[r * 0.3, y + 0.34, low], [r, y, mix(col, W, 0.5)], [r * 0.6, y + H * 0.42, col], [0, y + H, frost]];
         revolve(m, 0, 0, 0, prof.length, seg, (i, th, s) => {
           const [R, h, c] = prof[i], q = i === 1 ? tip(s) : 1;
           return [R * q, h - (i === 1 ? (q - 0.8) * 0.9 : 0) + (i === 1 ? 0.12 : 0), c];
         }, { twist: () => k * 0.55 });
         if (d === 0 && k < n - 1) for (let j = 0; j < 3; j++) { // snow-sugar baubles on the bough tips
           const a = (j / 3) * TAU + k * 1.9 + v * 7;
-          dot(m, [Math.sin(a) * r * 0.86, y + 0.1, Math.cos(a) * r * 0.86], [Math.sin(a), -0.1, Math.cos(a)], 0.11, j === 1 ? GOLD : CREAM, 5, 0.9);
+          dot(m, [Math.sin(a) * r * 0.86, y + 0.1, Math.cos(a) * r * 0.86], [Math.sin(a), -0.1, Math.cos(a)], 0.16, j === 1 ? GOLD : j ? C.blush : CREAM, 5, 0.9);
         }
       }
       if (d === 0) { m.color(GOLD, 0.45).extrude(starOutline(0.24, 0.12), 0.1, 0, 5.82, 0); m.color(GOLD, 0); }
@@ -260,7 +260,7 @@ export const PROPS = {
     shadows: [{ x: 0, z: 0, r: 3.6, h: 9 }], solids: [{ x: 0, z: 0, r: 0.85, y0: 0, y1: 6.5 }],
     build(m, d, v) {
       const col = pick(['#66D9C4', '#B08CFF', '#FF8FC0', '#6FB9FF'].map(hex), v), b = 0.5 + v * 0.7, kind = shapeOf(v, 3, 71);
-      const stem = mix(CREAM, col, 0.16);
+      const stem = mix(mix(CREAM, C.peach, 0.2), col, 0.08);
       trunk(m, d === 0 ? [[0, -0.5, 0, 1.0], [0.02, 0.5, 0, 0.88], [b * 0.22, 2, 0.05, 0.78], [b * 0.55, 3.8, 0.08, 0.66], [b * 0.85, 5.6, 0.03, 0.55], [b, 7.3, 0, 0.52]] : d === 1 ? [[0, -0.5, 0, 1.0], [0.05, 0.6, 0, 0.86], [b * 0.4, 3.2, 0, 0.7], [b, 7.3, 0, 0.52]] : [[0, -0.5, 0, 0.95], [b * 0.4, 3.2, 0, 0.7], [b, 7.3, 0, 0.5]], S(d, 11, 7, 5), stem, { roots: d < 2 ? 4 : 0, flare: 0.55, turn: v * 9 });
       // [radius, height] from the underside of the rim up to the crown: a dome, a flat parasol, a tall bell
       const CAP = [
@@ -355,12 +355,15 @@ export const PROPS = {
       m.set({ gloss: 1 }).color(GOLD, 0.25).extrude(heartOutline(0.62, S(d, 24, 14, 8)), 0.3, 0, 4.85, 0).set({ gloss: 0 });
       if (d < 2) {
         const fall = (n, r0, y0, r1, y1, up, turn) => {
-          for (let k = 0; k < n; k++) {
-            const a = (k / n) * TAU + turn, sn = Math.sin(a), cs = Math.cos(a), mid = (r0 + r1) / 2;
-            const pts = d ? [[r0, y0], [mid + 0.1, y0 + up], [r1, y1]] : [[r0, y0], [r0 + (r1 - r0) * 0.35, y0 + up], [r0 + (r1 - r0) * 0.72, y0 + up * 0.35], [r1, y1]];
-            m.set({ gloss: 1, sparkle: 1 }).color(pale, 0.4).tube(pts.map(([r, y]) => [sn * r, y, cs * r]), 0.05, S(d, 5, 3), 0.08);
-            m.set({ gloss: 0, sparkle: 0 });
-            if (d === 0) dot(m, [sn * r1, y1 + 0.02, cs * r1], [0, 1, 0], 0.22, mix(pale, W, 0.5), 8, 0.2);
+          const spray = mix(water, W, 0.72);
+          for (let k = 0; k < n; k++) { // a jet leaps off the lip, thins, and breaks into a fat drop
+            const a = (k / n) * TAU + turn, sn = Math.sin(a), cs = Math.cos(a), run = r1 - r0;
+            const T = d ? [0, 0.45, 1] : [0, 0.22, 0.45, 0.72, 1];
+            const pts = T.map((t) => { const r = r0 + run * (1 - (1 - t) * (1 - t) * 0.55 - (1 - t) * 0.45), y = y0 + up * 4 * t * (1 - t) * 1.2 - (y0 - y1) * t * t; return [sn * r, y, cs * r]; });
+            m.set({ gloss: 1, sparkle: 1, sway: 0.05 }).color(spray, 0.75);
+            m.loft(pts.map((p, i) => ({ p, rx: 0.018 + 0.05 * Math.sin((i / (pts.length - 1)) * 2.6) })), S(d, 4, 3), { capA: false, capB: false });
+            m.set({ gloss: 0, sparkle: 0, sway: 0 });
+            if (d === 0) { const was = m.emissive; m.emissive = 0.7; dot(m, [sn * r1, y1 + 0.015, cs * r1], [0, 1, 0], 0.2, W, 8, 0.35); m.emissive = was; }
           }
         };
         fall(S(d, 8, 6), 2.0, 2.52, 2.95, 0.52, 0.22, 0.2);
@@ -446,17 +449,21 @@ export const PROPS = {
   bale: {
     shadows: [{ x: 0, z: 0, r: 0.95, h: 1 }], solids: [{ x: 0, z: 0, r: 0.9, y0: 0, y1: 1.15 }],
     build(m, d, v) {
-      const a = hex('#FFE28F'), b = hex('#F6C76A'), top = hex('#FFF0B4');
-      const prof = d === 2 ? [[0.86, -0.1, b], [1.0, 0.55, a], [0.8, 1.17, a], [0, 1.18, top]]
-        : d === 1 ? [[0.84, -0.1, b], [1.0, 0.25, a], [1.0, 0.9, a], [0.82, 1.16, top], [0.42, 1.18, b], [0, 1.19, top]]
-          : [[0.82, -0.1, b], [0.97, 0.1, b], [1.02, 0.5, a], [1.0, 0.95, a], [0.86, 1.15, top], [0.66, 1.19, top], [0.62, 1.16, b], [0.4, 1.19, top], [0.36, 1.16, b], [0.13, 1.2, top], [0, 1.18, b]];
-      revolve(m, 0, 0, 0, prof.length, S(d, 16, 9, 7), (i, th, s) => [prof[i][0] * (d < 2 && i < 4 ? 1 + 0.022 * ((s & 1) * 2 - 1) : 1), prof[i][1], d < 2 && s & 1 && i < 4 ? mix(prof[i][2], W, 0.2) : prof[i][2]]);
+      const a = hex('#FFE08A'), b = hex('#E9B45C'), top = hex('#FFEAA0');
+      const prof = d === 2 ? [[0.86, -0.1, b], [1.0, 0.55, a], [0.82, 1.17, a], [0, 1.18, top]]
+        : d === 1 ? [[0.86, -0.1, b], [0.99, 0.25, a], [0.99, 0.9, a], [0.86, 1.17, top], [0.5, 1.18, b], [0, 1.19, top]]
+          : [[0.86, -0.1, b], [0.97, 0.1, a], [1.0, 0.55, a], [0.97, 0.98, a], [0.87, 1.17, top], [0.68, 1.19, top], [0.62, 1.16, b], [0.42, 1.19, top], [0.36, 1.16, b], [0.14, 1.2, top], [0, 1.18, b]];
+      revolve(m, 0, 0, 0, prof.length, S(d, 18, 10, 7), (i, th, s) => {
+        const side = d < 2 && i < 4, q = side ? 1 + 0.03 * ((s & 1) * 2 - 1) : 1;
+        return [prof[i][0] * q, prof[i][1] + (d < 2 && i === 4 && s & 1 ? 0.04 : 0), side && s & 1 ? b : prof[i][2]];
+      });
       if (d === 2) return;
-      for (const y of d ? [0.52] : [0.3, 0.76]) turned(m, 0, 0, 0, [[1.0, y - 0.03, mix(C.rose, C.plum, 0.15)], [1.06, y + 0.04, C.rose], [1.0, y + 0.11, mix(C.rose, W, 0.2)]], S(d, 16, 9));
-      if (d === 0) for (let k = 0; k < 14; k++) { // loose straws
-        const q = k * 2.4 + v * 9, r = 0.55 + (k % 3) * 0.2, x = Math.cos(q) * r, z = Math.sin(q) * r, y = k < 9 ? 1.13 : 0.06, R = k < 9 ? r : r + 0.45;
-        const X = Math.cos(q) * R, Z = Math.sin(q) * R;
-        flat2(m, [[X - 0.03, y, Z], [X + 0.03, y, Z], [X + Math.cos(q * 3) * 0.22, y + 0.22, Z + Math.sin(q * 3) * 0.22]], k & 1 ? b : top);
+      const twine = hex('#B9774A');
+      for (const y of d ? [0.55] : [0.3, 0.78]) turned(m, 0, 0, 0, [[1.0, y - 0.01, twine], [1.045, y + 0.025, mix(twine, W, 0.2)], [1.0, y + 0.06, twine]], S(d, 18, 10));
+      if (d === 0) for (let k = 0; k < 14; k++) { // loose straws: a tuft on top, a few on the ground
+        const q = k * 2.4 + v * 9, on = k < 11, r = on ? 0.2 + (k % 4) * 0.2 : 1.05 + (k % 3) * 0.14, y = on ? 1.14 : 0.02;
+        const X = Math.cos(q) * r, Z = Math.sin(q) * r, len = on ? 0.3 : 0.12;
+        flat2(m, [[X - 0.028, y, Z], [X + 0.028, y, Z], [X + Math.cos(q * 3) * 0.3, y + len, Z + Math.sin(q * 3) * 0.3]], k & 1 ? b : top, a);
       }
     },
   },
@@ -471,19 +478,20 @@ export const PROPS = {
       }
       m.color(white).torus(0, 1.2, 0, R, 0.2, S(d, 22, 14, 8), S(d, 6, 4, 4), 0, Math.PI, 'z');
       m.set({ sway: 0.12 });
-      const n = S(d, 11, 11, 7);
+      const n = S(d, 10, 11, 7);
       for (let k = 0; k < n; k++) { // soft masses of blossom along the bow
-        const a = 0.06 + (k / (n - 1)) * (Math.PI - 0.12), col = pick(BLOSSOMS, (k * 0.31 + v) % 1), r = 0.5 + (k % 3) * 0.1 + (d ? 0.04 : 0);
+        const a = 0.06 + (k / (n - 1)) * (Math.PI - 0.12), col = pick(BLOSSOMS, (k * 0.31 + v) % 1), r = (d === 2 ? 0.85 : 0.6) + (k % 3) * 0.07;
+        const tx = -Math.sin(a), ty = Math.cos(a), along = d === 2 ? 0.85 : 0.68; // the way the bow runs here
         const x = Math.cos(a) * R, y = 1.2 + Math.sin(a) * R, z = ((k % 2) * 2 - 1) * 0.12;
-        const at = crown(m, x, y, z, [[0, 0, 0, r, 1], [Math.cos(a + 1.6) * r * 0.75, Math.sin(a + 1.6) * r * 0.75, 0.2, r * 0.66, 1], [-Math.cos(a + 1.4) * r * 0.75, -Math.sin(a + 1.4) * r * 0.75, -0.18, r * 0.62, 1]], S(d, 3, 2, 1), col, { hi: 0.45, lo: 0.24 });
+        const at = crown(m, x, y, z, [[0, 0, 0, r, 1], [tx * along, ty * along, 0.12, r * 0.74, 1], [-tx * along, -ty * along, -0.12, r * 0.72, 1], [0, 0.1, z > 0 ? 0.42 : -0.42, r * 0.56, 1]], S(d, 3, 2, 1), col, { hi: 0.48, lo: 0.2, deep: mix(C.plum, C.rose, 0.6) });
         if (d === 0) for (let j = 0; j < 2; j++) {
           const [p, u] = at([Math.cos(j * 2.2 + k) * 0.6, Math.sin(j * 2.2 + k) * 0.7, j === 2 ? -0.8 : 0.8]);
-          bloom(m, p, u, 0.19, j === 1 ? CREAM : mix(pick(BLOSSOMS, (k * 0.57 + j * 0.2) % 1), W, 0.3), 5, C.butter, k);
+          bloom(m, p, u, 0.21, j === 1 ? CREAM : mix(pick(BLOSSOMS, (k * 0.57 + j * 0.2) % 1), W, 0.3), 5, C.butter, k);
         }
       }
       if (d === 0) {
-        for (let k = 0; k < 16; k++) { // leaves peeping out between them
-          const a = 0.1 + (k / 15) * (Math.PI - 0.2), out = k % 2 ? 0.62 : -0.55, x = Math.cos(a) * (R + out), y = 1.2 + Math.sin(a) * (R + out);
+        for (let k = 0; k < 14; k++) { // leaves peeping out between them
+          const a = 0.1 + (k / 13) * (Math.PI - 0.2), out = k % 2 ? 0.82 : -0.72, x = Math.cos(a) * (R + out), y = 1.2 + Math.sin(a) * (R + out);
           const bx = Math.cos(a) * R, by = 1.2 + Math.sin(a) * R, z = ((k % 3) - 1) * 0.3, tx = -Math.sin(a) * 0.2, ty = Math.cos(a) * 0.2;
           flat2(m, [[bx, by, z * 0.4], [(x + bx) / 2 + tx, (y + by) / 2 + ty, z], [x + (x - bx) * 0.45, y + (y - by) * 0.45, z], [(x + bx) / 2 - tx, (y + by) / 2 - ty, z]], mix(LEAF, C.plum, 0.08), mix(LEAF, W, 0.18));
         }
@@ -552,7 +560,7 @@ export const PROPS = {
         }, { a0, a1: a0 + TAU / n });
         const under = d === 2 ? [[0, 2.6], [1.83, 2.02]] : [[0, 2.62], [0.9, 2.48], [1.83, 2.02]];
         revolve(m, 0, 0, 0, under.length, 1, (i) => [under[i][0], under[i][1], mix(tone, C.plum, 0.2)], { a0, a1: a0 + TAU / n });
-        if (d === 0) dot(m, [Math.sin(a0) * 1.87, 2.0, Math.cos(a0) * 1.87], [Math.sin(a0), -0.4, Math.cos(a0)], 0.08, GOLD, 5, 1);
+        if (d === 0) dot(m, [Math.sin(a0) * 1.87, 2.02, Math.cos(a0) * 1.87], [Math.sin(a0), 0.35, Math.cos(a0)], 0.1, CREAM, 5, 1);
       }
       if (d < 2) {
         m.set({ gloss: 1 }).color(GOLD, 0.3).ball(0, 2.82, 0, 0.13, 0.13, 0.13, S(d, 8, 5), S(d, 5, 4)).set({ gloss: 0 });
@@ -751,10 +759,10 @@ export const PROPS = {
       const at = crown(m, 0, 0.44, 0, lobes, S(d, 5, 3), c, { hi: 0.45, lo: 0.3 });
       blossoms(m, at, S(d, 12, 4), S(d, 0.16, 0.22), pick(BLOSSOMS, (v * 3.3) % 1), turn, S(d, 5, 3), 0.05);
       if (d === 0) {
-        for (let k = 0; k < 11; k++) { // leaves breaking the outline
-          const [p, u] = at(spread(k, 11, turn + 1.3, -0.2)), l = Math.hypot(u[0], u[2]) || 1, sx = (-u[2] / l) * 0.11, sz = (u[0] / l) * 0.11;
-          const q = (t, side) => [p[0] + u[0] * t + sx * side, p[1] + u[1] * t + 0.14 * t * 3, p[2] + u[2] * t + sz * side];
-          flat2(m, [q(-0.04, 0), q(0.12, 1), q(0.27, 0), q(0.12, -1)], mix(c, C.plum, 0.08), mix(c, C.butter, 0.35));
+        for (let k = 0; k < 11; k++) { // leaves breaking the outline: rooted inside, pointing up and out
+          const [p, u] = at(spread(k, 11, turn + 1.3, -0.1)), l = Math.hypot(u[0], u[2]) || 1, sx = (-u[2] / l) * 0.09, sz = (u[0] / l) * 0.09;
+          const q = (t, side) => [p[0] + u[0] * t * 0.7 + sx * side, p[1] + u[1] * t * 0.7 + t * 0.55, p[2] + u[2] * t * 0.7 + sz * side];
+          flat2(m, [q(-0.14, 0), q(0.1, 1), q(0.3, 0), q(0.1, -1)], mix(c, C.butter, 0.15), mix(c, C.butter, 0.45));
         }
         if (kind === 1) for (let k = 0; k < 7; k++) { const [p, u] = at(spread(k, 7, turn + 3, 0)); dot(m, p, u, 0.09, C.rose, 6, 0.9); }
       }
@@ -798,8 +806,9 @@ export const PROPS = {
       for (let k = 0; k < n; k++) { const a = (k / n) * TAU + v; lobes.push([Math.cos(a) * 4.5, 0.78 + (k & 1) * 0.1, Math.sin(a) * 4.5, 1.75 + noise(k, v * 9) * 0.6, 0.72]); }
       for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + v * 3 + 0.4; lobes.push([Math.cos(a) * 2.6, -0.35, Math.sin(a) * 2.6, 2.1, 0.66]); }
       lobes.push([0.2, -0.75, -0.1, 2.5, 0.68]);
-      const was = m.emissive; m.emissive = 0.5;
-      crown(m, 0, -1.9, 0, lobes, S(d, 8, 5, 3), mix(cw, C.blush, 0.14), { hi: 0.9, lo: 0.55, deep: C.lilac, soft: 0.1 });
+      for (let k = 0; k < 7; k++) { const a = (k / 7) * TAU + v * 5; lobes.push([Math.cos(a) * 3.1, -0.85 - (k & 1) * 0.25, Math.sin(a) * 3.1, 1.45, 0.8]); }
+      const was = m.emissive; m.emissive = 0.72;
+      crown(m, 0, -1.9, 0, lobes, S(d, 8, 5, 3), cw, { hi: 0.9, lo: 0.3, deep: mix(C.lilac, C.blush, 0.55), soft: 0.04 });
       m.emissive = was;
       const lip = [[5.4, -0.7, mix(grass, C.plum, 0.2)], [5.55, -0.28, mix(grass, W, 0.3)], [5.3, 0.0, grass], [3, 0.045, mix(grass, W, 0.12)], [0, 0.05, grass]];
       const prof = d === 2 ? [lip[0], lip[2], lip[4]] : lip;
