@@ -32,7 +32,7 @@ async function boot() {
     const c0 = performance.now(); input.poll(dt);
     for (const p of input.all()) {
       const mine = game.players.find((q) => q.pad === p); p.seat = mine ? mine.slot : -1; if (mine || ui.holds(p) || !Object.values(p.hit).some(Boolean)) continue; sound.start();
-      const naps = game.players.filter((q) => !q.pad.alive), lost = (p.kind === 'pad' || game.players.length === 4) && (naps.find((q) => q.pad.hw === p.hw) || naps[0]); // the same controller first; with four playing, a keyboard may take over too
+      const naps = game.players.filter((q) => !q.pad.alive), lost = (p.kind === 'pad' || game.players.length === PLAYERS.length) && (naps.find((q) => q.pad.hw === p.hw) || naps[0]); // the same controller first; with everybody playing, a keyboard may take over too
       if (lost) { lost.pad = p; p.seat = lost.slot; p.swallow(); sound.fx('join'); } else if (p.hit.ok || p.hit.jump || (p.hit.menu && p.kind === 'pad')) { if (game.join(p)) p.seat = game.players.find((q) => q.pad === p).slot; }
     }
     game.update(dt); ui.update(dt); paint.flush(gfx); const f = game.frame(canvas.width / canvas.height); gfx.render(f); if (game.wantShot) shoot(f);

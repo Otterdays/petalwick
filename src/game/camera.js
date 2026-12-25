@@ -3,8 +3,10 @@
 // It is also our biggest performance win: together = one render instead of four.
 import { clamp, damp, dampAngle, wrapPi, lerp, ease } from '../core/math.js';
 
-export const LAYOUT = { 1: [[0, 0, 1, 1]], 2: [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]], 3: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5]], 4: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]] };
-export const SPARE = [0.5, 0.5, 0.5, 0.5]; // with 3 players the last tile is the live map
+export const LAYOUT = { 1: [[0, 0, 1, 1]], 2: [[0, 0, 0.5, 1], [0.5, 0, 0.5, 1]], 3: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5]], 4: [[0, 0, 0.5, 0.5], [0.5, 0, 0.5, 0.5], [0, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5]],
+  5: [[0, 0, 1 / 3, 0.5], [1 / 3, 0, 1 / 3, 0.5], [2 / 3, 0, 1 / 3, 0.5], [0, 0.5, 1 / 3, 0.5], [1 / 3, 0.5, 1 / 3, 0.5]] };
+/** with 3 or 5 children the last tile is the live map */
+export const SPARES = { 3: [0.5, 0.5, 0.5, 0.5], 5: [2 / 3, 0.5, 1 / 3, 0.5] };
 
 const MIRROR = { all: [2.5, 0.98], face: [1.6, 1.24], head: [1.95, 1.16], feet: [1.55, 0.42], wide: [3.1, 0.98] }; // dress-up: how far back, how high. Which row wants which: DRESS_ROWS in src/ui/logic.js
 const SPIN = 3.2, FACE_ME = 3;     // the look stick turns the doll round; this long after letting go she turns back
@@ -77,7 +79,7 @@ export class Views {
       const eye = c.eye.map((v, q) => lerp(v, this.eye[q], e)), yaw = c.yaw + wrapPi(this.yaw - c.yaw) * e, pitch = lerp(c.look, this.pitch, e);
       return { x: r[0], y: r[1], w: r[2], h: r[3], eye, yaw, pitch, fr: own.map((v, q) => lerp(v, F[q], e)), focus: this.focus(eye, yaw, 17), meadow: n === 1 ? 88 : n === 2 ? 66 : 50, reach: n === 1 ? 32 : n === 2 ? 27 : 22, who: k, cut: [lerp(p.x, this.c[0], e), lerp(p.footY + 0.9, this.c[1] + 0.9, e), lerp(p.z, this.c[2], e), lerp(p.mode === 'car' ? 2.6 : p.mode === 'pony' ? 1.7 : 1.1, (this.r || 0) + 1.6, e)] };
     });
-    if (n === 3 && e > 0) out.push({ x: SPARE[0], y: SPARE[1], w: 0.5, h: 0.5, eye: this.eye, yaw: this.yaw, pitch: this.pitch, fr: full(SPARE), focus: this.focus(this.eye, this.yaw, 17), meadow: 40, reach: 22, who: -1 });
+    const spare = SPARES[n]; if (spare && e > 0) out.push({ x: spare[0], y: spare[1], w: spare[2], h: spare[3], eye: this.eye, yaw: this.yaw, pitch: this.pitch, fr: full(spare), focus: this.focus(this.eye, this.yaw, 17), meadow: 40, reach: 22, who: -1 });
     return out;
   }
   focus(eye, yaw, d) { return [eye[0] + Math.sin(yaw) * d, eye[2] + Math.cos(yaw) * d]; }
