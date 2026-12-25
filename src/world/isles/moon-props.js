@@ -46,9 +46,9 @@ PROPS.moonflower = {
       const tone = q.k & 1 ? mix(GREEN, MINT, 0.55) : GREEN, tip = (_, th) => { const c = Math.max(0, Math.cos(th - q.a)); return [1 + 0.34 * c ** 8]; };
       m.color(tone);
       if (d === 2) { rev(m, q.x, q.z, [[q.top - 0.3, 0.3], [q.top, LEAF.size], [q.top, 0.05]], 6); continue; }
-      rev(m, q.x, q.z, [[q.top - 0.34, 0.06, DEEPLEAF], [q.top - 0.27, 0.6, DEEPLEAF], [q.top - 0.13, LEAF.size * 0.96, GREEN], [q.top - 0.05, LEAF.size * 1.02, mix(tone, PEARL, 0.45)], [q.top, LEAF.size * 0.93, tone], [q.top, 0.04, light(tone, 0.28)]], S(d, 14, 8), tip);
+      rev(m, q.x, q.z, [[q.top - 0.34, 0.06, DEEPLEAF], ...(d ? [] : [[q.top - 0.27, 0.6, DEEPLEAF]]), [q.top - 0.13, LEAF.size * 0.96, GREEN], ...(d ? [] : [[q.top - 0.05, LEAF.size * 1.02, mix(tone, PEARL, 0.45)]]), [q.top, LEAF.size * 0.93, mix(tone, PEARL, 0.3)], [q.top, 0.04, light(tone, 0.28)]], S(d, 14, 7), tip);
       const [sx, sz] = at(q.a, 0.25);
-      m.color(DEEPLEAF).tube([[sx, q.top - 0.95, sz], [q.x * 0.55, q.top - 0.55, q.z * 0.55], [q.x, q.top - 0.28, q.z]], 0.15, S(d, 5, 3), 0.1);
+      if (d === 0) m.color(DEEPLEAF).tube([[sx, q.top - 0.95, sz], [q.x * 0.55, q.top - 0.55, q.z * 0.55], [q.x, q.top - 0.28, q.z]], 0.15, S(d, 5, 3), 0.1);
       if (d === 0) {
         const tipAt = at(q.a, LEAF.r + LEAF.size * 1.18);
         m.color(light(tone, 0.45), 0.25).tube([[q.x * 0.7, q.top + 0.012, q.z * 0.7], [q.x * 1.3, q.top + 0.012, q.z * 1.3]], 0.04, 3);
@@ -98,7 +98,7 @@ PROPS.moonwillow = {
 
 // ---------------------------------------------------------------- the crystal cave you can walk into
 const rock = (a, v) => 1 + 0.075 * Math.sin(a * 7 + v * 9) * Math.sin(a * 3 - v * 5) + 0.05 * Math.sin(a * 13 + v * 17);
-const dome = (R, H, rough = 1) => (a, v) => { const p = v * Math.PI / 2, k = 1 + (rock(a, v) - 1) * rough, r = Math.cos(p) * R * k; return [Math.sin(a) * r, Math.sin(p) * H * k - 0.25 * (1 - v), Math.cos(a) * r]; };
+const dome = (R, H, rough = 1) => (a, v) => { const p = v * Math.PI / 2, k = 1 + (rock(a, v) - 1) * rough * (1 - v * v * v), r = Math.cos(p) * R * k; return [Math.sin(a) * r, Math.sin(p) * H * k - 0.25 * (1 - v), Math.cos(a) * r]; };
 const caveWall = Array.from({ length: 26 }, (_, k) => CAVE.door + 0.08 + (k / 25) * (TAU - 2 * CAVE.door - 0.16)).map((a) => { const [x, z] = at(a, CAVE.r); return { x, z, r: 0.98, y0: -1, y1: 4.4 }; });
 function crystalClump(m, d, x, y, z, s, col, up = [0, 1, 0]) {
   m.set({ gloss: 1, sparkle: 1 }); m.color(col, 0.5);
@@ -110,7 +110,7 @@ PROPS.mooncave = {
   shadows: [{ x: 0, z: -1, r: 7.6, h: 5, k: 0.3, solid: 1 }],
   solids: [...caveWall, { x: 0, z: 0, r: 4.6, y0: 5.4, y1: 6.5, platform: 1 }],
   build(m, d) {
-    const D = CAVE.door, nu = S(d, 48, 26, 14), nv = S(d, 10, 6, 5), split = S(d, 4, 3, 2) / S(d, 10, 6, 5), outer = dome(7.9, 6.9), inner = dome(6.6, 5.7, 0.55);
+    const D = CAVE.door, nu = S(d, 48, 20, 14), nv = S(d, 10, 5, 5), split = S(d, 4, 2, 2) / S(d, 10, 5, 5), outer = dome(7.9, 6.9), inner = dome(6.6, 5.7, 0.55);
     const skin = (u, v) => mix(mix(INDIGO, VIOLET, Math.min(1, v * 2.2)), mix(LILAC, mix(MINT, PEARL, 0.4), Math.max(0, v - 0.55) * 2.2), Math.max(0, v - 0.3) * 1.3 + Math.sin(u * 40) * 0.05);
     const sky = (u, v) => mix(mix(VIOLET, INDIGO, 0.5), NIGHT, Math.min(1, v * 1.6));
     const wall = (f, flip, tone) => {
@@ -137,11 +137,11 @@ PROPS.mooncave = {
     crystalClump(m, d, 0, 6.6, 0, 2.3, PEARL);
     if (d === 2) return;
     // inside: clusters round the floor and hanging from the roof, and a glowing geode at the back
-    for (let k = 0; k < S(d, 11, 7); k++) {
-      const a = D + 0.5 + (k / S(d, 11, 7)) * (TAU - 2 * D - 1), [x, z] = at(a, 5.85), col = CHOIR_COL[(k * 3) % 7];
+    for (let k = 0; k < S(d, 11, 4); k++) {
+      const a = D + 0.5 + (k / S(d, 11, 4)) * (TAU - 2 * D - 1), [x, z] = at(a, 5.85), col = CHOIR_COL[(k * 3) % 7];
       crystalClump(m, d, x, -0.05, z, 0.8 + (k % 3) * 0.3, light(col, 0.25), [-x * 0.05, 1, -z * 0.05]);
     }
-    for (let k = 0; k < S(d, 12, 6); k++) { const a = k * 2.4, p = inner(a, 0.5 + (k % 4) * 0.1), col = [AQUA, ORCHID, BUTTER, BLUSH][k % 4]; m.set({ gloss: 1, sparkle: 1 }).color(col, 0.7); shard(m, p, [-p[0] * 0.04, -1, -p[2] * 0.04], 0.9 + (k % 3) * 0.35, 0.2, 5, col); m.set({ gloss: 0, sparkle: 0 }); }
+    for (let k = 0; k < S(d, 12, 3); k++) { const a = k * 2.4, p = inner(a, 0.5 + (k % 4) * 0.1), col = [AQUA, ORCHID, BUTTER, BLUSH][k % 4]; m.set({ gloss: 1, sparkle: 1 }).color(col, 0.7); shard(m, p, [-p[0] * 0.04, -1, -p[2] * 0.04], 0.9 + (k % 3) * 0.35, 0.2, 5, col); m.set({ gloss: 0, sparkle: 0 }); }
     const back = -6.05;
     m.color(VIOLET).torus(0, 1.9, back + 0.1, 1.5, 0.42, S(d, 22, 14), S(d, 8, 5), 0, TAU, 'z');
     m.color(MOONGLOW, 0.95).ball(0, 1.9, back - 0.05, 1.25, 1.25, 0.3, S(d, 20, 12), S(d, 12, 8), (cp) => mix(ORCHID, AQUA, cp * 0.5 + 0.5));
@@ -189,12 +189,12 @@ PROPS.moonarch = {
     m.set({ gloss: 0 });
     for (const s of [-1, 1]) {
       const x = s * ARCH.half;
-      m.color(VIOLET); rev(m, x, 0, [[-0.4, 1.3], [0.35, 1.25], [0.45, 1.05, PEARL], [0.9, 0.9, PEARL], [1.05, 1.0, LILAC], [1.2, 0.7, LILAC], [1.25, 0.05, SILVER]], S(d, 20, 12, 7));
-      if (d < 2) { m.color(MOONGLOW, 0.95).ball(x, 0.75, 1.0, 0.24, 0.24, 0.16, 8, 6); m.color(MOONGLOW, 0.95).ball(x, 0.75, -1.0, 0.24, 0.24, 0.16, 8, 6); for (let k = 0; k < 4; k++) { const [a, b] = at(k * 1.6 + 0.6, 0.85); crystalClump(m, d + 1, x + a, 1.1, b, 0.6, k & 1 ? AQUA : ORCHID); } }
+      m.color(VIOLET); rev(m, x, 0, [[-0.4, 1.3], [0.35, 1.25], [0.45, 1.05, PEARL], [0.9, 0.9, PEARL], [1.05, 1.0, LILAC], [1.2, 0.7, LILAC], [1.25, 0.05, SILVER]], S(d, 20, 9, 7));
+      if (d < 2) { m.color(MOONGLOW, 0.95).ball(x, 0.75, 1.0, 0.24, 0.24, 0.16, 8, 6); m.color(MOONGLOW, 0.95).ball(x, 0.75, -1.0, 0.24, 0.24, 0.16, 8, 6); for (let k = 0; k < S(d, 4, 2); k++) { const [a, b] = at(k * 1.6 + 0.6, 0.85); crystalClump(m, d + 1, x + a, 1.1, b, 0.6, k & 1 ? AQUA : ORCHID); } }
     }
     m.set({ gloss: 1 }); crescent(m, -0.1, 11.4, 0, 1.55, 0.6, BUTTER, 0.8, S(d, 22, 12, 8)); starGem(m, 0.95, 11.5, 0, 0.45, PEARL, 0.25, 0.9); m.set({ gloss: 0 });
     if (d === 2) return;
-    for (const [t, drop, col] of [[0.27, 1.2, BLUSH], [0.38, 2.0, BUTTER], [0.5, 1.35, AQUA], [0.62, 2.0, BUTTER], [0.73, 1.2, ORCHID]]) {
+    for (const [t, drop, col] of [[0.27, 1.2, BLUSH], [0.5, 1.35, AQUA], [0.73, 1.2, ORCHID], ...(d ? [] : [[0.38, 2.0, BUTTER], [0.62, 2.0, BUTTER]])]) {
       const [x, y] = gate(t); m.set({ sway: 0.3 });
       m.color(GOLD, 0.2).tube([[x, y - thick(t) + 0.1, 0], [x, y - thick(t) - drop, 0]], 0.025, 3);
       starGem(m, x, y - thick(t) - drop - 0.38, 0, 0.46, col, 0.2, 0.85); m.set({ sway: 0 });
@@ -222,7 +222,7 @@ PROPS.moonbloom = {
     for (let k = 0; k < 3; k++) {
       const a = k * 2.2 + v * 9, [x, z] = at(a, k ? 0.55 : 0), h = [1.55, 0.95, 0.7][k], s = [1, 0.72, 0.6][k], lx = x * 1.35, lz = z * 1.35;
       if (d === 2) { m.color(col, 0.55).ball(lx, h, lz, 0.34 * s, 0.22 * s, 0.34 * s, 5, 3); continue; }
-      if (d === 1 && k === 2) continue;
+      if (d === 1 && k > 0) { m.color(col, 0.45).ball(lx, h, lz, 0.3 * s, 0.18 * s, 0.3 * s, 5, 3); continue; }
       m.set({ sway: 0.3 }).color(DEEPLEAF).tube([[x, -0.2, z], [x * 1.1, h * 0.55, z * 1.1], [lx, h - 0.06, lz]], 0.055 * s + 0.015, 3);
       if (d === 0 && k === 0) { m.color(GREEN); leafSheet(m, [x, 0.02, z], a + 1.3, 0.85, 0.22, 0.35, 0.05, 2, 3, null); }
       const n = d === 0 ? (k ? 4 : 5) : 4;
@@ -239,9 +239,9 @@ PROPS.moonbell = {
     m.set({ sway: 0.2 }).color(TEAL).tube(path, 0.15, S(d, 6, 4, 3), 0.05);
     if (d < 2) for (let k = 0; k < 3; k++) { m.color(k & 1 ? GREEN : DEEPLEAF); leafSheet(m, [0, 0.02, 0], k * 2.2 + v * 6, 1.25, 0.32, 0.8, 0.1, 2, S(d, 4, 2), null); }
     for (const [x, y, s] of [[0.42, 2.75, 0.85], [1.12, 3.2, 1.05], [1.92, 2.85, 1.2]]) {
-      m.color(TEAL).tube([[x, y + 0.34 * s, 0], [x, y + 0.02, 0]], 0.03, 3);
-      m.color(col, 0.5); rev(m, x, 0, [[y - 0.62 * s, 0.4 * s, light(col, 0.55)], [y - 0.5 * s, 0.34 * s, col], [y - 0.2 * s, 0.27 * s, col], [y - 0.02, 0.16 * s, mix(col, VIOLET, 0.3)], [y + 0.04, 0.02, mix(col, VIOLET, 0.3)]], S(d, 10, 7, 5), d === 0 ? (r, th) => [1 + (r === 0 ? 0.16 * Math.cos(th * 5) : 0)] : null);
-      if (d < 2) { m.color(col, 0.75); rev(m, x, 0, [[y - 0.05, 0.02], [y - 0.55 * s, 0.33 * s, MOONGLOW]], S(d, 10, 7)); m.color(MOONGLOW, 1).ball(x, y - 0.55 * s, 0, 0.1 * s, 0.13 * s, 0.1 * s, 5, S(d, 4, 3)); }
+      if (d < 2) m.color(TEAL).tube([[x, y + 0.34 * s, 0], [x, y + 0.02, 0]], 0.03, 3);
+      m.color(col, 0.5); rev(m, x, 0, [[y - 0.62 * s, 0.4 * s, light(col, 0.55)], ...(d ? [] : [[y - 0.5 * s, 0.34 * s, col]]), [y - 0.2 * s, 0.27 * s, col], [y - 0.02, 0.16 * s, mix(col, VIOLET, 0.3)], [y + 0.04, 0.02, mix(col, VIOLET, 0.3)]], S(d, 10, 7, 5), d === 0 ? (r, th) => [1 + (r === 0 ? 0.16 * Math.cos(th * 5) : 0)] : null);
+      if (d < 2) { if (d === 0) { m.color(col, 0.75); rev(m, x, 0, [[y - 0.05, 0.02], [y - 0.55 * s, 0.33 * s, MOONGLOW]], 10); } m.color(MOONGLOW, 1).ball(x, y - 0.55 * s, 0, 0.1 * s, 0.13 * s, 0.1 * s, 5, S(d, 4, 3)); }
     }
     m.set({ sway: 0 });
   },
@@ -253,7 +253,7 @@ PROPS.mooncrystal = {
     if (d < 2) m.ball(0, 0.05, 0, 0.95, 0.42, 0.95, S(d, 11, 8), S(d, 7, 5), (cp) => (cp > 0.45 ? mix(VIOLET, MINT, 0.55) : cp > 0 ? mix(VIOLET, PEARL, cp * 0.35) : deep(VIOLET, -cp * 0.2)));
     m.set({ gloss: 1, sparkle: 0.9 }).color(col, 0.34);
     shard(m, [0, 0, 0], [Math.sin(turn) * 0.14, 1, Math.cos(turn) * 0.14], 2.3, 0.4, S(d, 6, 5, 4), col);
-    if (d < 2) for (let k = 0; k < 4; k++) { const [x, z] = at(turn + k * 1.6, 0.45); shard(m, [x * 0.7, 0, z * 0.7], [x * 1.3, 1, z * 1.3], 0.8 + ((k * 7) % 3) * 0.32, 0.2 + (k & 1) * 0.05, 5, mix(col, k & 1 ? LILAC : PEARL, 0.3)); }
+    if (d < 2) for (let k = 0; k < S(d, 4, 2); k++) { const [x, z] = at(turn + k * 1.6, 0.45); shard(m, [x * 0.7, 0, z * 0.7], [x * 1.3, 1, z * 1.3], 0.8 + ((k * 7) % 3) * 0.32, 0.2 + (k & 1) * 0.05, 5, mix(col, k & 1 ? LILAC : PEARL, 0.3)); }
     m.set({ gloss: 0, sparkle: 0 });
   },
 };
@@ -266,11 +266,10 @@ PROPS.moondock = {
   build(m, d) {
     const g = S(d, 48, 26, 12), y = DOCK.deck;
     m.color(VIOLET); rev(m, 0, 0, [[-0.4, 4.4], [0.3, 4.38], [0.41, 4.24, PEARL], [y, 4.02, PEARL], [y, 2.6, SILVER], [y, 0.05, SILVER]], g);
-    m.color(MOONGLOW, 0.8); for (const r of [2.4, 1.35]) m.torus(0, y, 0, r, 0.055, g, 4, 0, TAU, 'y');
+    m.color(MOONGLOW, 0.8); for (const r of d ? [2.4] : [2.4, 1.35]) m.torus(0, y, 0, r, 0.055, g, 4, 0, TAU, 'y');
     if (d < 2) {
-      m.color(AQUA, 0.7).torus(0, y, 0, 3.6, 0.05, g, 4, 0, TAU, 'y');
+      if (d === 0) m.color(AQUA, 0.7).torus(0, y, 0, 3.6, 0.05, g, 4, 0, TAU, 'y');
       for (let k = 0; k < 8; k++) { const [x, z] = at((k / 8) * TAU + 0.39, 3.0); m.color(k & 1 ? BUTTER : PEARL, 0.8).ball(x, y + 0.02, z, 0.2, 0.04, 0.2, 7, 4); }
-      starGem(m, 0, y + 0.3, -3.2, 0.001, BUTTER, 0.001, 0);
     }
     for (const [x, z] of DOCK_POSTS) {
       m.color(SILVER); rev(m, x, z, [[y - 0.05, 0.24], [y + 0.25, 0.12, PEARL], [2.3, 0.09, PEARL], [2.42, 0.18, LILAC]], S(d, 10, 6, 4));

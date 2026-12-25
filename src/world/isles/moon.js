@@ -19,7 +19,7 @@ const at = (cx, cz, a, r) => [cx + Math.sin(a) * r, cz + Math.cos(a) * r];
 const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
 
 /** lamps beside the paths: [x, z] */
-export const LAMPS = [[27, 21.2], [31.8, 12.8], [14.1, 13.7], [18.9, 5.3], [-7, -10], [-12.5, -1], [9, -4], [-5.8, 9], [-21, 10.5], [-27, 24.5], [-9, 25], [10, 18.5], [-6.5, -20], [15, 0.5]];
+export const LAMPS = [[27, 21.2], [31.8, 12.8], [14.1, 13.7], [18.9, 5.3], [-7, -10], [-12.5, -1], [9, -4], [-5.8, 9], [-21, 10.5], [-9, 25], [10, 18.5], [-6.5, -20]];
 const BENCHES = [[13.5, 22.5, 0, 12], [-9.5, -24.5, CHOIR.x, CHOIR.z], [9.5, -30, POOL.x, POOL.z], [-21, 36, WILLOW.x, WILLOW.z], [-51, -6, OBS.x, OBS.z]];
 /** hand-placed groups that frame the views: [prop, x, z, size, variant] */
 const GROUPS = [
@@ -73,8 +73,8 @@ export function layout(world, put, star, isle = { x: -317, z: -148 }) {
     }
   };
   scatter('mooncrystal', 12, 30, 68, 3, 1.1);
-  scatter('moonbell', 4, 22, 66, 2.6, 1);
-  scatter('moonbloom', 17, 12, 66, 1.7, 1.08);
+  scatter('moonbell', 2, 22, 66, 2.6, 1);
+  scatter('moonbloom', 10, 12, 66, 1.9, 1.16);
   // a ring of crystals and flowers round the pool's lip, and on the observatory's lower terrace
   for (let k = 0; k < 14; k++) {
     const [x, z] = at(POOL.x, POOL.z, (k / 14) * TAU + 0.1, POOL.rim + 1.9 + (k % 3) * 0.5);
