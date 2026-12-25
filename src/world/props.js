@@ -115,7 +115,7 @@ export const PROPS = {
         for (const [s, k] of d === 0 ? [[1, 1], [-1, 0.85]] : [[1, 1]]) trunk(m, [[bx, by, bz, 0.16], [bx + s * 0.55, by + 0.55 * k, bz + s * 0.2, 0.11], [bx + s * 1.05, by + 1.3 * k, bz + s * 0.35, 0.06]], S(d, 5, 4), BARK);
       }
       m.set({ sway: 0.5 });
-      const at = crown(m, lean, T.y, 0, T.lobes, S(d, 6, 4, 2), col, { hi: 0.5, lo: 0.24, deep: mix(C.plum, C.rose, 0.6) });
+      const at = crown(m, lean, T.y, 0, T.lobes, S(d, 6, 4, 2), col, { hi: 0.34, lo: 0.24, soft: 0.16, deep: mix(C.plum, C.rose, 0.6) });
       if (d < 2) blossoms(m, at, S(d, 22, 7), S(d, 0.26, 0.36), col, v * 9, S(d, 5, 4));
       m.set({ sway: 0 });
     },
@@ -251,7 +251,7 @@ export const PROPS = {
         const was = m.emissive; m.emissive = 0.8;
         turned(m, tx, h, tz, prof, S(d, 12, 8));
         m.emissive = 1;
-        if (d === 0) for (let q = 0; q < 3; q++) { const b = q * 2.1 + k; dot(m, [tx + Math.sin(b) * R * 0.66, h + 0.19 * bell, tz + Math.cos(b) * R * 0.66], [Math.sin(b) * 0.6, 0.8, Math.cos(b) * 0.6], 0.05, W, 5, 0.3); }
+        if (d === 0) for (let q = 0; q < 3; q++) { const b = q * 2.1 + k; dot(m, [tx + Math.sin(b) * R * 0.66, h + 0.19 * bell, tz + Math.cos(b) * R * 0.66], [Math.sin(b) * 0.6, 0.8, Math.cos(b) * 0.6], 0.078, W, 5, 0.3); }
         m.emissive = was;
       }
     },
@@ -320,7 +320,7 @@ export const PROPS = {
       const f = S(d, 5, 3, 2), leaf = { hi: 0.5, lo: 0.34, soft: 0.04 };
       if (kind === 0) at = crown(m, 0, 1.55, 0, [[0, 0, 0, 0.68, 1], [0, 0.78, 0, 0.42, 1]], f, LEAF, leaf);
       else if (kind === 1) at = crown(m, 0, 1.62, 0, [[0, -0.1, 0, 0.46, 1], [-0.37, 0.2, 0, 0.46, 1], [0.37, 0.2, 0, 0.46, 1], [0, -0.45, 0, 0.3, 1]], f, mix(LEAF, C.sky, 0.25), leaf);
-      else if (kind === 3) at = crown(m, 0, 1.48, 0, [[0, -0.1, 0, 0.64, 0.9], [0, 0.55, 0, 0.45, 0.9], [0, 1.08, 0, 0.3, 0.9]], f, mix(LEAF, hex('#A6E88F'), 0.5), leaf);
+      else if (kind === 3) for (const [y, r] of [[1.38, 0.55], [2.12, 0.38], [2.64, 0.25]]) { const ball = crown(m, 0, y, 0, [[0, 0, 0, r, 0.92]], d === 0 ? 3 : d === 1 && r > 0.3 ? 2 : 1, mix(LEAF, hex('#A6E88F'), 0.5), leaf); at = at || ball; }
       else twist(m, 0, 0.98, 0, 0.68, 1.7, LEAF, S(d, 14, 7, 5), S(d, 16, 9, 6), d < 2 ? 1.4 : 0);
       if (d === 0) {
         if (at) blossoms(m, at, 16, 0.13, pick(BLOSSOMS, (v * 5) % 1), v * 9, 5, -0.6);
@@ -449,21 +449,24 @@ export const PROPS = {
   bale: {
     shadows: [{ x: 0, z: 0, r: 0.95, h: 1 }], solids: [{ x: 0, z: 0, r: 0.9, y0: 0, y1: 1.15 }],
     build(m, d, v) {
-      const a = hex('#FFE08A'), b = hex('#E9B45C'), top = hex('#FFEAA0');
+      const a = hex('#FFE08A'), b = hex('#F0C468'), top = hex('#FFEDAA');
       const prof = d === 2 ? [[0.86, -0.1, b], [1.0, 0.55, a], [0.82, 1.17, a], [0, 1.18, top]]
-        : d === 1 ? [[0.86, -0.1, b], [0.99, 0.25, a], [0.99, 0.9, a], [0.86, 1.17, top], [0.5, 1.18, b], [0, 1.19, top]]
-          : [[0.86, -0.1, b], [0.97, 0.1, a], [1.0, 0.55, a], [0.97, 0.98, a], [0.87, 1.17, top], [0.68, 1.19, top], [0.62, 1.16, b], [0.42, 1.19, top], [0.36, 1.16, b], [0.14, 1.2, top], [0, 1.18, b]];
-      revolve(m, 0, 0, 0, prof.length, S(d, 18, 10, 7), (i, th, s) => {
-        const side = d < 2 && i < 4, q = side ? 1 + 0.03 * ((s & 1) * 2 - 1) : 1;
-        return [prof[i][0] * q, prof[i][1] + (d < 2 && i === 4 && s & 1 ? 0.04 : 0), side && s & 1 ? b : prof[i][2]];
+        : d === 1 ? [[0.86, -0.1, b], [1.0, 0.25, a], [0.99, 0.9, a], [0.86, 1.17, top], [0.5, 1.18, b], [0, 1.19, top]]
+          : [[0.86, -0.1, b], [0.97, 0.1, b], [1.02, 0.4, a], [1.01, 0.72, a], [0.97, 1.0, a], [0.87, 1.17, top], [0.66, 1.19, top], [0.6, 1.14, b], [0.4, 1.2, top], [0.33, 1.15, b], [0.13, 1.21, top], [0, 1.18, b]];
+      revolve(m, 0, 0, 0, prof.length, S(d, 16, 10, 7), (i, th, s) => { // ragged all over: straw, not wood
+        const n = d < 2 && i > 0 && i < 6 ? rnd(i, s + v) : 0.5, q = 1 + (n - 0.5) * 0.11;
+        return [prof[i][0] * q, prof[i][1] + (n - 0.5) * 0.07, n > 0.68 ? top : n < 0.3 ? b : prof[i][2]];
       });
       if (d === 2) return;
-      const twine = hex('#B9774A');
-      for (const y of d ? [0.55] : [0.3, 0.78]) turned(m, 0, 0, 0, [[1.0, y - 0.01, twine], [1.045, y + 0.025, mix(twine, W, 0.2)], [1.0, y + 0.06, twine]], S(d, 18, 10));
-      if (d === 0) for (let k = 0; k < 14; k++) { // loose straws: a tuft on top, a few on the ground
-        const q = k * 2.4 + v * 9, on = k < 11, r = on ? 0.2 + (k % 4) * 0.2 : 1.05 + (k % 3) * 0.14, y = on ? 1.14 : 0.02;
-        const X = Math.cos(q) * r, Z = Math.sin(q) * r, len = on ? 0.3 : 0.12;
-        flat2(m, [[X - 0.028, y, Z], [X + 0.028, y, Z], [X + Math.cos(q * 3) * 0.3, y + len, Z + Math.sin(q * 3) * 0.3]], k & 1 ? b : top, a);
+      turned(m, 0, 0, 0, [[1.01, 0.5, mix(C.rose, C.plum, 0.12)], [1.07, 0.545, C.rose], [1.01, 0.59, mix(C.rose, W, 0.25)]], S(d, 16, 10));
+      if (d === 0) {
+        for (let k = 0; k < 16; k++) { // straws poking out of the top, the sides and lying about
+          const q = k * 2.4 + v * 9, cs = Math.cos(q), sn = Math.sin(q), where = k % 3;
+          const r = where === 0 ? 0.25 + (k % 4) * 0.17 : where === 1 ? 0.97 : 1.08 + (k % 4) * 0.1;
+          const y = where === 0 ? 1.15 : where === 1 ? 0.18 + rnd(k, 7) * 0.82 : 0.02;
+          const out = where === 1 ? 0.24 : 0.06, up = where === 0 ? 0.28 : where === 1 ? (k & 1 ? 0.12 : -0.1) : 0.1, side = 0.14 * (k & 1 ? 1 : -1);
+          flat2(m, [[cs * r - sn * 0.03, y, sn * r + cs * 0.03], [cs * r + sn * 0.03, y, sn * r - cs * 0.03], [cs * (r + out) - sn * side, y + up, sn * (r + out) + cs * side]], k & 1 ? b : top, a);
+        }
       }
     },
   },
@@ -687,7 +690,7 @@ export const PROPS = {
         const x = 0.62, z = 0, rose = hex('#FF9CC8'), pale = hex('#FFD6E8');
         const petal = (a, r, y, w, col) => {
           const p = (q, t, h) => [x + Math.sin(a + t) * q, h, z + Math.cos(a + t) * q], was = m.emissive;
-          m.emissive = 0.2; flat2(m, [p(0.08, 0, 0.17), p(r * 0.6, w, y * 0.75), p(r, 0, y), p(r * 0.6, -w, y * 0.75)], mix(col, W, 0.3), col); m.emissive = was;
+          m.emissive = 0.5; flat2(m, [p(0.08, 0, 0.17), p(r * 0.6, w, y * 0.85), p(r, 0, y * 1.3), p(r * 0.6, -w, y * 0.85)], mix(col, W, 0.45), col); m.emissive = was;
         };
         for (let k = 0; k < 8; k++) petal((k / 8) * TAU, 0.52, 0.34, 0.34, rose);
         if (d === 0) for (let k = 0; k < 6; k++) petal((k / 6) * TAU + 0.3, 0.3, 0.46, 0.42, pale);
@@ -740,7 +743,7 @@ export const PROPS = {
         for (let k = 0; k < 4; k++) { const a = turn + 2 + k * 0.55, y = 0.72 - (k % 2) * 0.12; bloom(m, [Math.cos(a) * (0.42 + k * 0.08), y + (kind === 2 ? 0.2 : 0.08), Math.sin(a) * (0.42 + k * 0.08)], [Math.cos(a) * 0.4, 1, Math.sin(a) * 0.4], 0.14, pick(BLOSSOMS, (v + k * 0.13) % 1)); }
         for (let k = 0; k < 9; k++) { // grass hugging the foot
           const a = turn + 0.9 + k * 0.67, r = 0.98 + (k % 2) * 0.1, x = Math.cos(a) * r, z = Math.sin(a) * r;
-          flat2(m, [[x - Math.sin(a) * 0.09, -0.08, z + Math.cos(a) * 0.09], [x + Math.sin(a) * 0.09, -0.08, z - Math.cos(a) * 0.09], [x * 1.12, 0.28 + (k % 3) * 0.08, z * 1.12]], hex('#5FC99A'), mix(moss, W, 0.25));
+          flat2(m, [[x - Math.sin(a) * 0.09, -0.08, z + Math.cos(a) * 0.09], [x + Math.sin(a) * 0.09, -0.08, z - Math.cos(a) * 0.09], [x * 1.14, 0.2 + (k % 3) * 0.06, z * 1.14]], hex('#86E3B2'), mix(moss, W, 0.45));
         }
       }
     },
@@ -755,15 +758,11 @@ export const PROPS = {
         [[0, 0.02, 0, 0.7, 1], [0.05, 0.52, 0, 0.46, 1], [0.56, -0.15, -0.2, 0.48], [-0.5, -0.12, 0.3, 0.5]],
         [[0, -0.04, 0, 0.68, 0.74], [0.8, -0.1, 0, 0.55, 0.78], [-0.8, -0.1, 0.05, 0.55, 0.78], [0.38, 0.14, 0.4, 0.45], [-0.36, 0.14, -0.38, 0.45]],
       ][kind];
+      const tufts = Array.from({ length: 9 }, (_, k) => { const [x, y, z] = spread(k, 9, turn, -0.05); return [x * 0.72, y * 0.5, z * 0.72, 0.24, 1]; }); // leafy bumps all over
       m.set({ sway: 0.25 });
-      const at = crown(m, 0, 0.44, 0, lobes, S(d, 5, 3), c, { hi: 0.45, lo: 0.3 });
+      const at = crown(m, 0, 0.44, 0, [...lobes, ...tufts], S(d, 5, 3), c, { hi: 0.5, lo: 0.2, soft: 0.03 });
       blossoms(m, at, S(d, 12, 4), S(d, 0.16, 0.22), pick(BLOSSOMS, (v * 3.3) % 1), turn, S(d, 5, 3), 0.05);
       if (d === 0) {
-        for (let k = 0; k < 11; k++) { // leaves breaking the outline: rooted inside, pointing up and out
-          const [p, u] = at(spread(k, 11, turn + 1.3, -0.1)), l = Math.hypot(u[0], u[2]) || 1, sx = (-u[2] / l) * 0.09, sz = (u[0] / l) * 0.09;
-          const q = (t, side) => [p[0] + u[0] * t * 0.7 + sx * side, p[1] + u[1] * t * 0.7 + t * 0.55, p[2] + u[2] * t * 0.7 + sz * side];
-          flat2(m, [q(-0.14, 0), q(0.1, 1), q(0.3, 0), q(0.1, -1)], mix(c, C.butter, 0.15), mix(c, C.butter, 0.45));
-        }
         if (kind === 1) for (let k = 0; k < 7; k++) { const [p, u] = at(spread(k, 7, turn + 3, 0)); dot(m, p, u, 0.09, C.rose, 6, 0.9); }
       }
       m.set({ sway: 0 });
@@ -779,7 +778,7 @@ export const PROPS = {
       const petals = (n, r, z, turn, col, both) => {
         for (let k = 0; k < n; k++) {
           const a = (k / n) * TAU + turn, at = (q, da, dz) => [Math.cos(a + da) * q, h + Math.sin(a + da) * q, z + dz];
-          const pts = [at(0.16, 0, 0), at(r * 0.72, -0.2, 0.02), at(r, 0, 0.07), at(r * 0.72, 0.2, 0.02)];
+          const pts = [at(0.16, 0, 0), at(r * 0.72, -0.25, 0.02), at(r, 0, 0.07), at(r * 0.72, 0.25, 0.02)];
           for (const s of both ? [1, -1] : [1]) {
             const q = pts.map((p, i) => m.v(p[0], p[1], p[2], 0, 0, s, 0, 0, s < 0 ? mix(col, stem, 0.3) : i ? mix(col, C.butter, i === 2 ? 0.55 : 0) : amber));
             if (s > 0) m.quadI(q[0], q[1], q[2], q[3]); else m.quadI(q[0], q[3], q[2], q[1]);
@@ -791,9 +790,9 @@ export const PROPS = {
       const seg = S(d, 12, 8);
       const head = d ? [[0.24, 0.14, seed], [0, 0.26, seed]] : [[0.26, 0.13, amber], [0.24, 0.21, mix(seed, C.plum, 0.2)], [0.14, 0.25, seed], [0, 0.27, mix(seed, gold, 0.35)]];
       // the seed head is a little dome that looks forwards
-      skin(m, head.length, seg + 1, (i, j) => { const a = -(j / seg) * TAU, [r, z, col] = head[i], fleck = d === 0 && i > 0 && j % 2; return [Math.cos(a) * r, h + Math.sin(a) * r, z, fleck ? mix(col, gold, 0.25) : col]; }, false);
+      skin(m, head.length, seg + 1, (i, j) => { const a = -(j / seg) * TAU, [r, z, col] = head[i], fleck = d === 0 && i > 0 && j % 2; return [Math.cos(a) * r, h + Math.sin(a) * r, z, fleck ? mix(col, gold, 0.25) : col]; }, true);
       const back = [[0.26, 0.11], [0, 0.01]];
-      skin(m, 2, seg + 1, (i, j) => { const a = -(j / seg) * TAU; return [Math.cos(a) * back[i][0], h + Math.sin(a) * back[i][0], back[i][1], stem]; }, true);
+      skin(m, 2, seg + 1, (i, j) => { const a = -(j / seg) * TAU; return [Math.cos(a) * back[i][0], h + Math.sin(a) * back[i][0], back[i][1], stem]; }, false);
       for (const [s, y] of d ? [[1, 0.45]] : [[1, 0.42], [-1, 0.62]]) blade(m, [[0, h * y, 0], [s * 0.2, h * y + 0.14, 0.04], [s * 0.42, h * y + 0.1, 0.08], ...(d ? [] : [[s * 0.56, h * y - 0.02, 0.1]])], d ? [0.03, 0.14, 0] : [0.02, 0.13, 0.11, 0], stem, { up: 0.3 });
       m.set({ sway: 0 });
     },
