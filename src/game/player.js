@@ -1,7 +1,7 @@
 // One child, one doll. Movement is generous: no falling damage, no losing, no getting stuck.
 import { aff, clamp, damp, dampAngle, wrapPi, TAU } from '../core/math.js';
 import { Rig } from '../actors/rig.js'; import { B, DOLL, stride, defaultLook } from '../actors/doll.js'; import { POSES, FIDGETS, fidget, strideLength } from '../actors/poses.js'; import { SEATS, CABINS, WHEEL_R } from '../actors/friends.js';
-import { PLAYERS } from '../brand.js'; import { EDGE } from '../world/terrain.js'; import { playerRow } from '../gfx/layout.js'; import { Cam } from './camera.js';
+import { PLAYERS } from '../brand.js'; import { EDGE, TOP } from '../world/terrain.js'; import { playerRow } from '../gfx/layout.js'; import { Cam } from './camera.js';
 const GRAV = 22, JUMP = 8.8;
 const RUN = 7, SKATE = 12, CARVE = 4.2;            // m/s, m/s, how fast skates swing toward the stick (1/s)
 const COYOTE = 0.17, BUFFER = 0.18;                // seconds of grace after a ledge, and before landing
@@ -42,6 +42,7 @@ export class Player {
     else if (p.mode === 'ride') { if (p.host) { p.host.carry(p, dt, g); p.moveYaw = p.yaw; p.grounded = true; } else { p.mode = 'foot'; p.grounded = false; } }
     if (p.hopFrom) this.hopOn(dt);
     const R = Math.hypot(p.x, p.z); if (R > EDGE) { p.x *= EDGE / R; p.z *= EDGE / R; }
+    if (p.y > TOP) { p.y = TOP; if (p.vy > 0) p.vy = 0; } // the sky has a ceiling: flying up stops at TOP
     this.animate(g, dt); p.last[0] = p.x; p.last[1] = p.y; p.last[2] = p.z;
   }
 
