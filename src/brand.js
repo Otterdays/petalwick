@@ -152,7 +152,15 @@ export const PLACES = {
   fairyring: 'Fairy Ring', balloons: 'Balloon Post', farm: 'Clover Farm',
   moonobservatory: 'Moon Observatory', moonflowers: 'Moonflower Garden', mooncave: 'Crystal Cave', moonpool: 'Moon Pool',
   faircoaster: 'Star Comet Station', fairbigtop: 'Twinkle Big Top', fairrink: 'Glow Skating Ring', fairswings: 'Sky Swings', // Starspin Fair
+  halt_meadow: 'Buttercup Meadow', halt_sweet: 'Sweetwhirl Shore', halt_cove: 'Pearly Cove Halt', halt_frost: 'Sugarfrost Ledge', halt_linden: 'Lindenlight Halt', halt_moon: 'Moonpetal Shore', halt_wood: 'Whisperwood Halt', halt_coral: 'Coral Shore',
 };
+
+// The Starfall Express, our own midnight winter train: deep blue and warm gold, lit windows, and the railway under it.
+export const RAIL = Object.fromEntries(Object.entries({
+  navy: '#27317A', navy2: '#3B4AA6', deep: '#171C47', ink: '#20183F', gold: '#FFC94F', brass: '#E3A33C', cream: '#FFF3E2', berry: '#B43C74', wine: '#7C2A66', teal: '#2E8C93',
+  steel: '#8C90BC', steelHi: '#E2E5FF', sleeper: '#93637A', sleeper2: '#7C5070', gravel: '#B9ABD2', gravel2: '#9C8CBB', stone: '#D4C4EE', stone2: '#B59FD9', stoneLo: '#9A84C4',
+  grass: '#8FDDA8', grassHi: '#BCEE9E', grassLo: '#58C9AC', snow: '#F8F7FF', ice: '#CDEBFF', ember: '#FF8A3C', lamp: '#FFEBA8', glow: '#FFD27A', wood: '#C28468', wood2: '#A5684F', coal: '#2A2350',
+}).map(([k, v]) => [k, hex(v)]));
 
 // Gifts, in the order they are unwrapped. Everything else is available from the first minute.
 export const GIFTS = [

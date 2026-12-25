@@ -17,6 +17,7 @@ import { layoutIsles } from './isles/index.js';
 import { layoutSky } from './sky.js';
 import { layoutSmall } from './small.js';
 import { layoutAirship } from './airship.js';
+import { layoutRail } from './rail/index.js';
 
 export const CHUNK = 32, CN = SIZE / CHUNK;
 const HC = 8, HN = SIZE / HC;
@@ -173,6 +174,7 @@ export class World {
     layoutSky(this, star);   // everything high above
     layoutSmall(this, star); // the little islands, floating gardens and greenery: last, with their own dice
     layoutAirship(this, star); // the great airship by the first island
+    layoutRail(this, star);  // the Starfall Express, last: it makes room among the trees and moves nothing else
   }
 
   // ---------------------------------------------------------------- physics queries
