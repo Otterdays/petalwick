@@ -1,17 +1,19 @@
-import { World } from './world/world.js'; import { Paint, PS } from './world/paint.js'; import { Renderer } from './gfx/renderer.js'; import { Input } from './core/input.js'; import { Sound } from './core/audio.js'; import { Governor } from './core/governor.js'; import { Game } from './game/game.js'; import { UI } from './ui/ui.js'; import { wordmark } from './ui/wordmark.js'; import { SaveBox } from './ui/save.js'; import { REGIONS } from './world/terrain.js'; import { PLAYERS } from './brand.js';
+import { World, joinMeshes } from './world/world.js'; import { buildTerrain, terrainData } from './world/terrain.js'; import { Crew, JOBS, gather } from './world/crew.js'; import { doJob } from './world/jobs.js'; import { Paint, PS } from './world/paint.js'; import { Renderer } from './gfx/renderer.js'; import { Input } from './core/input.js'; import { Sound } from './core/audio.js'; import { Governor } from './core/governor.js'; import { Game } from './game/game.js'; import { UI } from './ui/ui.js'; import { wordmark } from './ui/wordmark.js'; import { SaveBox } from './ui/save.js'; import { REGIONS } from './world/terrain.js'; import { PLAYERS } from './brand.js';
 const NOTE = { unreadable: ['🧺', 'Your saved island could not be opened, so it will not be changed. Ask a grown-up to look in the saves folder.'], conflict: ['👯', 'Petalwick is open in another window, so this one will not save. Close this window and open Petalwick again.'] };
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), fresh = Q.has('fresh') || Q.has('lab'), canvas = $('view'); $('mark').innerHTML = wordmark();
-const prog = {}, bar = (k, v) => { prog[k] = v; $('bar').style.transform = `scaleX(${Math.max(0.03, (prog.mesh || 0) * 0.55 + (prog.bake || 0) * 0.15 + (prog.make || 0) * 0.3)})`; };
-const work = (job) => new Promise((ok, no) => { const w = new Worker(new URL('./world/worker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { if (data.done) { bar(job, 1); ok(data.done); w.terminate(); } else bar(job, data.p); }; w.onerror = (e) => no(new Error(`${job}: ${e.message}`)); w.postMessage(job); });
+const prog = {}, bar = (k, v) => { prog[k] = v; $('bar').style.transform = `scaleX(${Math.max(0.03, (prog.land || 0) * 0.15 + (prog.mesh || 0) * 0.5 + (prog.make || 0) * 0.35)})`; };
+/** the island as the GPU wants it, made by helpers. land: terrain numbers; world(): the World, for when the page has to help out itself */
+const helpers = (world, onStep) => new Crew({ size: Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 1)), make: () => new Worker(new URL('./world/worker.js', import.meta.url), { type: 'module' }), local: (job) => doJob(world, job), onStep });
 const nextFrame = () => new Promise((r) => setTimeout(r, 0));
 
 async function boot() {
-  const T0 = performance.now(), box = new SaveBox(), jobs = Promise.all([work('mesh'), work('bake'), box.read()]); await nextFrame();
+  const T0 = performance.now(), box = new SaveBox(), reading = box.read(); let world; const crew = helpers(() => world, (k) => bar('mesh', k)); // the helpers read their code while the land is worked out here
+  const T = buildTerrain(); crew.teach(terrainData(T)); world = new World(T); const making = crew.all(JOBS); making.catch(() => { }); bar('land', 1); await nextFrame();
   const size = () => { const k = Math.min(devicePixelRatio || 1, 1920 / innerWidth, 1080 / innerHeight); return [Math.max(320, Math.round(innerWidth * k)), Math.max(180, Math.round(innerHeight * k))]; };
   [canvas.width, canvas.height] = size(); const gfx = new Renderer(canvas); if (Q.has('msaa')) { gfx.msaa = +Q.get('msaa'); gfx.targets(); } await nextFrame();
-  const world = new World(), paint = new Paint((x, z) => world.height(x, z)), sound = new Sound(), input = new Input(), game = new Game({ world, paint, gfx, sound, input }); await nextFrame();
+  const paint = new Paint((x, z) => world.height(x, z)), sound = new Sound(), input = new Input(), game = new Game({ world, paint, gfx, sound, input }); await nextFrame();
   let k = 0; for (const _ of game.build()) { bar('make', Math.min(0.95, ++k / 46)); await nextFrame(); }
-  const [mesh, ground, read] = await jobs; gfx.setWorld(mesh, ground.px, ground.mask, world.T.H);
+  const ground = gather(JOBS, await making, joinMeshes), read = await reading, verts = ground.mesh.verts; await nextFrame(); gfx.setWorld(ground.mesh, ground.px, ground.mask, world.T, ground.patterns); ground.mesh = null; // the GPU has it now
   // A save we cannot open is never written over: the game plays a fresh island, shows why, and saves nothing.
   let opened = false; if (fresh) box.block(null); // ?fresh and ?lab never touch the save
   else if (!read.ok) box.block('unreadable');
@@ -46,6 +48,6 @@ async function boot() {
     game.flash = 0.5; sound.fx('shutter'); c.toBlob((b) => { ui.polaroid(URL.createObjectURL(b), place); fetch('/photo', { method: 'POST', body: b }).catch(() => { }); }, 'image/png');
   };
   if (Q.has('lab')) { window.PW = { game, gfx, gov, input, ui, world, paint, sound, step, stop: true }; const { lab } = await import('./dev/lab.js'); window.LAB = lab(window.PW); }
-  const loop = (now) => { const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; if (!(window.PW && window.PW.stop)) step(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); bar('make', 1); $('cover').classList.add('off'); setTimeout(() => $('cover').remove(), 1000); console.log(`ready in ${Math.round(performance.now() - T0)} ms, ${mesh.verts} vertices`);
+  const loop = (now) => { const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; if (!(window.PW && window.PW.stop)) step(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); bar('make', 1); $('cover').classList.add('off'); setTimeout(() => $('cover').remove(), 1000); console.log(`ready in ${Math.round(performance.now() - T0)} ms, ${verts} vertices`);
 }
 boot().catch((e) => { console.error(e); $('tag').className = 'err'; $('tag').textContent = `Petalwick could not start.\n${e.message}`; });

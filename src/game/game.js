@@ -10,7 +10,7 @@ import { Flight } from './flight.js'; import { Companions } from './companions.j
 import { Farm } from './farm.js';
 import { Homes } from './homes.js';
 import { Isles } from './isles/index.js'; import { Sky } from './sky.js'; import { Castle } from './castle.js';
-import { Folk } from './folk.js'; import { Wild } from './wild.js';
+import { badge } from '../gfx/layout.js'; import { Folk } from './folk.js'; import { Wild } from './wild.js';
 
 const lanternRow = (k) => (k < CORE ? 22 + k : 96 + k - CORE); // the first seven kept their places
 const ROW = { pony: 4, car: 10, npc: 14, lantern: 22, wheel: 29, puff: 30 }, MAX_PUFF = 24;
@@ -219,7 +219,7 @@ export class Game {
     const out = [], S = this.gfx.scale, w = this.gfx.W * v.w * S, h = this.gfx.H * v.h * S, cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), f = [sy * cp, sp, cy * cp], r = [-cy, 0, sy], u = [-sy * sp, cp, -cy * sp], k = h / 540;
     for (const p of this.players) { if (p.slot === (this.players[v.who] || {}).slot && !v.shared) continue; const d = [p.x - v.eye[0], p.headY + 0.25 - v.eye[1], p.z - v.eye[2]], z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2]; let X = d[0] * r[0] + d[2] * r[2], Y = d[0] * u[0] + d[1] * u[1] + d[2] * u[2]; let sx = (X / Math.abs(z) - v.fr[0]) / (v.fr[1] - v.fr[0]) * w, sY = (Y / Math.abs(z) - v.fr[2]) / (v.fr[3] - v.fr[2]) * h; const m = 30 * k, size = (v.shared ? 30 : 36) * k, off = z < 0.2 || sx < m || sx > w - m || sY < m || sY > h - m;
       if (off) { let ax = z > 0.2 ? sx - w / 2 : X, ay = z > 0.2 ? sY - h / 2 : -Math.abs(X) * 0.2; const l = Math.hypot(ax, ay) || 1; ax /= l; ay /= l; const q = Math.min((w / 2 - m * 1.35) / Math.max(1e-3, Math.abs(ax)), (h / 2 - m * 1.35) / Math.max(1e-3, Math.abs(ay))); sx = w / 2 + ax * q; sY = h / 2 + ay * q; const c = p.brand.color; out.push([sx + ax * size * 0.78, sY + ay * size * 0.78, size * 0.62, size * 0.62, ...c, 1, 13, Math.atan2(ay, ax)]); }
-      out.push([sx, sY, size, size, 1, 1, 1, 0.96, 8 + p.slot, 0]); } return out;
+      out.push([sx, sY, size, size, 1, 1, 1, 0.96, badge(p.slot), 0]); } return out;
   }
   titleView(a) { const t = this.time * 0.045 + 0.9, T = 0.42, R = 74 + 8 * Math.sin(t * 1.7), eye = [Math.sin(t) * R, 27 + 7 * Math.sin(t * 1.3), 10 + Math.cos(t) * R], yaw = Math.atan2(-eye[0], 10 - eye[2]) + 0.12; return { x: 0, y: 0, w: 1, h: 1, eye, yaw, pitch: -0.18, fr: [-T * a, T * a, -T, T], focus: [eye[0] + Math.sin(yaw) * 34, eye[2] + Math.cos(yaw) * 34], meadow: 70, reach: 38, who: -1 }; }
 

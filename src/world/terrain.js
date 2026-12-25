@@ -1,7 +1,7 @@
-// The island itself: heightfield, roads, regions and the baked ground texture.
+// The island itself: heightfield, roads and regions. What it is made of and painted with: ground.js.
 // Pure data, no DOM/WebGL, so it runs in node tests.
 import { clamp, lerp, sat, smooth, noise, fbm } from '../core/math.js';
-import { hex, mix } from '../brand.js';
+import { hex } from '../brand.js';
 import { ISLES } from './isles/land.js';
 
 export const N = 513, CELL = 2, HALF = 512, SIZE = 1024;
@@ -151,18 +151,36 @@ export function buildTerrain() {
     const q = j * N + i; if (RW[q] > 12) continue;
     H[q] = (copy[q] * 2 + copy[q - 1] + copy[q + 1] + copy[q - N] + copy[q + N]) / 6;
   }
-  if (!far) { const H0 = H.slice(); T.old = { height: (x, z) => sampleHeight(H0, x, z) }; T.old.normal = normalOf(T.old); } // the land before there were causeways: the trees of the first island were scattered over this
+  if (!far) T.H0 = H.slice(); // see T.old
   }
+  // the roads never leave the first island, so only the middle of their picture is kept
+  const mid = new Float32Array(MID * MID); for (let v = 0; v < MID; v++) mid.set(RD.subarray((v + MID0) * GT + MID0, (v + MID0) * GT + MID0 + MID), v * MID);
+  return revive({ H, H0: T.H0, RD: mid, PD, roads: T.roads, paths: T.paths });
+}
+const MID = GT / 2, MID0 = GT / 4;
+/** Terrain is plain numbers plus a few questions you can ask it. A worker gets the numbers and puts the questions back, instead of working it all out again. */
+export const terrainData = ({ H, H0, RD, PD, roads, paths }) => ({ H, H0, RD, PD, roads, paths });
+export function revive(T) {
+  const { H, H0, RD, PD } = T;
+  T.height = (x, z) => sampleHeight(H, x, z);
+  T.old = { height: (x, z) => sampleHeight(H0, x, z) }; T.old.normal = normalOf(T.old); // the land before there were causeways: the trees of the first island were scattered over this
+  /** metres to the middle of the nearest road of the first island, 99 when none is near */
   T.roadDist = (x, z) => {
-    const u = Math.floor((x + HALF) * GT / SIZE), v = Math.floor((z + HALF) * GT / SIZE);
-    return u < 0 || v < 0 || u >= GT || v >= GT ? 99 : RD[v * GT + u];
+    const u = Math.floor((x + HALF) * GT / SIZE) - MID0, v = Math.floor((z + HALF) * GT / SIZE) - MID0;
+    return u < 0 || v < 0 || u >= MID || v >= MID ? 99 : RD[v * MID + u];
   };
   /** the same for the paths to the far isles */
   T.pathDist = (x, z) => {
     const u = Math.floor((x + HALF) * GT / SIZE), v = Math.floor((z + HALF) * GT / SIZE);
     return u < 0 || v < 0 || u >= GT || v >= GT ? 99 : PD[v * GT + u];
   };
-  T.RD = RD; T.PD = PD;
+  /** metres to the middle of the nearest road or path, smooth between the dots of the picture: what the edge of the paving is drawn from */
+  T.paveDist = (x, z) => {
+    const a = (x + HALF) * GT / SIZE - 0.5, b = (z + HALF) * GT / SIZE - 0.5, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, r = i - MID0, w = j - MID0; let d = 99, e = 99;
+    if (r >= 0 && w >= 0 && r < MID - 1 && w < MID - 1) { const q = w * MID + r; d = (RD[q] * (1 - u) + RD[q + 1] * u) * (1 - v) + (RD[q + MID] * (1 - u) + RD[q + MID + 1] * u) * v; }
+    if (i >= 0 && j >= 0 && i < GT - 1 && j < GT - 1) { const q = j * GT + i; e = (PD[q] * (1 - u) + PD[q + 1] * u) * (1 - v) + (PD[q + GT] * (1 - u) + PD[q + GT + 1] * u) * v; }
+    return Math.min(d, e);
+  };
   T.normal = normalOf(T);
   return T;
 }
@@ -178,89 +196,3 @@ function sampleHeight(H, x, z) {
   const a = H[q], b = H[q + 1], c = H[q + N], d = H[q + N + 1];
   return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
-
-const G = {
-  grassA: hex('#7FDDB0'), grassB: hex('#B4EC9C'), grassC: hex('#5FCFB4'), wood: hex('#58C2AE'), gold: hex('#CFEF8E'),
-  sand: hex('#FFE8C6'), wet: hex('#F2CFA8'), bed: hex('#BFE9DC'), snow: hex('#F7F6FF'), snow2: hex('#D9DCFF'), rock: hex('#C4AEE4'), rock2: hex('#A88FD4'),
-  road: hex('#FBDCCB'), road2: hex('#F6C6C6'), edge: hex('#FF9FC6'), tileA: hex('#FBE6DC'), tileB: hex('#FFB3CF'), tileC: hex('#C6B0FA'), frostingPink: hex('#FFD6E8'),
-};
-
-const line = (d, w) => 1 - smooth(w * 0.6, w * 1.7, Math.abs(d));
-/** Bakes albedo (rgb) + shadow (a). shadows: [{x,z,rx,rz,ry,h}] cast along the fixed sun direction. */
-export function bakeGround(T, shadows) {
-  const px = new Uint8Array(GT * GT * 4), g = SIZE / GT;
-  const mask = new Float32Array(N * N); // where flowers may grow
-  const slopeAt = (x, z) => 1 - T.normal(x, z, tmp)[1], tmp = [0, 1, 0];
-  const type = (x, z, h, slope, rd) => {
-    const n1 = fbm(x * 0.045, z * 0.045, 3), n2 = noise(x * 0.9, z * 0.9);
-    let c = mix(G.grassA, G.grassB, smooth(0.32, 0.68, n1));
-    const isle = isleAt(x, z); if (isle) c = mix(c, isle.lawn ??= hex(isle.grass), 0.8);
-    const wd = Math.hypot(x + 138, z - 58); c = mix(G.wood, c, smooth(30, 64, wd));
-    const md = Math.hypot(x - 25, z - 135); c = mix(mix(G.gold, G.grassB, n1), c, smooth(28, 62, md));
-    c = mix(c, G.grassC, n2 * 0.22);
-    let grow = 1;
-    const beach = 1 - smooth(1.5, 2.5, h + (n1 - 0.5) * 1.4);
-    if (beach > 0) { c = mix(c, mix(G.wet, G.sand, smooth(-0.2, 0.9, h + n2 * 0.2)), beach); grow *= 1 - beach; }
-    if (h < -0.4) c = mix(c, G.bed, smooth(-0.4, -4, h) || smooth(0.4, 4, -h));
-    const pk = Math.hypot(x - 122, z + 98);
-    const rocky = smooth(0.16, 0.30, slope) * (1 - beach);
-    if (rocky > 0) { c = mix(c, mix(G.rock, G.rock2, n2), rocky); grow *= 1 - rocky; }
-    if (isle && isle.ground) { const own = isle.ground(x - isle.x, z - isle.z, h, n1, n2); if (own) { const k = own.k ?? 1; c = mix(c, own.c, k); grow *= own.grow ?? 1 - k; } }
-    const snow = isle ? 0 : smooth(17, 23, h + (n1 - 0.5) * 9) * (1 - smooth(56, 70, pk));
-    if (snow > 0) {
-      const band = 0.5 + 0.5 * Math.sin(h * 0.9 + n1 * 5); // pink strawberry-swirl layers
-      c = mix(c, mix(mix(G.snow2, G.snow, n1 * 1.3), G.frostingPink, band * 0.55 * (1 - smooth(34, 42, h))), snow); grow *= 1 - snow * 0.9;
-    }
-    // plaza rosette and palace court paving
-    const pd = Math.hypot(x, z - 10);
-    if (pd < 25) {
-      const a = Math.atan2(z - 10, x), petal = Math.abs(Math.cos(a * 4)) * 9 + 9;
-      let t = mix(mix(G.tileC, G.tileB, smooth(6.6, 7.4, pd)), G.tileA, smooth(petal - 0.5, petal + 0.5, pd)); // smoothed edges: 0.5 m texels, no stair-steps
-      t = mix(t, G.edge, Math.max(line(pd - petal, 0.5), line(pd - 7, 0.45), smooth(22.9, 23.6, pd)));
-      c = mix(mix(t, G.tileA, n2 * 0.16), c, smooth(24.3, 25, pd)); grow = 0;
-    }
-    const cd = Math.hypot(x, z + 140);
-    if (cd < 25) {
-      const chk = (Math.floor((x + 500) / 3) + Math.floor((z + 500) / 3)) & 1;
-      c = mix(mix(mix(chk ? G.tileA : G.tileC, G.tileA, n2 * 0.2), G.edge, smooth(23.1, 23.8, cd)), c, smooth(24.3, 25, cd)); grow = 0;
-    }
-    if (rd < ROAD_HALF + 1.2 && pd > 24.2 && cd > 24.2) {
-      const t = mix(mix(G.road, G.road2, smooth(0.3, 0.8, noise(x * 1.7, z * 1.7))), G.edge, smooth(ROAD_HALF - 0.5, ROAD_HALF + 0.1, rd));
-      c = mix(t, c, smooth(ROAD_HALF + 0.5, ROAD_HALF + 1.2, rd)); grow = 0;
-    } else if (rd < 5.2) grow *= smooth(4.2, 5.2, rd);
-    return [c, grow];
-  };
-  for (let v = 0; v < GT; v++) for (let u = 0; u < GT; u++) {
-    const x = (u + 0.5) * g - HALF, z = (v + 0.5) * g - HALF, q = v * GT + u, o = q * 4;
-    const h = T.height(x, z);
-    if (h < -5) { px[o] = G.bed[0] * 255; px[o + 1] = G.bed[1] * 255; px[o + 2] = G.bed[2] * 255; px[o + 3] = 255; continue; }
-    const [c] = type(x, z, h, slopeAt(x, z), Math.min(T.RD[q], T.PD[q]));
-    px[o] = sat(c[0]) * 255; px[o + 1] = sat(c[1]) * 255; px[o + 2] = sat(c[2]) * 255; px[o + 3] = 255;
-  }
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = i * CELL - HALF, z = j * CELL - HALF, h = T.H[j * N + i];
-    mask[j * N + i] = h < 1 ? 0 : type(x, z, h, slopeAt(x, z), Math.min(T.roadDist(x, z), T.pathDist(x, z)))[1];
-  }
-  // soft elongated blob shadows, laid along the sun direction
-  const kx = -SUN[0] / SUN[1], kz = -SUN[2] / SUN[1];
-  for (const s of shadows) {
-    const L = Math.min(s.h, 16), ex = kx * L * 0.5, ez = kz * L * 0.5, cx = s.x + ex, cz = s.z + ez;
-    const len = Math.hypot(ex, ez), ang = Math.atan2(ez, ex), ca = Math.cos(ang), sa = Math.sin(ang);
-    const A = s.r + len, B = s.r, rad = A + 1;
-    const u0 = Math.max(0, Math.floor((cx - rad + HALF) / g)), u1 = Math.min(GT - 1, Math.ceil((cx + rad + HALF) / g));
-    const v0 = Math.max(0, Math.floor((cz - rad + HALF) / g)), v1 = Math.min(GT - 1, Math.ceil((cz + rad + HALF) / g));
-    for (let v = v0; v <= v1; v++) for (let u = u0; u <= u1; u++) {
-      const dx = (u + 0.5) * g - HALF - cx, dz = (v + 0.5) * g - HALF - cz;
-      const p = (dx * ca + dz * sa) / A, q = (-dx * sa + dz * ca) / B, d = Math.sqrt(p * p + q * q);
-      if (d >= 1.12) continue;
-      const o = (v * GT + u) * 4 + 3, k = 1 - (s.k ?? 0.62) * (1 - smooth(0.62, 1.12, d));
-      px[o] = Math.min(px[o], k * 255 + 0) * 0.86 + px[o] * 0.14 * k;
-    }
-    for (let j = 0; j < 1 && s.solid; j++) { // no flowers inside buildings
-      const i0 = Math.floor((s.x - s.r + HALF) / CELL), i1 = Math.ceil((s.x + s.r + HALF) / CELL), j0 = Math.floor((s.z - s.r + HALF) / CELL), j1 = Math.ceil((s.z + s.r + HALF) / CELL);
-      for (let b = Math.max(0, j0); b <= Math.min(N - 1, j1); b++) for (let a = Math.max(0, i0); a <= Math.min(N - 1, i1); a++) if (Math.hypot(a * CELL - HALF - s.x, b * CELL - HALF - s.z) < s.r + 0.6) mask[b * N + a] = 0;
-    }
-  }
-  return { px, mask };
-}
-

@@ -21,7 +21,7 @@ export function thin(P, cell = 0.05) {
   const index = [], seen = new Set();
   for (let t = 0; t < P.index.length; t += 3) {
     let a = of[P.index[t]], b = of[P.index[t + 1]], c = of[P.index[t + 2]]; if (a === b || b === c || a === c) continue;
-    while (a > b || a > c) [a, b, c] = [b, c, a]; const key = a * 4294967296 + b * 65536 + c; if (seen.has(key)) continue; seen.add(key); index.push(a, b, c); // the same triangle twice is a waste
+    while (a > b || a > c) [a, b, c] = [b, c, a]; const key = (a * m + b) * m + c; if (seen.has(key)) continue; seen.add(key); index.push(a, b, c); // the same triangle twice is a waste
   }
-  return { data, index: new Uint16Array(index), count: m };
+  return { data, index: m > 65535 ? new Uint32Array(index) : new Uint16Array(index), count: m };
 }
