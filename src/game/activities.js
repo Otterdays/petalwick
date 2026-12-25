@@ -401,7 +401,7 @@ export class Piano {
   }
   /** which key is under this child, or -1 */
   keyUnder(p) {
-    if (p.comet || p.mode === 'wheel' || p.mode === 'merry' || p.ui === 'dress') return -1;
+    if (p.comet || p.mode === 'wheel' || p.mode === 'merry' || p.mode === 'ride' || p.ui === 'dress') return -1;
     const feet = p.mode === 'foot' ? p.y : p.ride.y;
     if (Math.abs(p.z - PIANO.z) > PIANO.len / 2 || feet - this.gy > 0.6 || (p.mode === 'foot' && !p.grounded)) return -1;
     const k = Math.round((p.x - keyX(0)) / PIANO.gap);
