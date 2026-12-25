@@ -36,7 +36,7 @@ const NOTICE = 40;                                           // only twinkle whe
 
 const HUB = [CAROUSEL.x, CAROUSEL.z];                        // what a rider's camera looks at
 const hz = (semi) => 261.63 * Math.pow(2, semi / 12);
-const VOICE = ['triangle', 'sine', 'sine', 'triangle'];      // a slightly different piano for each player
+const VOICE = ['triangle', 'sine', 'sine', 'triangle', 'sine'];      // a slightly different piano for each player
 
 /** write one bone of an act row: any position, any turn, any size */
 const bone = (out, row, b, x, y, z, yaw = 0, roll = 0, s = 1) =>

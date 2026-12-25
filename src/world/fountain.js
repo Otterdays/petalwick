@@ -6,7 +6,7 @@ import { heartOutline, starOutline } from '../gfx/meshbuilder.js';
 
 export const POOL = 5.2, WATER = 0.32, RIM = 5.5;
 export const TIERS = [{ r: 2.65, y: 1.3 }, { r: 1.8, y: 2.6 }, { r: 1.05, y: 3.9 }]; // each is one ordinary jump above the last
-export const PADS = PLAYERS.map((p, k) => { const a = Math.PI / 4 + k * Math.PI / 2; return { x: Math.sin(a) * 4.05, z: Math.cos(a) * 4.05, r: 0.85, y: 0.5, ry: a, who: k }; });
+export const PADS = PLAYERS.map((p, k) => { const a = Math.PI / 4 + k * TAU / PLAYERS.length; return { x: Math.sin(a) * 4.05, z: Math.cos(a) * 4.05, r: 0.85, y: 0.5, ry: a, who: k }; });
 export const HEART_Y = 7.1;
 const SEG = 14, AQUA = hex('#8FE0F5'), FOAM = mix(AQUA, C.white, 0.6);
 const S = (d, a, b, c) => (d === 0 ? a : d === 1 ? b : c);

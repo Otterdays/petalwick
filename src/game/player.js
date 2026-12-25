@@ -1,7 +1,7 @@
 // One child, one doll. Movement is generous: no falling damage, no losing, no getting stuck.
 import { aff, clamp, damp, dampAngle, wrapPi, TAU } from '../core/math.js';
 import { Rig } from '../actors/rig.js'; import { B, DOLL, stride, defaultLook } from '../actors/doll.js'; import { POSES, FIDGETS, fidget, strideLength } from '../actors/poses.js'; import { SEATS, CABINS, WHEEL_R } from '../actors/friends.js';
-import { PLAYERS } from '../brand.js'; import { EDGE } from '../world/terrain.js'; import { Cam } from './camera.js';
+import { PLAYERS } from '../brand.js'; import { EDGE } from '../world/terrain.js'; import { playerRow } from '../gfx/layout.js'; import { Cam } from './camera.js';
 const GRAV = 22, JUMP = 8.8;
 const RUN = 7, SKATE = 12, CARVE = 4.2;            // m/s, m/s, how fast skates swing toward the stick (1/s)
 const COYOTE = 0.17, BUFFER = 0.18;                // seconds of grace after a ledge, and before landing
@@ -22,7 +22,7 @@ const M = new Float32Array(12);
 export class Player {
   constructor(slot, pad, spawn, y, yaw = Math.PI) {
     Object.assign(this, { slot, pad, brand: PLAYERS[slot], look: defaultLook(slot), x: spawn[0], y, z: spawn[1], vx: 0, vy: 0, vz: 0, yaw, moveYaw: yaw, speed: 0, grounded: true, mode: 'foot', phase: 0, coyote: 0, buffer: 0, flutter: 1, lean: 0, dance: -1, danceT: 0, emote: null, emoteT: 0, ui: null, dressRow: 4, comet: null, air: 0, wing: 0, wingT: 0, blink: 2 + slot, face: 0, stampX: 1e9, stampZ: 0, region: -1, prompt: null, skating: false, idleT: 0, footY: y, headY: y + 1.95, tips: ['jump', 'dance'], rideT: 0 });
-    this.rig = new Rig(DOLL, slot); for (const [b, v] of LAZY) this.rig.give[b] = v;
+    this.rig = new Rig(DOLL, playerRow(slot)); for (const [b, v] of LAZY) this.rig.give[b] = v;
     Object.assign(this, { stiff: STIFF.idle, push: 0, wasSpeed: 0, lookT: 0, lookAt: null, lookY: 0, lookX: 0, fid: null, fidNext: FIDGET_FIRST, spinA: 0, trick: null, flapPh: slot, moveW: 0 }); this.cam = new Cam(this); this.hairV = [0, 0, 0, 0]; this.last = [this.x, this.y, this.z];
   }
   camKind() { return this.ui === 'dress' ? 'dress' : this.mode === 'pony' ? 'pony' : this.mode === 'car' ? 'car' : this.mode === 'wheel' ? 'wheel' : this.mode === 'ride' ? 'ride' : this.mode === 'merry' ? 'merry' : this.gliding ? 'glide' : this.dance >= 0 ? 'dance' : this.skating ? 'skate' : 'foot'; }
