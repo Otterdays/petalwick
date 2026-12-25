@@ -66,7 +66,7 @@ export class Renderer {
   buffers() {
     const gl = this.gl;
     this.frameData = new Float32Array(56); this.frameUBO = this.buf(gl.UNIFORM_BUFFER, this.frameData.byteLength, gl.DYNAMIC_DRAW);
-    this.viewData = new Float32Array(VIEW_STRIDE / 4 * 5); this.viewUBO = this.buf(gl.UNIFORM_BUFFER, this.viewData.byteLength, gl.DYNAMIC_DRAW);
+    this.viewData = new Float32Array(VIEW_STRIDE / 4 * 6); /* five tiles and the live map */ this.viewUBO = this.buf(gl.UNIFORM_BUFFER, this.viewData.byteLength, gl.DYNAMIC_DRAW);
     gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, this.frameUBO);
     this.bones = new Float32Array(ROW_W * ROWS * 4); this.boneTex = this.tex(3, ROW_W, ROWS, gl.RGBA32F, gl.RGBA, gl.FLOAT, this.bones, { filter: gl.NEAREST });
     this.atlasTex = this.atlas();
