@@ -21,12 +21,12 @@ async function boot() {
   const saveNow = async () => { game.dirtySave = false; if ((await box.save(() => game.save())) === 'retry') game.dirtySave = true; };
   const alive = new EventSource('/alive'); // tells the launcher the game is open; when it drops, the launcher tidies up
   const quit = async () => { await saveNow(); window.PWclosing = true; document.body.insertAdjacentHTML('beforeend', '<div id="cover"><div class="mark">' + wordmark() + '</div><p>Everything is saved. Bye bye! 👋</p></div>'); await new Promise((r) => setTimeout(r, 900)); await fetch('/quit', { method: 'POST' }).catch(() => { }); alive.close(); window.close(); };
-  const gov = new Governor(gfx), ui = new UI($('ui'), game, { ground: ground.px, quit, gov }); addEventListener('resize', () => gfx.resize(...size()));
+  let perf = null; const gov = new Governor(gfx), ui = new UI($('ui'), game, { ground: ground.px, quit, gov, meter: (on) => { if (on === !!perf || Q.has('perf')) return; if (on) { perf = document.createElement('div'); perf.className = 'perf'; $('ui').append(perf); } else { perf.remove(); perf = null; } } }); addEventListener('resize', () => gfx.resize(...size()));
   box.onBlock = (why) => ui.notice(...NOTE[why]); if (box.blocked) box.onBlock(box.blocked); // a block found at boot is shown now
   for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => sound.start()); sound.start(); let mt; addEventListener('mousemove', () => { document.body.classList.add('mouse'); clearTimeout(mt); mt = setTimeout(() => document.body.classList.remove('mouse'), 1500); });
   // controllers do not count as "activity" for Windows, so ask it not to dim the screen
   const awake = () => navigator.wakeLock && document.visibilityState === 'visible' && navigator.wakeLock.request('screen').catch(() => { }); awake(); document.addEventListener('visibilitychange', () => { awake(); if (document.hidden) saveNow(); });
-  let last = performance.now(), saveT = 15, perf = null, cpu = 0; if (Q.has('perf')) { perf = document.createElement('div'); perf.className = 'perf'; $('ui').append(perf); }
+  let last = performance.now(), saveT = 15, cpu = 0; if (Q.has('perf')) { perf = document.createElement('div'); perf.className = 'perf'; $('ui').append(perf); }
 
   const step = (dt) => {
     const c0 = performance.now(); input.poll(dt);
@@ -46,6 +46,6 @@ async function boot() {
     game.flash = 0.5; sound.fx('shutter'); c.toBlob((b) => { ui.polaroid(URL.createObjectURL(b), place); fetch('/photo', { method: 'POST', body: b }).catch(() => { }); }, 'image/png');
   };
   if (Q.has('lab')) { window.PW = { game, gfx, gov, input, ui, world, paint, sound, step, stop: true }; const { lab } = await import('./dev/lab.js'); window.LAB = lab(window.PW); }
-  const loop = (now) => { const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; if (!(window.PW && window.PW.stop)) step(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); bar('make', 1); $('cover').classList.add('off'); setTimeout(() => $('cover').remove(), 1000); console.log(`ready in ${Math.round(performance.now() - T0)} ms, ${mesh.verts} vertices`);
+  const loop = (now) => { if (gov.pace < 60 && now - last < 1000 / gov.pace - 5) { requestAnimationFrame(loop); return; } const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; if (!(window.PW && window.PW.stop)) step(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); bar('make', 1); $('cover').classList.add('off'); setTimeout(() => $('cover').remove(), 1000); console.log(`ready in ${Math.round(performance.now() - T0)} ms, ${mesh.verts} vertices`);
 }
 boot().catch((e) => { console.error(e); $('tag').className = 'err'; $('tag').textContent = `Petalwick could not start.\n${e.message}`; });

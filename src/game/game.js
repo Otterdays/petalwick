@@ -9,7 +9,7 @@ import { Activities } from './activities.js';
 import { Flight } from './flight.js'; import { Companions } from './companions.js';
 import { Farm } from './farm.js';
 import { Homes } from './homes.js';
-import { Isles } from './isles/index.js'; import { Sky } from './sky.js'; import { Castle } from './castle.js';
+import { Isles } from './isles/index.js'; import { Sky } from './sky.js'; import { Castle } from './castle.js'; import { Wardrobe } from './wardrobe.js'; import { Ambience } from './ambience.js';
 import { Folk } from './folk.js'; import { Wild } from './wild.js';
 
 const lanternRow = (k) => (k < CORE ? 22 + k : 96 + k - CORE); // the first seven kept their places
@@ -23,7 +23,7 @@ export class Game {
   constructor({ world, paint, gfx, sound, input }) {
     Object.assign(this, { world, paint, gfx, sound, input }); this.time = 0; this.day = 0.06; this.players = []; this.views = new Views(); this.events = []; this.stars = 0; this.starTotal = 0; this.gifts = 0;
     this.awake = REGIONS.map(() => false); this.wave = null; this.festival = 0; this.rows = []; this.starState = world.stars.map(() => 0); this.starsDirty = true; this.dirtySave = false; this.savedLooks = []; this.photo = null; this.fireworks = []; this.flash = 0; this.r = rng(77); this.party = 0;
-    this.together = new Together(this); this.acts = new Activities(this); this.fountain = new Fountain(this, world.fountain); this.homes = new Homes(this); this.farm = new Farm(this); this.castle = new Castle(this); this.isles = new Isles(this); this.sky = new Sky(this); this.folk = new Folk(this); this.wild = new Wild(this);
+    this.together = new Together(this); this.acts = new Activities(this); this.fountain = new Fountain(this, world.fountain); this.homes = new Homes(this); this.farm = new Farm(this); this.castle = new Castle(this); this.wardrobe = new Wardrobe(this); this.ambience = new Ambience(this); this.isles = new Isles(this); this.sky = new Sky(this); this.folk = new Folk(this); this.wild = new Wild(this);
     this.ponies = world.ponySpots.map(([x, z], k) => ({ x, z, y: world.height(x, z), vy: 0, yaw: k * 1.7, speed: 0, phase: 0, rider: null, grounded: true, rig: new Rig(PONY, ROW.pony + k), tint: TINTS[k % 6], seed: k * 3.1 }));
     this.cars = world.carSpots.map(([x, z, yaw], k) => ({ x, z, y: world.height(x, z), yaw, speed: 0, steer: 0, pitch: 0, roll: 0, spin: 0, seats: [null, null, null, null], driver: -1, rig: new Rig(CAR, ROW.car + k), tint: [C.rose, C.sky, C.mint, C.lilac][k], turn: 0 }));
     this.npcs = world.npcSpots.map(([x, z], k) => ({ x, z, hx: x, hz: z, lead: null, y: world.surface(x, z, 99), yaw: Math.atan2(-x, 10 - z), rig: new Rig(DOLL, ROW.npc + k), look: randomLook(rng(k * 91 + 5)), seed: k * 2.3 }));
@@ -63,11 +63,11 @@ export class Game {
     this.time += dt; this.day += dt / DAY; const g = this, t = this.time; this.env = environment(this.festival > 0.5 ? 0.84 : this.sunny ? NOON : this.day, SUN); this.sound.night = this.env.night;
     for (const p of this.players) this.act(p, dt);
     this.updatePonies(dt); this.updateCars(dt); this.updateWheel(dt);
-    this.acts.update(dt); this.flight.update(dt); this.together.update(dt); this.fountain.update(dt); this.homes.update(dt); this.farm.update(dt); this.castle.update(dt); this.isles.update(dt); this.sky.update(dt); this.views.update(this.players, this.world, dt); for (const p of this.players) { p.update(this, dt); this.bloom(p, dt); }
+    this.acts.update(dt); this.flight.update(dt); this.together.update(dt); this.fountain.update(dt); this.homes.update(dt); this.farm.update(dt); this.castle.update(dt); this.wardrobe.update(dt); this.isles.update(dt); this.sky.update(dt); this.views.update(this.players, this.world, dt); for (const p of this.players) { p.update(this, dt); this.bloom(p, dt); }
     for (const [k, p] of this.players.entries()) p.cam.update(p, this.world, dt, this.aspects ? this.aspects[k] : 1.7);
     this.buddies.update(dt); this.updateNPCs(dt); this.folk.update(dt); this.wild.update(dt); this.updatePuffs(dt); this.updateStars(); this.updateLanterns(dt); this.paint.step(dt); this.updateParty(dt); this.updatePhoto(dt);
     for (let k = this.fireworks.length - 1; k >= 0; k--) { const f = this.fireworks[k]; if ((f.t -= dt) <= 0) { this.boom(f); this.fireworks.splice(k, 1); } }
-    this.ambient(dt); this.flash = damp(this.flash, 0, 5, dt); this.sound.update();
+    this.ambient(dt); this.flash = damp(this.flash, 0, 5, dt); this.ambience.update(dt); this.sound.update();
   }
 
   /** buttons -> verbs, and the one hint shown to each child */
@@ -89,7 +89,7 @@ export class Game {
     for (const o of this.cars) { const s = o.seats.findIndex((q) => !q); if (s >= 0) put(o.x, o.y, o.z, 3.2, { icon: '🚗', text: o.seats.some(Boolean) ? 'Hop in' : 'Drive', go: () => { o.seats[s] = p; p.seat = s; p.ride = o; p.board('car'); this.fx('mount', p); if (o.driver < 0) o.driver = s; this.fx('honk'); } }); }
     const w = this.world.wheel; { const base = [w.x + Math.sin(w.ry) * 1.5, w.z + Math.cos(w.ry) * 1.5], low = this.lowCabin(), taken = this.players.filter((q) => q.mode === 'wheel' && q.cabin === low); if (taken.length < 2) put(base[0], this.world.height(w.x, w.z), base[1], 6, { icon: '🎡', text: 'Ride the wheel', go: () => { p.board('wheel'); p.cabin = low; p.cabinSide = taken.length && taken[0].cabinSide < 0 ? 1 : -1; this.fx('open'); } }); }
     for (const c of this.puffs) if (c.pal === null) put(c.x, c.y, c.z, 1.7, { icon: '🐾', text: 'Make friends', go: () => { c.pal = p.slot; c.hop = 1; this.hearts(p); this.burst(c.x, c.y + 0.5, c.z, c.tint, 10, 1.6, 2); p.emote = 'cheer'; p.emoteT = 1; this.dirtySave = true; } });
-    this.acts.offer(p, put); this.homes.offer(p, put); this.farm.offer(p, put); this.castle.offer(p, put); this.isles.offer(p, put); this.sky.offer(p, put); this.folk.offer(p, put); this.wild.offer(p, put); return best;
+    this.acts.offer(p, put); this.homes.offer(p, put); this.farm.offer(p, put); this.castle.offer(p, put); this.wardrobe.offer(p, put); this.isles.offer(p, put); this.sky.offer(p, put); this.folk.offer(p, put); this.wild.offer(p, put); return best;
   }
   unride(p) {
     if (p.mode === 'foot') return; if (p.farm) { this.farm.unride(p); return; } if (p.mode === 'merry') { this.acts.unride(p); return; } if (p.host) { p.host.unride(p); return; } /* a ride on an isle, in the sky or at the castle */ const o = p.ride, side = p.mode === 'car' ? (SEATS[p.seat][0] > 0 ? 1.6 : -1.6) : 0.95, yaw = p.yaw;

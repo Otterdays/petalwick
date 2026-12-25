@@ -9,7 +9,7 @@ import { el, set } from './dom.js';
 import { STAR } from './wordmark.js';
 import { keyHTML, mouseHTML, outfitIcon, extraIcon, wingIcon, swatch } from './icons.js';
 import { DRESS_ROWS, DRESS_TABS, GO_ROW, LOOKS_ROW, stepOption, stepRow, stepTab, chosen, dressed, surprise, dressOptions, newMenu, menuStep, Toasts, placeAt } from './logic.js';
-import { loadSettings, saveSettings, newPanel, panelStep, LEVELS, GLOW, FLOWERS, BIG, RUMBLE, SPEED, FAR, PICTURE } from './settings.js';
+import { loadSettings, saveSettings, newPanel, panelStep, LEVELS, GLOW, FLOWERS, BIG, RUMBLE, SPEED, FAR, PICTURE, EDGES, DETAIL, SPARKLES, BRIGHT, COLOUR, PACE } from './settings.js';
 import { lookOf } from '../core/input.js';
 import { drawPanel } from './panel.js';
 import { Title } from './title.js';
@@ -163,7 +163,7 @@ export class UI {
   apply() {
     const s = this.set, g = this.g, { gfx, input, sound } = g, loud = (k) => LEVELS[s[k]], mix = [s.mute ? 0 : loud('master'), loud('music'), loud('sound'), loud('nature')], key = mix.join();
     if (this.mixed !== key) { this.mixed = key; const [master, music, effects, nature] = mix; sound.mix({ master, music, sound: effects, nature }); }
-    gfx.glow = GLOW[s.glow]; g.softFlash = !s.flash; g.sunny = s.sunny; this.hooks.gov?.limits({ ...PICTURE[s.picture], flowers: FLOWERS[s.flowers] }); set(this.root, '--big', String(BIG[s.big]));
+    gfx.glow = GLOW[s.glow]; gfx.bright = BRIGHT[s.bright]; gfx.rich = COLOUR[s.colour]; gfx.sparkle = SPARKLES[s.sparkles]; if (gfx.msaa !== EDGES[s.edges] && this.edges !== s.edges) { gfx.msaa = EDGES[s.edges]; gfx.targets?.(); } this.edges = s.edges; g.softFlash = !s.flash; g.sunny = s.sunny; this.hooks.gov?.limits({ ...PICTURE[s.picture], flowers: FLOWERS[s.flowers], detail: DETAIL[s.detail], pace: PACE[s.pace] }); if (this.hooks.meter) this.hooks.meter(s.meter); set(this.root, '--big', String(BIG[s.big]));
     const conf = (slot, half) => { const k = slot + half, c = (this.confs ??= {})[k]; if (c && c.rev === s.rev && c.at === s.speed[slot] && c.flip === s.flip[slot]) return c; return (this.confs[k] = { rev: s.rev, at: s.speed[slot], speed: SPEED[s.speed[slot]], flip: s.flip[slot], ...(half ? { keys: { ...s.keys[half], menu: half === 'kb1' ? 'Escape' : 'Backspace' }, mouse: s.mouse } : { bind: s.pads[slot], swap: s.swap[slot] }) }); };
     for (const q of input.all?.() || []) { const p = g.players.find((o) => o.pad === q); q.conf = q.kind === 'keys' ? conf(p ? p.slot : 0, q.id) : p ? conf(p.slot, '') : null; }
     for (const p of g.players) { const c = p.cam; c.calm = s.calm[p.slot]; if (c.calm) c.shake = 0; c.far = FAR[s.far[p.slot]]; const turn = p.ui ? 0 : Math.sign(p.pad.wheel); if (turn) { p.pad.wheel = 0; this.changed({ id: 'far', quiet: true }, p, Math.max(1, Math.min(5, s.far[p.slot] + turn))); } }
@@ -187,7 +187,7 @@ export class UI {
     if (!m.listen) { if (c.over && c.over !== m.sel) { m.sel = c.over; m.hold.reset(); } if (c.sel) { m.sel = c.sel; m.hold.reset(); m.hold.armed = true; } if (c.tab !== undefined) { m.tab = c.tab; m.sel = 'tabs'; m.note = null; g.fx('click'); } }
     const did = panelStep(m, { dt, nav: pad.navigate(dt) || c.nav, ok: h.ok || c.ok, down: pad.on.ok || c.down, no: h.no || c.no, menu: h.menu, prev: h.prev || c.prev, next: h.next || c.next, raws, set: c.set }, this.set, p.slot, dev);
     if (did === 'full') { this.wholeScreen(); g.fx('click'); } else if (did && did.id) this.changed(did, p);
-    else if (['bound', 'swapped', 'same', 'reset'].includes(did)) { this.changed({ id: 'keys', quiet: true }, p); pad.swallow(); g.fx('pop'); } else if (did === 'move' || did === 'tab' || did === 'cancel') g.fx('click'); else if (did === 'listen') g.fx('open');
+    else if (['bound', 'swapped', 'same', 'reset'].includes(did)) { this.changed({ id: 'keys', quiet: true }, p); pad.swallow(); g.fx('pop'); } else if (did === 'move' || did === 'tab' || did === 'cancel') this.tick(p); else if (did === 'listen') g.fx('open');
     if (did === 'back' || did === 'close') return did;
     drawPanel(t, p, this.set, dev, { full: wholeScreen(), many: g.players.length > 1, stuck: this.stuck }); return null;
   }
@@ -206,6 +206,9 @@ export class UI {
   /** is this pad busy with the title's settings? Then its buttons do not join the game */
   holds(pad) { return this.desk?.p.pad === pad; }
 
+  /** one step in a menu: a click you hear and just feel */
+  tick(p) { this.g.fx('click'); this.g.input.rumble?.(p.pad, 0, 0.16 * RUMBLE[this.set.rumble[p.slot]], 28); }
+
   // ------------------------------------------------------------ panels
   panel(p, t, dt) {
     if (t.kind !== p.ui) {
@@ -223,7 +226,7 @@ export class UI {
 
     if (c.over && c.over !== t.menu.sel) { t.menu.sel = c.over; t.menu.hold.reset(); } if (c.sel) { t.menu.sel = c.sel; t.menu.hold.reset(); t.menu.hold.armed = true; } // a fresh click may hold at once
     const did = menuStep(t.menu, { dt, nav, hit: h.ok || c.ok, down: pad.on.ok || c.down, back: h.no || c.no, menu: h.menu }, { allAwake: g.allAwake() });
-    if (did === 'move') g.fx('click');
+    if (did === 'move') this.tick(p);
     else if (did === 'page') { g.fx('open'); pad.hit.ok = false; }
     else if (did === 'close') { close(); return; }
     else if (did === 'dress') { if (p.mode !== 'foot') g.unride(p); p.dance = -1; p.ui = 'dress'; p.dressRow = 4; g.fx('open'); pad.swallow(); return; }
@@ -234,7 +237,7 @@ export class UI {
     drawMenu(t, p, g);
   }
   dressInput(p, nav, close, c = {}) {
-    const g = this.g, h = p.pad.hit, unlocked = (k, id) => g.unlocked(k, id), go = (row) => { p.dressRow = row; g.fx('click'); };
+    const g = this.g, h = p.pad.hit, unlocked = (k, id) => g.unlocked(k, id), go = (row) => { p.dressRow = row; this.tick(p); };
     if (c.row !== undefined) go(c.row); if (c.tab !== undefined) go(DRESS_TABS[c.tab].rows[0]); if (h.prev) go(stepTab(p.dressRow, -1)); if (h.next) go(stepTab(p.dressRow, 1));
     if (c.opt !== undefined && p.dressRow < GO_ROW) { const row = DRESS_ROWS[p.dressRow], o = dressOptions(row, unlocked)[c.opt]; if (o && !o.locked) this.wear(p, row.key, o.id); }
     if (nav === 'up' || nav === 'down') go(stepRow(p.dressRow, nav === 'down' ? 1 : -1));

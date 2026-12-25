@@ -11,6 +11,7 @@ import { homeStars } from './homes.js';
 import { layoutFarm, farmClear } from './farm.js';
 
 import { layoutCastle } from './castle.js';
+import { layoutWardrobe } from './wardrobe.js';
 import { layoutIsles } from './isles/index.js';
 import { layoutSky } from './sky.js';
 
@@ -162,6 +163,7 @@ export class World {
     layoutFlight(this); // sky rings and updraft flowers: nothing solid, no dice
     layoutFarm(this, star); // the farm by the barn: after that, also with no dice
     layoutCastle(this, star); // the rest of the castle round the palace
+    layoutWardrobe(this);     // the dressing place beside the spawn
     layoutIsles(this, star); // the far isles, each from its own file
     layoutSky(this, star);   // everything high above
   }

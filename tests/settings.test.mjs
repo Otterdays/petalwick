@@ -22,13 +22,13 @@ test('every page: a picture and a word for everything, and every row can be reac
   }
 });
 test('tabs: LB and RB from anywhere, or left and right on the tab row', () => {
-  const t = panel(); assert.equal(t.tap({ next: true }), 'tab'); assert.equal(t.m.tab, 1); t.move('down'); t.tap({ next: true }); assert.equal(t.m.tab, 2); assert.equal(t.m.sel, 'tabs'); t.tap({ prev: true }); t.move('left', 'left'); assert.equal(t.m.tab, 3, 'round and round');
+  const t = panel(); assert.equal(t.tap({ next: true }), 'tab'); assert.equal(t.m.tab, 1); t.move('down'); t.tap({ next: true }); assert.equal(t.m.tab, 2); assert.equal(t.m.sel, 'tabs'); t.tap({ prev: true }); t.move('left', 'left'); assert.equal(t.m.tab, T.TABS.length - 1, 'round and round');
   assert.equal(t.tap({ no: true }), 'back'); assert.equal(t.tap({ menu: true }), 'close'); t.to('game', 'done'); assert.equal(t.press(), 'back');
 });
 test('levels step and stop, a press goes round, switches flip, the mouse picks a step', () => {
   const t = panel(); t.to('audio', 'music'); assert.deepEqual(t.tap({ nav: 'left' }), { id: 'music' }); t.move('left', 'left', 'left'); assert.equal(t.s.music, 0); t.press(); assert.equal(t.s.music, 1); for (let k = 0; k < 3; k++) t.press(); assert.equal(t.s.music, 0, 'and round');
   t.to('audio', 'mute'); t.press(); assert.equal(t.s.mute, true); assert.deepEqual(t.tap({ set: { id: 'nature', to: 3 } }), { id: 'nature' }); assert.equal(t.s.nature, 3); assert.equal(t.tap({ set: { id: 'nature', to: 9 } }), null);
-  t.to('visuals', 'picture'); t.move('left'); assert.equal(t.s.picture, 2); t.move('right'); assert.equal(t.s.picture, 0); t.to('visuals', 'full'); assert.equal(t.press(), 'full');
+  t.to('visuals', 'picture'); t.move('left'); assert.equal(t.s.picture, 3); t.move('right'); assert.equal(t.s.picture, 0); t.to('screen', 'full'); assert.equal(t.press(), 'full');
 });
 test('own things belong to that child, shared things to everyone', () => {
   const t = panel(PAD, 2); for (const id of ['calm', 'flip', 'hints', 'rumble', 'speed', 'far', 'swap']) { t.to(T.SETTINGS[id].tab, id); const was = [...t.s[id]]; t.press(); assert.notEqual(t.s[id][2], was[2], id); for (const k of [0, 1, 3]) assert.equal(t.s[id][k], was[k], id); }
@@ -74,4 +74,10 @@ test('picture choices work with the governor: automatic is untouched, faster sta
 });
 test('loudness: every part is separate, quiet is silent, and it is remembered until the sound starts', () => {
   const s = new Sound(); s.mix({ master: 0, music: 1, sound: 1, nature: 0 }); assert.equal(s.musicOn, false); s.sample('music'); s.mix({ master: 1 }); assert.equal(s.musicOn, true); assert.equal(s.vol.nature, 0);
+});
+test('every picture choice leads to a real value, and calm 30 gives the governor twice the time', () => {
+  for (const [id, list] of Object.entries({ edges: T.EDGES, detail: T.DETAIL, sparkles: T.SPARKLES, bright: T.BRIGHT, colour: T.COLOUR, pace: T.PACE, picture: T.PICTURE, flowers: T.FLOWERS, glow: T.GLOW })) for (let v = T.SETTINGS[id].min; v <= T.SETTINGS[id].max; v++) assert.notEqual(list[v], undefined, `${id} ${v}`);
+  assert.equal(T.BRIGHT[T.SETTINGS.bright.def], 0, 'the normal picture is untouched'); assert.equal(T.DETAIL[T.SETTINGS.detail.def], 1);
+  const settle = (pace, ms) => { const g = { gpuMs: 0, scale: 1, density: 1, lodBias: 1 }, v = new Governor(g); v.limits({ pace }); for (let t = 0; t < 30; t += 1 / pace) { v.update(1 / pace, '5'); g.gpuMs = ms * g.scale * g.scale; } return g.scale; };
+  assert.ok(settle(60, 26) < 0.8); assert.ok(settle(30, 26) > 0.93, 'the same work fits at nearly full sharpness'); const g = { gpuMs: 0, scale: 1, density: 1, lodBias: 1 }, v = new Governor(g); v.limits({ detail: 1.6 }); v.update(0.016, '1'); assert.equal(g.lodBias, 1.6);
 });
