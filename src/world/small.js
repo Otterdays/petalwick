@@ -242,12 +242,12 @@ PROPS.isletcat = {
 };
 
 // ------------------------------------------------------------------ 7. Teacup Isle: climb the biscuits and paddle in the tea
-const BISCUITS = Array.from({ length: 5 }, (_, k) => { const a = -1.5 + k * 0.42; return [Math.sin(a) * 5.0, Math.cos(a) * 5.0, 0.55 * (k + 1)]; });
+const BISCUITS = Array.from({ length: 5 }, (_, k) => { const a = -1.5 + k * 0.42; return [Math.sin(a) * 4.7, Math.cos(a) * 4.7, 0.55 * (k + 1)]; });
 PROPS.isletteacup = {
   shadows: [shade(5.4, 4, 0, 0, 0.5)],
   solids: [
     { x: 0, z: 0, r: 3.85, y0: -2, y1: 2.75, platform: 1 },
-    ...BISCUITS.map(([x, z, h]) => ({ x, z, r: 0.95, y0: -2, y1: h, platform: 1 })),
+    ...BISCUITS.map(([x, z, h]) => ({ x, z, r: 1.15, y0: -2, y1: h, platform: 1 })), // they lean on the cup: no crack to drop into
     deck(0, 0, 5.8, 0.4),
   ],
   build(m, d) {
@@ -333,10 +333,10 @@ PROPS.isletforest = {
 };
 
 // ------------------------------------------------------------------ 10. Peppermint Light: a candy lighthouse on a rock you can climb
-const CRAG = Array.from({ length: 6 }, (_, k) => { const a = -0.9 + k * 0.62; return [Math.sin(a) * 4.6, Math.cos(a) * 4.6, 0.55 * (k + 1)]; });
+const CRAG = Array.from({ length: 6 }, (_, k) => { const a = -0.9 + k * 0.62; return [Math.sin(a) * 4.4, Math.cos(a) * 4.4, 0.55 * (k + 1)]; });
 PROPS.isletlight = {
   lamp: 11.6, shadows: [shade(3.2, 13, 0, 0, 0.5)],
-  solids: [{ x: 0, z: 0, r: 3.5, y0: -2, y1: 3.3, platform: 1 }, ...CRAG.map(([x, z, h]) => ({ x, z, r: 1.35, y0: -2, y1: h, platform: 1 })), post(0, 0, 1.55, 12)],
+  solids: [{ x: 0, z: 0, r: 3.5, y0: -2, y1: 3.3, platform: 1 }, ...CRAG.map(([x, z, h]) => ({ x, z, r: 1.5, y0: -2, y1: h, platform: 1 })), post(0, 0, 1.55, 12)],
   build(m, d) {
     const g = S(d, 22, 14, 9);
     boulder(m, 0, -0.5, 0, [[0, 4.3], [1.2, 4.0], [3.0, 3.7, mix(ROCK, W, 0.3)], [3.8, 3.4, hex('#A6EBC0')]], g, ROCK, 1, 0.07);
@@ -453,7 +453,7 @@ function crystal(m, d, x, y, z, h, r, lean, a, col) {
 }
 PROPS.isletgeode = {
   lamp: 2.6, shadows: [shade(4.8, 4, 0, -2)],
-  solids: [post(0, -1.6, 1.4, 8), ...[[-4.4, -1.2], [-3.2, -4], [0, -5], [3.2, -4], [4.4, -1.2]].map(([x, z]) => post(x, z, 1.5, 3.6))],
+  solids: [post(0, -2.4, 2.9, 8), ...[[-4.4, -1.2], [-3.2, -4], [0, -5], [3.2, -4], [4.4, -1.2]].map(([x, z]) => post(x, z, 1.8, 3.6))],
   build(m, d) {
     const g = S(d, 14, 9, 6);
     for (const [k, [x, z, h]] of [[-4.4, -1.2, 2.8], [-3.2, -4, 4.4], [0, -5, 5.2], [3.2, -4, 4.2], [4.4, -1.2, 2.6]].entries()) {
@@ -843,6 +843,7 @@ const local = (p, a, b) => [p.x + a * Math.cos(p.ry) + b * Math.sin(p.ry), p.z -
 
 /** star(x, z, up, y) comes from World.layout, so these stars join the list after all the others */
 export function layoutSmall(world, star) {
+  if (world.skipSmall) return; // the tests compare a world with and without all this
   const r = rng(20261231), put = (type, x, z, o) => world.put(type, x, z, o);
   world.smallFrom = world.props.length; world.smallStars = world.stars.length;
   const made = {};
