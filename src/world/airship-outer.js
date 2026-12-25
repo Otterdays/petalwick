@@ -49,7 +49,7 @@ const STARS = [[-0.62, 1.35, 1.1], [-0.42, 2.25, 0.75], [-0.5, 0.9, 0.6], [-0.3,
   [0.68, 1.65, 1.15], [0.58, 2.5, 0.5], [-0.72, 2.2, 0.5], [0.24, 2.75, 0.55], [-0.14, 2.55, 0.65], [0.78, 1.0, 0.45]];
 
 export function balloon(m, d) {
-  const nu = S(d, 6, 3, 2), nv = S(d, 42, 22, 12);
+  const nu = S(d, 5, 3, 2), nv = S(d, 40, 22, 12);
   for (let k = 0; k < 12; k++) {
     const base = PANELS[k], under = k === 0 || k === 11;
     m.color(base, under ? 0.5 : 0.24);
@@ -68,7 +68,7 @@ export function balloon(m, d) {
     m.set({ gloss: 0.8 }).color(GOLD, 0.3);
     for (let k = 0; k < 12; k++) {
       const th = (k * Math.PI) / 6, n = S(d, 26, 11);
-      m.tube(Array.from({ length: n + 1 }, (_, i) => envPoint(along(0.04 + (i / n) * 0.92), th, 0.05)), S(d, 0.14, 0.17), S(d, 5, 3));
+      m.tube(Array.from({ length: n + 1 }, (_, i) => envPoint(along(0.04 + (i / n) * 0.92), th, 0.05)), S(d, 0.14, 0.17), S(d, 4, 3));
     }
     m.set({ gloss: 0 });
   }
@@ -98,6 +98,10 @@ export function balloon(m, d) {
     m.color(GOLD, 0.8).extrude(starOutline(1.0, 0.46), 0.3, 0, ENV.y, nose + 2.9);
   }
   m.set({ gloss: 0 });
+  for (const [z, h] of [[-12, 3], [3, 3.6], [17, 3]]) { // flag poles along the spine
+    const p = envPoint((z - ENV.z) / (z < ENV.z ? ENV.b : ENV.f), Math.PI);
+    m.set({ gloss: 0.8 }).color(GOLD, 0.4).cyl(0, p[1] - 0.3, z, 0.11, h + 0.3, S(d, 8, 5, 3), 0.07).set({ gloss: 0 });
+  }
   // tail fins
   for (const [th, H] of [[Math.PI / 2, 13.5], [Math.PI * 1.5, 13.5], [Math.PI, 14], [0, 10]]) fin(m, th, H, d);
   struts(m, d);
@@ -168,7 +172,7 @@ function stations(za, zb, ds) {
 const hullOut = (s) => (p) => [s, -0.6, p[2] > 24 ? 0.6 : p[2] < -22 ? -0.6 : 0];
 
 function skinBands(m, d, za, zb) {
-  const zs = stations(za, zb, S(d, 1.6, 3.4, 7)), nu = zs.length - 1;
+  const zs = stations(za, zb, S(d, 1.8, 3.6, 7)), nu = zs.length - 1;
   const Z = (u) => { const k = Math.min(nu - 1e-9, u * nu), i = Math.floor(k); return lerp(zs[i], zs[i + 1], k - i); };
   for (const s of [-1, 1]) {
     for (const [a, b, col, e] of BANDS) {
@@ -285,7 +289,8 @@ function deckThings(m, d, za, zb) {
 }
 
 export function hullBow(m, d) {
-  skinBands(m, d, 12, PROW); planks(m, d, 12, PROW); railing(m, d, 12, PROW + 1); lampPosts(m, d, 12, PROW); deckThings(m, d, 12, PROW);
+  skinBands(m, d, 12, PROW); planks(m, d, 12, PROW); railing(m, d, 12, PROW + 1); lampPosts(m, d, 12, PROW); deckThings(m, d, 12, PROW); pylon(m, d, 17);
+  if (d < 2) m.color(CREAM, 0.3).cyl(0, 1.6, PROW + 4.6, 0.06, 1.75, 5);
   // the prow: a heart to stand on and wave, a bowsprit and a golden swan
   m.color(GOLD, 0.45); rug(m, 0, 0.014, 32.4, heartOutline(1.75, S(d, 30, 16, 10)));
   m.color(ROSE, 0.35); rug(m, 0, 0.028, 32.4, heartOutline(1.45, S(d, 30, 16, 10)));
@@ -308,11 +313,22 @@ export function hullBow(m, d) {
   }
   m.set({ gloss: 0 });
 }
+/** a golden arm from the side of the hull out to where a propeller turns */
+function pylon(m, d, z) {
+  if (d === 2) { m.color(GOLD, 0.35); for (const s of [-1, 1]) m.tube([[s * 10.4, -2.3, z - 0.8], [s * 13.7, -2.3, z - 0.8]], 0.45, 3); return; }
+  for (const s of [-1, 1]) {
+    m.set({ gloss: 0.8 }).color(GOLD, 0.35).tube([[s * 9.8, -2.9, z - 1.1], [s * 12.0, -2.5, z - 1.0], [s * 13.6, -2.3, z - 0.9]], 0.34, S(d, 7, 4), 0.26);
+    m.color(C.rose, 0.3).loft([{ p: [s * 13.7, -2.3, z - 2.4], rx: 0.06 }, { p: [s * 13.7, -2.3, z - 1.7], rx: 0.48 }, { p: [s * 13.7, -2.3, z - 0.9], rx: 0.55 }, { p: [s * 13.7, -2.3, z - 0.35], rx: 0.3 }], S(d, 12, 7));
+    m.set({ gloss: 0 });
+    if (d === 0) m.color(CREAM, 0.3).torus(s * 13.7, -2.3, z - 1.25, 0.55, 0.06, 16, 4);
+  }
+}
 export function hullMid(m, d) {
   skinBands(m, d, -12, 12); planks(m, d, -12, 12); railing(m, d, -12, 12); lampPosts(m, d, -12, 12); deckThings(m, d, -12, 12);
 }
 export function hullStern(m, d) {
-  skinBands(m, d, STERN, -12); planks(m, d, STERN, -12); railing(m, d, STERN - 1, -12); lampPosts(m, d, STERN, -12); deckThings(m, d, STERN, -12);
+  skinBands(m, d, STERN, -12); planks(m, d, STERN, -12); railing(m, d, STERN - 1, -12); lampPosts(m, d, STERN, -12); deckThings(m, d, STERN, -12); pylon(m, d, -16);
+  if (d < 2) for (const s of [-1, 1]) m.color(CREAM, 0.3).cyl(s * 6.6, LAMP_H + 0.8, -28, 0.06, 1.7, 5);
   // the great stern lantern under the tail, and the arch where the slide begins
   m.set({ gloss: 0.8 }).color(GOLD, 0.35).tube([[0, -1, STERN + 1.2], [0, -1.6, STERN - 0.4], [0, -2.8, STERN - 0.6]], 0.2, S(d, 6, 4, 3));
   m.color(GLOW, 1).ball(0, -3.7, STERN - 0.6, 0.85, 1.0, 0.85, S(d, 16, 9, 6), S(d, 10, 6, 4));

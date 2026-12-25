@@ -186,7 +186,7 @@ export function cushion(m, x, y, z, r, h, col, d, button = true) {
 export function pillow(m, x, y, z, w, h, dd, col, ry, d) {
   m.push(x, y, z, ry);
   m.color(col).ball(0, h / 2, 0, w / 2, h / 2, dd / 2, S(d, 10, 7, 5), S(d, 6, 5, 4), (cp) => (cp > 0 ? mix(col, W, cp * 0.35) : mix(col, C.plum, -cp * 0.15)));
-  if (d === 0) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) m.color(pale(col, 0.4)).ball(a * w * 0.36, h * 0.42, b * dd * 0.36, w * 0.1, h * 0.2, dd * 0.1, 5, 4);
+  if (d === 0) m.color(GOLD, 0.15).ball(0, h * 0.98, 0, 0.05, 0.035, 0.05, 5, 3);
   m.pop();
 }
 /** a string of tiny lamps hanging in a curve from a to b */

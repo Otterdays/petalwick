@@ -75,7 +75,7 @@ function shell(m, d, id, holesAt, ceil) {
   m.set({ gloss: 0 });
   for (const s of [-1, 1]) {
     if (d < 2) {
-      const n = Math.round((r.z1 - r.z0) / S(d, 1.05, 2.1));
+      const n = Math.round((r.z1 - r.z0) / S(d, 1.2, 2.4));
       for (let k = 0; k <= n; k++) m.color(k & 1 ? CREAM : mix(C.blush, W, 0.2), 0.25).ball(s * (x + E + 0.02), h + 0.12, r.z0 + ((r.z1 - r.z0) * k) / n, 0.14, 0.24, S(d, 0.5, 1), S(d, 6, 5), S(d, 4, 3));
     }
     for (const z of [r.z0 - E, r.z1 + E]) {
@@ -208,16 +208,16 @@ export function galley(m, d) {
   // a sink with a swan-necked tap
   m.set({ gloss: 1 }).color(pale(C.sky, 0.4), 0.3).lathe(-7.4, 0.98, -9.3, [[0.02, 0.45], [0.09, 0.42], [0.07, 0.05]], S(d, 18, 10), { capB: false });
   m.color(GOLD, 0.4).tube([[-7.75, 1.02, -9.3], [-7.75, 1.5, -9.3], [-7.55, 1.62, -9.3], [-7.4, 1.45, -9.3]], 0.05, S(d, 7, 4)); m.set({ gloss: 0 });
+  // the mixing bowl (the spoon in it is the game's)
+  m.set({ gloss: 0.8 }).color(mix(C.mint, C.sky, 0.3), 0.3).lathe(BOWL.x, BOWL.y - 0.02, BOWL.z, [[0, 0.22], [0.05, 0.3], [0.3, 0.45], [0.36, 0.46], [0.35, 0.4], [0.24, 0.35]], S(d, 20, 10), { capB: false, open: true });
+  m.set({ gloss: 0 }).color(C.butter, 0.35).lathe(BOWL.x, BOWL.y, BOWL.z, [[0.2, 0.34], [0.24, 0.02]], S(d, 18, 10), { capA: false });
+  m.color(CREAM, 0.3); picture(m, [BOWL.x - 0.45, BOWL.y + 0.16, BOWL.z], [0, 0, 1], [0, 1, 0], [-1, 0, 0], heartOutline(0.11, 12));
   // fruit, cupcakes and a tall cold cupboard on the other side
   m.color(mix(C.sky, W, 0.35), 0.2); rbox(m, 7.4, 0, -13.85, 1.15, 2.6, 0.95, { seg: S(d, 16, 8), bevel: 0.2 });
   m.set({ gloss: 1 }).color(GOLD, 0.35).tube([[6.8, 1.1, -13.5], [6.8, 1.9, -13.5]], 0.05, 5); m.set({ gloss: 0 });
   m.color(C.rose, 0.3); picture(m, [6.81, 2.15, -13.85], [0, 0, 1], [0, 1, 0], [-1, 0, 0], heartOutline(0.22, 14));
   m.color(CREAM, 0.3).lathe(7.4, 1.04, -8.6, [[0, 0.22], [0.2, 0.1], [0.26, 0.46], [0.29, 0.44]], S(d, 16, 9), { capB: false });
   if (d === 0) for (let k = 0; k < 7; k++) { const a = k * 2.4, q = k ? 0.22 : 0; m.color([C.rose, C.butter, C.peach, LEAF][k % 4], 0.25).ball(7.4 + Math.sin(a) * q, 1.42 + (k ? 0 : 0.13), -8.6 + Math.cos(a) * q, 0.14, 0.14, 0.14, 9, 6); }
-  for (let k = 0; k < 3; k++) {
-    const z = -12.0 + k * 0.0 - k * 0.42;
-    void z;
-  }
   for (let k = 0; k < 3; k++) { const z = -9.6 + k * 0.42; m.color(C.peach, 0.2).cyl(7.55, 1.04, z, 0.1, 0.14, S(d, 8, 5), 0.14); m.color(RAINBOW[k * 2], 0.3).ball(7.55, 1.24, z, 0.16, 0.13, 0.16, S(d, 9, 6), 5); }
   // the round table with a scalloped cloth, and five stools
   m.color(WOOD2, 0.2).lathe(0, 0, TABLE.z, [[0, 0.7], [0.1, 0.55], [0.2, 0.2], [TABLE.y - 0.1, 0.18]], S(d, 16, 9), { capB: false });
@@ -491,7 +491,8 @@ export function bridge(m, d) {
   for (let k = 0; k < S(d, 7, 4); k++) { const a = k * 2.4; m.color(LEAF, 0.3).ball(-5.8 + Math.sin(a) * 0.4, 1.35 + (k % 3 - 1) * 0.24, 19.9 + Math.cos(a) * 0.4, 0.17, 0.14, 0.17, 7, 5); }
   m.color(GOLD, 0.4).torus(-5.8, 1.35, 19.9, 0.6, 0.035, S(d, 24, 12), 4, -1.5, 1.9, 'z'); m.set({ gloss: 0 });
   cushion(m, -5.9, 0, 22.0 + 1.9, 0.6, 0.4, C.lilac, d);
-  // the captain's flag and clouds painted on the ceiling
+  for (const s of [-1, 1]) m.color(CREAM, 0.3).cyl(s * 7.15, R.h + 0.7, R.z1 + E, 0.07, 2.3, S(d, 6, 4)); // flag poles on the roof
+  // clouds painted on the ceiling
   for (const [x, z, s] of [[-4, 20.3, 1], [3.6, 23, 0.85], [-1.5, 24.5, 0.6]]) {
     m.color(W, 0.6); rug(m, x, R.h - 0.012, z, circle(1, S(d, 20, 12), 1.2 * s, 0.6 * s), -1);
     rug(m, x - 0.6 * s, R.h - 0.018, z + 0.3 * s, circle(0.62 * s, S(d, 16, 10)), -1); rug(m, x + 0.55 * s, R.h - 0.024, z + 0.2 * s, circle(0.5 * s, S(d, 16, 10)), -1);
