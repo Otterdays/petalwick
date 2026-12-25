@@ -7,6 +7,7 @@ import { heartOutline, starOutline } from '../gfx/meshbuilder.js';
 import { wishfountain } from './fountain.js';
 import { house, boutique } from './homes.js';
 import { FARM_PROPS } from './farm.js';
+import { CASTLE_PROPS } from './castle.js';
 
 const W = C.white, CREAM = C.cream, GOLD = C.gold;
 const pick = (arr, v) => arr[Math.min(arr.length - 1, Math.floor(v * arr.length))];
@@ -233,44 +234,7 @@ export const PROPS = {
     shadows: [{ x: 0, z: 0, r: 0.95, h: 1 }], solids: [{ x: 0, z: 0, r: 0.9, y0: 0, y1: 1.15 }],
     build(m, d) { m.color(hex('#FFE28F')).lathe(0, -0.1, 0, [[0, 0.85], [0.2, 0.98], [1.0, 0.98], [1.2, 0.8]], S(d, 14, 8, 6)); if (d < 2) { m.color(C.rose); m.torus(0, 0.5, 0, 0.98, 0.05, 14, 4, 0, TAU, 'y'); } },
   },
-  palace: {
-    shadows: [{ x: 0, z: -9, r: 9, h: 16, solid: 1 }, { x: -19, z: 8, r: 3.4, h: 16, solid: 1 }, { x: 19, z: 8, r: 3.4, h: 16, solid: 1 }, { x: -17, z: -16, r: 3.4, h: 16, solid: 1 }, { x: 17, z: -16, r: 3.4, h: 16, solid: 1 }],
-    solids: [
-      { x: 0, z: -10, r: 8.6, y0: 0, y1: 16 }, { x: 0, z: -1.6, hx: 2.6, hz: 1.4, y0: 0, y1: 0.8 },
-      { x: -19, z: 8, r: 3.4, y0: 0, y1: 17 }, { x: 19, z: 8, r: 3.4, y0: 0, y1: 17 }, { x: -17, z: -16, r: 3.2, y0: 0, y1: 20 }, { x: 17, z: -16, r: 3.2, y0: 0, y1: 20 },
-      { x: -11.5, z: 8.5, hx: 5, hz: 0.8, y0: 0, y1: 5 }, { x: 11.5, z: 8.5, hx: 5, hz: 0.8, y0: 0, y1: 5 },
-      { x: -18.4, z: -4, hx: 0.8, hz: 10, y0: 0, y1: 5 }, { x: 18.4, z: -4, hx: 0.8, hz: 10, y0: 0, y1: 5 },
-      { x: -6, z: 8.5, r: 1.6, y0: 0, y1: 9 }, { x: 6, z: 8.5, r: 1.6, y0: 0, y1: 9 },
-    ],
-    build(m, d) {
-      const wall = hex('#FFE9F3'), g = S(d, 28, 18, 10);
-      m.ao = null;
-      // the keep: a tiered cake
-      m.color(wall).lathe(0, -1, -10, [[0, 9.2], [1, 8.6], [8, 8.2], [8.6, 9], [9.4, 9], [9.5, 6.4], [14, 6.1], [14.6, 6.8], [15.3, 6.8], [15.4, 4.3], [20, 4.1], [20.6, 4.8], [21.2, 4.6]], g);
-      if (d < 2) for (const [r, y, n, s] of [[8.95, 7.6, 34, 0.55], [6.75, 13.6, 26, 0.45], [4.75, 19.6, 20, 0.36]]) { m.push(0, 0, -10); scallops(m, r, y, n, s, C.blush, W, d); m.pop(); }
-      m.color(hex('#A98BF5')).lathe(0, 20.1, -10, [[0, 5.3], [0.8, 4.9], [4, 2.6], [8, 0.9], [11, 0.05]], g, { capB: false });
-      m.set({ gloss: 1 }).color(GOLD, 0.4).extrude(starOutline(1.5, 0.72), 0.45, 0, 32.2, -10).set({ gloss: 0 });
-      for (const [r, y, n, w, h] of [[8.35, 4.6, 10, 1.3, 2.4], [6.25, 10.9, 8, 1.1, 2], [4.2, 16.6, 6, 0.9, 1.7]]) for (let k = 0; k < n; k++) {
-        const a = ((k + (r > 8 ? 0.5 : 0)) / n) * TAU; m.push(0, 0, -10, a); windowPane(m, 0, y, r - 0.05, w, h, d); m.pop();
-      }
-      door(m, 0, 0.4, -1.45, 3, 4.6, hex('#B07BF0'), d);
-      if (d < 2) { m.color(GOLD).extrude(heartOutline(1, 18), 0.2, 0, 6.6, -1.3); }
-      for (let k = 0; k < 3; k++) { m.color(k & 1 ? hex('#FFD3E4') : CREAM); rbox(m, 0, -0.5, -1.2 + k * 0.55, 6 + k * 0.7, 1.25 - k * 0.27, 1.6, { seg: 14, bevel: 0.08 }); }
-      tower(m, -19, 8, 3, 13, wall, C.rose, d); tower(m, 19, 8, 3, 13, wall, C.rose, d);
-      tower(m, -17, -16, 2.8, 17, hex('#EADFFF'), C.sky, d); tower(m, 17, -16, 2.8, 17, hex('#EADFFF'), C.sky, d);
-      const wallSeg = (x, z, w, ry) => {
-        m.push(x, 0, z, ry); m.color(wall); rbox(m, 0, -1, 0, w, 5.4, 1.5, { seg: S(d, 14, 10, 8), bevel: 0.1, pow: 8 });
-        if (d < 2) for (let k = 0; k <= w / 1.5; k++) { m.color(k & 1 ? C.blush : W).ball(-w / 2 + k * 1.5, 4.5, 0, 0.62, 0.7, 0.62, S(d, 8, 5, 4), S(d, 5, 4, 3)); }
-        m.pop();
-      };
-      wallSeg(-11.5, 8.5, 10, 0); wallSeg(11.5, 8.5, 10, 0); wallSeg(-18.4, -4, 20, Math.PI / 2); wallSeg(18.4, -4, 20, Math.PI / 2); wallSeg(0, -19, 30, 0);
-      // gate
-      tower(m, -6, 8.5, 1.3, 8.2, W, C.lilac, d, 1); tower(m, 6, 8.5, 1.3, 8.2, W, C.lilac, d, 1);
-      m.color(C.blush).torus(0, 4.4, 8.5, 5, 0.55, S(d, 20, 12, 7), S(d, 8, 5, 4), 0, Math.PI, 'z');
-      m.color(W).torus(0, 4.4, 8.5, 5.9, 0.3, S(d, 20, 12, 7), S(d, 6, 4, 4), 0, Math.PI, 'z');
-      bowShape(m, 0, 10.3, 8.8, 1.8, C.rose, d);
-    },
-  },
+  ...CASTLE_PROPS, // the castle on the hill (palace, castlegate, castletower, castleyard): castle.js
   arch: {
     shadows: [{ x: -4.6, z: 0, r: 0.6, h: 4, k: 0.5 }, { x: 4.6, z: 0, r: 0.6, h: 4, k: 0.5 }], solids: [{ x: -4.6, z: 0, r: 0.5, y0: 0, y1: 5 }, { x: 4.6, z: 0, r: 0.5, y0: 0, y1: 5 }],
     build(m, d, v) {
