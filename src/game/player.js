@@ -1,7 +1,7 @@
 // One child, one doll. Movement is generous: no falling damage, no losing, no getting stuck.
 import { aff, clamp, damp, dampAngle, wrapPi, TAU } from '../core/math.js';
 import { Rig } from '../actors/rig.js'; import { B, DOLL, stride, defaultLook } from '../actors/doll.js'; import { POSES, FIDGETS, fidget, strideLength } from '../actors/poses.js'; import { SEATS, CABINS, WHEEL_R } from '../actors/friends.js';
-import { PLAYERS } from '../brand.js'; import { Cam } from './camera.js';
+import { PLAYERS } from '../brand.js'; import { EDGE } from '../world/terrain.js'; import { Cam } from './camera.js';
 const GRAV = 22, JUMP = 8.8;
 const RUN = 7, SKATE = 12, CARVE = 4.2;            // m/s, m/s, how fast skates swing toward the stick (1/s)
 const COYOTE = 0.17, BUFFER = 0.18;                // seconds of grace after a ledge, and before landing
@@ -25,7 +25,7 @@ export class Player {
     this.rig = new Rig(DOLL, slot); for (const [b, v] of LAZY) this.rig.give[b] = v;
     Object.assign(this, { stiff: STIFF.idle, push: 0, wasSpeed: 0, lookT: 0, lookAt: null, lookY: 0, lookX: 0, fid: null, fidNext: FIDGET_FIRST, spinA: 0, trick: null, flapPh: slot, moveW: 0 }); this.cam = new Cam(this); this.hairV = [0, 0, 0, 0]; this.last = [this.x, this.y, this.z];
   }
-  camKind() { return this.ui === 'dress' ? 'dress' : this.mode === 'pony' ? 'pony' : this.mode === 'car' ? 'car' : this.mode === 'wheel' ? 'wheel' : this.mode === 'merry' ? 'merry' : this.gliding ? 'glide' : this.dance >= 0 ? 'dance' : this.skating ? 'skate' : 'foot'; }
+  camKind() { return this.ui === 'dress' ? 'dress' : this.mode === 'pony' ? 'pony' : this.mode === 'car' ? 'car' : this.mode === 'wheel' ? 'wheel' : this.mode === 'ride' ? 'ride' : this.mode === 'merry' ? 'merry' : this.gliding ? 'glide' : this.dance >= 0 ? 'dance' : this.skating ? 'skate' : 'foot'; }
 
   update(g, dt) {
     const p = this, pad = p.pad, W = g.world, free = !p.ui && !p.comet && !p.slide, // (on the slide, gravity steers)
@@ -39,8 +39,9 @@ export class Player {
     else if (p.mode === 'pony') { const o = p.ride; p.x = o.x; p.y = o.y + 1.06 + o.rig.off[1]; p.z = o.z; p.yaw = o.yaw; p.speed = o.speed; p.moveYaw = o.yaw; p.grounded = o.grounded; }
     else if (p.mode === 'car') { const o = p.ride, s = o.rig.point(0, [SEATS[p.seat][0], SEATS[p.seat][1] + 0.48, SEATS[p.seat][2]]); p.x = s[0]; p.y = s[1]; p.z = s[2]; p.yaw = o.yaw; p.speed = o.speed; p.moveYaw = o.yaw; p.grounded = true; }
     else if (p.mode === 'wheel') { const s = g.wheelRig.point(p.cabin + 1, cabinSeat(p.cabin, p.cabinSide)); p.x = s[0]; p.y = s[1]; p.z = s[2]; p.yaw = g.world.wheel.ry; p.speed = 0; p.grounded = true; }
+    else if (p.mode === 'ride') { if (p.host) { p.host.carry(p, dt, g); p.moveYaw = p.yaw; p.grounded = true; } else { p.mode = 'foot'; p.grounded = false; } }
     if (p.hopFrom) this.hopOn(dt);
-    const R = Math.hypot(p.x, p.z); if (R > 234) { p.x *= 234 / R; p.z *= 234 / R; }
+    const R = Math.hypot(p.x, p.z); if (R > EDGE) { p.x *= EDGE / R; p.z *= EDGE / R; }
     this.animate(g, dt); p.last[0] = p.x; p.last[1] = p.y; p.last[2] = p.z;
   }
 
@@ -86,7 +87,7 @@ export class Player {
     p.phase += p.skating || !foot ? p.speed * dt * (p.skating ? 0.9 : 1.55) : p.grounded ? Math.PI * p.speed * dt / (strideLength(k, legs) * size) : p.speed * dt * 0.6;
     const o = { k, phase: p.phase, stride: legs, lean: p.lean, beat, move: p.dance, seed: p.slot, vy: p.vy };
     let stiff = STIFF.ride, spin = false, running = false, calm = false;
-    if (p.comet) POSES.glide(r, t, o); else if (p.mode === 'pony') { if (p.emoteT > 0 && p.emote === 'cheer') POSES.cheer(r, t); POSES.ride(r, t, { ...o, phase: p.ride.phase }); calm = true; } else if (p.mode === 'merry') { POSES.ride(r, t, o); if (p.emote) { r.set(B.armL, -0.1, 0, 2.5); r.set(B.armR, -0.1, 0, -2.5); } } else if (p.mode === 'car') { POSES.sit(r, t, { hold: p.seat === p.ride.driver, steer: p.ride.steer, seed: p.slot }); if (p.emote) { r.set(B.armL, -0.1, 0, 2.5); r.set(B.armR, -0.1, 0, -2.5); } } else if (p.mode === 'wheel') { POSES.sit(r, t, o); calm = true; if (p.emote) { r.set(B.armR, 0, 0, -2.4); r.set(B.foreR, 0, 0, 0.4 * Math.sin(t * 9)); } }
+    if (p.comet) POSES.glide(r, t, o); else if (p.mode === 'pony') { if (p.emoteT > 0 && p.emote === 'cheer') POSES.cheer(r, t); POSES.ride(r, t, { ...o, phase: p.ride.phase }); calm = true; } else if (p.mode === 'ride') { if (p.pose === 'ride') POSES.ride(r, t, o); else if (p.pose === 'glide') POSES.glide(r, t, o); else POSES.sit(r, t, o); calm = true; if (p.emote) { r.set(B.armL, -0.1, 0, 2.5); r.set(B.armR, -0.1, 0, -2.5); } } else if (p.mode === 'merry') { POSES.ride(r, t, o); if (p.emote) { r.set(B.armL, -0.1, 0, 2.5); r.set(B.armR, -0.1, 0, -2.5); } } else if (p.mode === 'car') { POSES.sit(r, t, { hold: p.seat === p.ride.driver, steer: p.ride.steer, seed: p.slot }); if (p.emote) { r.set(B.armL, -0.1, 0, 2.5); r.set(B.armR, -0.1, 0, -2.5); } } else if (p.mode === 'wheel') { POSES.sit(r, t, o); calm = true; if (p.emote) { r.set(B.armR, 0, 0, -2.4); r.set(B.foreR, 0, 0, 0.4 * Math.sin(t * 9)); } }
     else if (p.swim) POSES.swim(r, t, o); else if (p.gliding) { POSES.glide(r, t, o); stiff = STIFF.air; calm = true; } else if (!p.grounded) { POSES.air(r, t, o); stiff = STIFF.air; }
     else if (p.posing > 0) { POSES.pose(r, t, o); stiff = STIFF.idle; } else if (p.dance >= 0) { POSES.dance(r, t, o); stiff = STIFF.dance; spin = p.dance % 4 === 2; } else if (p.emote === 'wave') { POSES.wave(r, t); stiff = STIFF.dance; calm = true; } else if (p.emote === 'cheer') { POSES.cheer(r, t); stiff = STIFF.dance; } else if (p.emote === 'sit') { POSES.sit(r, t, o); r.toff[1] = -0.66; stiff = STIFF.idle; calm = true; }
     else { // standing blends into walking and running by speed, so starts and stops are soft
@@ -113,10 +114,10 @@ export class Player {
     r.tint[0] = p.brand.color[0] * 0.55 + 0.45; r.tint[1] = p.brand.color[1] * 0.55 + 0.45; r.tint[2] = p.brand.color[2] * 0.55 + 0.45; r.tint[3] = 1;
     p.bank = damp(p.bank || 0, foot && !p.comet ? -p.lean * (p.gliding ? 0.95 : p.skating ? 0.55 : 0) : 0, 8, dt);
     let pitch = 0, roll = p.bank, x = p.x, y = p.y, z = p.z; const yaw = p.yaw + p.spinA;
-    if (p.mode === 'car') { pitch = p.ride.pitch; roll = p.ride.roll; y -= 0.78 * size; } else if (p.mode === 'pony' || p.mode === 'wheel') y -= 0.78 * size;
+    if (p.mode === 'car') { pitch = p.ride.pitch; roll = p.ride.roll; y -= 0.78 * size; } else if (p.mode === 'pony' || p.mode === 'wheel' || p.mode === 'ride') y -= 0.78 * size;
     if (turn || loop) { pitch += loop; roll += turn; const hub = TRICK_HUB * size; aff(M, 0, 0, 0, 0, pitch, yaw, roll, size); x -= M[1] * TRICK_HUB; y += hub - M[5] * TRICK_HUB; z -= M[9] * TRICK_HUB; }
     r.write(g.gfx.bones, x, y, z, yaw, pitch, roll, size);
-    p.headY = p.y + (p.mode === 'car' || p.mode === 'pony' || p.mode === 'wheel' ? -0.78 * size : 0) + 1.95 * size; p.footY = p.headY - 1.95 * size;
+    p.headY = p.y + (p.mode === 'car' || p.mode === 'pony' || p.mode === 'wheel' || p.mode === 'ride' ? -0.78 * size : 0) + 1.95 * size; p.footY = p.headY - 1.95 * size;
   }
   /** set the hips at the height where the lower foot just touches the ground; running adds a little flight */
   plant(r, k) {

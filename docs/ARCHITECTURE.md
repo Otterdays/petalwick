@@ -19,7 +19,7 @@ index.html -> src/main.js  (boot, main loop, photos, save timer)
 | `src/dev/` | the lab, loaded only with `?lab` | |
 
 ## Five ideas to understand
-1. **Bloom Map** (`paint.js`): 256×256 texture over the 512 m world. RGB is the blended player colour, A is how awake. Solo stops at 178, shared ground reaches 255. Shaders read it for ground, buildings and flowers alike.
+1. **Bloom Map** (`paint.js`): 512×512 texture over the 1024 m world. RGB is the blended player colour, A is how awake. Solo stops at 178, shared ground reaches 255. Shaders read it for ground, buildings and flowers alike.
 2. **One draw for the island.** All static geometry sits in one buffer, cut into 32 m chunks with three detail levels, drawn by one multi-draw per view.
 3. **Meadow with no buffers.** Flower positions are computed in the vertex shader from the instance number, wrapped around the camera.
 4. **Bone texture.** Every moving thing owns one row. It is uploaded once per frame and shared by all views.
@@ -33,7 +33,7 @@ Also: anything between camera and doll dissolves in a cone (`uCut` in the shader
 - **Figurines** (`thin.js`): `setMesh('xL', ...)` also makes `xT`, the same model with details under 5 cm melted away, used beyond `FIGURE` metres.
 - **Tiles need less detail.** `v.small` is 1 for a full screen and about 1.6 for a quarter tile; the island and figurines use it to pick detail.
 
-## Bone rows (96, all spoken for)
+## Bone rows (144)
 | Rows | Who |
 |---|---|
 | 0-3 | players |
@@ -46,6 +46,11 @@ Also: anything between camera and doll dissolves in a cone (`uCut` in the shader
 | 59 | flying companions |
 | 60-63 | Puffkins that answer the door |
 | 64-95 | strolling neighbours (`folk.js`) |
+| 96-101 | lanterns of the far isles |
+| 102-125 | far isles, four each: sweet 102, linden 106, moon 110, coral 114, fair 118, fern 122 |
+| 126-131 | the sky (`src/game/sky.js`) |
+| 132-135 | the castle |
+| 136-143 | free |
 
 A row holds about 30 bones, so one row can move many small rigid things (see `bone()` in `activities.js`). Share a row before asking for more.
 

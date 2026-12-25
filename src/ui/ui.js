@@ -222,7 +222,7 @@ export class UI {
     if (p.ui === 'dress') { this.dressInput(p, nav, close, c); if (p.ui === 'dress') drawDress(t, p, g); return; }
 
     if (c.over && c.over !== t.menu.sel) { t.menu.sel = c.over; t.menu.hold.reset(); } if (c.sel) { t.menu.sel = c.sel; t.menu.hold.reset(); t.menu.hold.armed = true; } // a fresh click may hold at once
-    const did = menuStep(t.menu, { dt, nav, hit: h.ok || c.ok, down: pad.on.ok || c.down, back: h.no || c.no, menu: h.menu }, { allAwake: g.awake.every(Boolean) });
+    const did = menuStep(t.menu, { dt, nav, hit: h.ok || c.ok, down: pad.on.ok || c.down, back: h.no || c.no, menu: h.menu }, { allAwake: g.allAwake() });
     if (did === 'move') g.fx('click');
     else if (did === 'page') { g.fx('open'); pad.hit.ok = false; }
     else if (did === 'close') { close(); return; }

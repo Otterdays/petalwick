@@ -55,10 +55,10 @@ test('budget', () => {
   const M = q.value, lod = [0, 1, 2].map((d) => M.chunks.reduce((s, c) => s + c.lods[d].count / 3, 0));
   console.log(`mesh ${(performance.now() - t) | 0}ms verts ${M.verts} tris/lod ${lod} props ${W.props.length} stars ${W.stars.length} lamps ${W.lamps.length} chunks ${M.chunks.length}`);
   const t2 = performance.now(); W.bake(); console.log(`bake ${(performance.now() - t2) | 0}ms`);
-  assert.ok(M.verts < 1_400_000);
+  assert.ok(M.verts < 3_000_000);
 });
 test('the island is an island: sea all round, and nobody starts beside a tree', () => {
-  for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; assert.ok(W.height(Math.cos(a) * 238, Math.sin(a) * 238) < -2, `no sea at ${k}: ${W.height(Math.cos(a) * 238, Math.sin(a) * 238)}`); }
+  for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; if (W.T.pathDist(Math.cos(a) * 238, Math.sin(a) * 238) < 6 || W.T.paths.some((p) => p.some(([x, z]) => Math.hypot(x - Math.cos(a) * 238, z - Math.sin(a) * 238) < 18))) continue; /* a causeway */ assert.ok(W.height(Math.cos(a) * 238, Math.sin(a) * 238) < -2, `no sea at ${k}: ${W.height(Math.cos(a) * 238, Math.sin(a) * 238)}`); }
   for (const [x, z] of [...W.spawn, ...W.carSpots]) for (const p of W.props) if (['blossom', 'swirl', 'pine', 'palm', 'bigshroom', 'bouncer'].includes(p.type)) assert.ok(Math.hypot(p.x - x, p.z - z) > 2.5, `${p.type} at spot ${x},${z}`);
 });
 
@@ -200,7 +200,7 @@ test('every new wish star can be collected, and no star is buried', () => {
     const leap = [1, 2, 3, 4].some((d) => [0, 1, 2, 3, 4, 5, 6, 7].some((q) => { const a = q * Math.PI / 4, up = y - (W.surface(x + Math.cos(a) * d, z + Math.sin(a) * d, y) + 1.1); return up > -2 && up < 2; }));
     assert.ok(Math.abs(standing) < 2 || bounce || leap, `star ${k} out of reach at ${x},${y},${z} (floor ${floor})`);
   });
-  assert.ok(W.stars.length + W.lamps.length <= 512);
+  assert.ok(W.stars.length + W.lamps.length <= 1400);
 });
 test('the new places stay off the roads', () => {
   const room = { petalspire: 15, treehouses: 6, fairyspire: 10, teaparty: 7, wishwell: 7, balloons: 7 };

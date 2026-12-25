@@ -13,6 +13,7 @@ const MAX_PARTICLES = 3000, SPR = 64;              // bytes per sprite
 const FIGURE = 22;                                  // metres (as seen full screen) beyond which people and ponies become figurines
 const MAX_BLOBS = 160, CRIT = 16, MAX_CRITTERS = 900; // critters: floats each, and how many may be seen at once by all four views together
 const VIEW_STRIDE = 512;
+const ISLE = 250, GONE = 720; // metres: beyond the first only land and tall things are drawn; beyond the second the haze has everything
 
 export class Renderer {
   constructor(canvas) {
@@ -107,7 +108,7 @@ export class Renderer {
     this.blobData = new Float32Array(8 * MAX_BLOBS); this.blob = inst(32, [[4, 0], [4, 16]], this.blobData.byteLength); this.blobN = 0;
     const sprAttr = [[4, 0], [4, 16], [4, 32], [4, 48]];
     this.partData = new Float32Array(MAX_PARTICLES * 16); this.part = inst(SPR, sprAttr, this.partData.byteLength); this.partHead = 0; this.partFrom = -1; this.partEnd = new Float32Array(MAX_PARTICLES);
-    this.fixedMax = 512; this.fixedData = new Float32Array(this.fixedMax * 16); this.fixed = inst(SPR, sprAttr, this.fixedData.byteLength); this.fixedN = 0;
+    this.fixedMax = 1400; this.fixedData = new Float32Array(this.fixedMax * 16); this.fixed = inst(SPR, sprAttr, this.fixedData.byteLength); this.fixedN = 0;
     this.uiData = new Float32Array(10 * 64); this.ui = inst(40, [[4, 0], [4, 16], [2, 32]], this.uiData.byteLength);
     this.meshes = {};
   }
@@ -168,7 +169,7 @@ export class Renderer {
       gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 24, 12);
       gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 24, 20);
     });
-    this.chunks = mesh.chunks; this.order = new Int32Array(mesh.chunks.length); this.dist = new Float32Array(mesh.chunks.length);
+    this.chunks = mesh.chunks; this.order = new Int32Array(mesh.chunks.length); this.dist = new Float32Array(mesh.chunks.length); this.far = new Float32Array(mesh.chunks.length);
     this.holed = new Uint8Array(mesh.chunks.length); this.counts = new Int32Array(mesh.chunks.length * 2); this.offsets = new Int32Array(mesh.chunks.length * 2);
     this.groundTex = this.tex(0, GT, GT, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, ground, { mip: true });
     const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 2);
@@ -303,7 +304,7 @@ export class Renderer {
     const f = v.fwd = [sy * cp, sp, cy * cp], r = v.right = [-cy, 0, sy], u = v.up = [-sy * sp, cp, -cy * sp]; // right = fwd x up
     const E = v.eye, V = VM; V[0] = r[0]; V[4] = r[1]; V[8] = r[2]; V[1] = u[0]; V[5] = u[1]; V[9] = u[2]; V[2] = -f[0]; V[6] = -f[1]; V[10] = -f[2]; V[3] = V[7] = V[11] = 0; V[15] = 1;
     V[12] = -(r[0] * E[0] + r[1] * E[1] + r[2] * E[2]); V[13] = -(u[0] * E[0] + u[1] * E[1] + u[2] * E[2]); V[14] = f[0] * E[0] + f[1] * E[1] + f[2] * E[2];
-    frustum(PM, v.fr[0], v.fr[1], v.fr[2], v.fr[3], 0.12, 1500);
+    frustum(PM, v.fr[0], v.fr[1], v.fr[2], v.fr[3], 0.12, 2200);
     v.vp = v.vp || new Float32Array(16); mul(v.vp, PM, V);
     v.small = Math.max(1, Math.sqrt((v.fr[3] - v.fr[2]) / 0.94 / v.h)); // a quarter-screen tile shows less than the whole screen does: 1.6 there, 1 when shared
     const G = v.grid = Math.max(8, Math.round((v.meadow || 64) * Math.sqrt(this.density))), spacing = (v.reach || 26) * 2 / G;
@@ -322,10 +323,10 @@ export class Renderer {
 
     // --- island, near to far, one call
     gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.depthMask(true);
-    let n = 0; const E = v.eye, B = this.lodBias, near = [];
-    for (let c = 0; c < this.chunks.length; c++) { const q = this.chunks[c]; if (!vis(q.x, q.y, q.z, q.r)) continue; near.push(c); this.dist[c] = Math.max(0, Math.hypot(q.x - E[0], q.z - E[2]) - 16) + Math.max(0, E[1] - q.y - 30) * 0.4; this.dist[c] *= v.small; }
+    let n = 0; const E = v.eye, B = this.lodBias, near = [], gone = Math.min(2000, GONE * (1 + Math.max(0, E[1] - 40) * 0.007)); // from high up the air is clearer and you see further
+    for (let c = 0; c < this.chunks.length; c++) { const q = this.chunks[c]; if (!vis(q.x, q.y, q.z, q.r) || Math.hypot(q.x - E[0], q.y - E[1], q.z - E[2]) - q.r > gone) continue; near.push(c); const flat = Math.hypot(q.x - E[0], q.z - E[2]), dy = Math.abs(E[1] - q.y) - q.h; let d = q.land ? Math.max(0, flat - 16) + Math.max(0, E[1] - q.y - 30) * 0.4 : Math.max(0, Math.hypot(flat, Math.max(0, dy)) - 16); this.far[c] = d; this.dist[c] = d * v.small; }
     near.sort((a, b) => this.dist[a] - this.dist[b]);
-    const lod = (c) => { const d = this.dist[c] * B; return this.chunks[c].lods[d < 34 ? 0 : d < 105 ? 1 : 2]; };
+    const lod = (c) => { const d = this.dist[c] * B; return this.chunks[c].lods[d < 34 ? 0 : d < 105 ? 1 : this.far[c] < ISLE ? 2 : 3]; };
     const add = (first, count) => { if (count <= 0) return; this.counts[n] = count; this.offsets[n++] = first * 4; st.tris += count / 3; };
     // props in the few chunks the keyhole passes through go first, with the shader that can cut holes
     const cut = v.cut, inHole = (c) => {

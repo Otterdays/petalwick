@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 globalThis.addEventListener ??= () => { }; // Input registers key listeners in the browser
-const { World } = await import('../src/world/world.js'), { Paint } = await import('../src/world/paint.js'), { Game, WAKE } = await import('../src/game/game.js'), { Pad, BTN } = await import('../src/core/input.js'), { REGIONS } = await import('../src/world/terrain.js'), { ROWS, ROW_W } = await import('../src/gfx/layout.js'), { rng } = await import('../src/core/math.js');
+const { World } = await import('../src/world/world.js'), { Paint } = await import('../src/world/paint.js'), { Game, WAKE } = await import('../src/game/game.js'), { Pad, BTN } = await import('../src/core/input.js'), { REGIONS, EDGE } = await import('../src/world/terrain.js'), { ROWS, ROW_W } = await import('../src/gfx/layout.js'), { rng } = await import('../src/core/math.js');
 const world = new World();
 const make = () => { // the real game with a silent, blind stand-in for the GPU and speakers
   const paint = new Paint((x, z) => world.height(x, z)), gfx = { bones: new Float32Array(ROWS * ROW_W * 4), W: 1920, H: 1080, scale: 1, spawn() { }, setFixed() { }, addBlob() { }, setMesh() { } }, t = { v: 0 }, sound = { fx() { }, update() { }, beat: () => t.v * 1.73, level: [0, 0, 0, 0] }, input = { rumble() { } };
@@ -14,10 +14,10 @@ test('ten minutes of four children mashing buttons', () => {
     const dt = r() < 0.02 ? 0.05 : 0.03 + r() * 0.02; for (const p of pads) { if (r() < 0.03) { const a = r() * 6.28, m = r(); p.x = Math.cos(a) * m; p.y = Math.sin(a) * m; p.cx = r() < 0.3 ? r() * 2 - 1 : 0; } for (const n of names) p.press(n, r() < (p.on[n] ? 0.85 : 0.02), dt); }
     if (k % 160 === 0) { const p = g.players[(k / 160) % 4], W = world.wheel, spots = [...world.ponySpots, ...world.carSpots, ...world.clouds.map((c) => [c[0], c[2]]), [W.x + 1, W.z + 2], [-112, -100], [215, 0], [0, -140], [122, -98], ...world.npcSpots], [x, z] = spots[Math.floor(r() * spots.length)]; g.unride(p); p.comet = null; p.x = x; p.z = z; p.y = Math.max(-0.6, world.surface(x, z, 99)); }
     const f = step(g, dt); if (g.views.merged) merged++;
-    for (const p of g.players) { modes.add(p.mode); if (p.region >= 0) seen.add(p.region); assert.ok([p.x, p.y, p.z, p.yaw, ...p.cam.eye].every(Number.isFinite), `NaN at ${k}`); assert.ok(Math.hypot(p.x, p.z) < 236, 'left the world'); if (p.mode === 'foot' && !p.comet) assert.ok(p.y > Math.max(-0.7, world.height(p.x, p.z)) - 0.6, `under the ground at ${k}: ${p.y} ${world.height(p.x, p.z)}`); }
+    for (const p of g.players) { modes.add(p.mode); if (p.region >= 0) seen.add(p.region); assert.ok([p.x, p.y, p.z, p.yaw, ...p.cam.eye].every(Number.isFinite), `NaN at ${k}`); assert.ok(Math.hypot(p.x, p.z) < EDGE + 2, 'left the world'); if (p.mode === 'foot' && !p.comet) assert.ok(p.y > Math.max(-0.7, world.height(p.x, p.z)) - 0.6, `under the ground at ${k}: ${p.y} ${world.height(p.x, p.z)}`); }
     if (k % 50 === 0) { assert.ok(g.gfx.bones.every(Number.isFinite), 'bad bone'); assert.ok(f.views.every((v) => v.fr.every(Number.isFinite) && v.eye.every(Number.isFinite))); }
   }
-  console.log(`modes ${[...modes]} regions ${seen.size} merged ${(merged / N * 100).toFixed(0)}% awake ${g.awake.filter(Boolean).length} gifts ${g.gifts} stars ${g.starTotal}`); for (const m of ['foot', 'pony', 'car', 'wheel']) assert.ok(modes.has(m), m); assert.equal(seen.size, 7);
+  console.log(`modes ${[...modes]} regions ${seen.size} merged ${(merged / N * 100).toFixed(0)}% awake ${g.awake.filter(Boolean).length} gifts ${g.gifts} stars ${g.starTotal}`); for (const m of ['foot', 'pony', 'car', 'wheel']) assert.ok(modes.has(m), m); assert.ok(seen.size >= 7);
 });
 test('a lone child can wake every region, and it survives a save', () => {
   const g = make(), p = g.join(new Pad('a', 'pad')); p.ui = null;

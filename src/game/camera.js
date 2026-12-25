@@ -16,7 +16,7 @@ const OVER = -0.3;    // extra downward tilt used to look over a wall instead of
 export class Cam {
   constructor(p) { this.yaw = p.yaw; this.pitch = -0.2; this.dist = 5; this.h = 1.2; this.tx = p.x; this.ty = p.y; this.tz = p.z; this.manual = 0; this.lift = 0; this.ax = 0; this.az = 0; this.tilt = 0; this.look = this.pitch; this.eye = [p.x, p.y + 2, p.z - 5]; this.clear = 1; }
   update(p, world, dt, aspect) {
-    const pad = p.pad, K = KIND[p.camKind()] || KIND.foot; let [d, h, pitch] = K; if (p.ui !== 'dress') d *= this.far || 1; if (aspect < 1 && p.camKind() !== 'dress') d *= 1.12;
+    const pad = p.pad, kind = p.camKind(), K = kind === 'ride' ? p.rideCam : KIND[kind] || KIND.foot; let [d, h, pitch] = K; if (p.ui !== 'dress') d *= this.far || 1; if (aspect < 1 && p.camKind() !== 'dress') d *= 1.12;
     if (p.ui === 'dress') { if (Math.abs(pad.cx || 0) > 0.15) { this.turn = wrapPi((this.turn || 0) + pad.cx * SPIN * dt); this.turnT = FACE_ME; } else if ((this.turnT = (this.turnT || 0) - dt) < 0) this.turn = dampAngle(this.turn || 0, 0, 4, dt);
       this.yaw = dampAngle(this.yaw, p.yaw + Math.PI + (this.turn || 0), this.turn ? 14 : 7, dt); this.lift = damp(this.lift, 0, 6, dt); [d, h] = MIRROR[p.view] || MIRROR.all; if (aspect < 1) { d *= 1.32; if (d > 2.6) h = 0.86; } }
     else {

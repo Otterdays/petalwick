@@ -4,13 +4,13 @@ import { REGIONS, GT, HALF, SIZE } from '../world/terrain.js';
 import { el, set } from './dom.js';
 import { PLACE_SPOTS } from './logic.js';
 
-const N = 256, pct = (v) => ((v + HALF) / SIZE * 100).toFixed(2) + '%';
+const N = 512, M = SIZE / N, pct = (v) => ((v + HALF) / SIZE * 100).toFixed(2) + '%';
 
 export class MapPainter {
   constructor(game, ground) {
     this.g = game; const s = GT / N, out = new Uint8ClampedArray(N * N * 4), W = game.world;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const o = (j * N + i) * 4, q = (Math.floor(j * s) * GT + Math.floor(i * s)) * 4, h = W.height((i + 0.5) * 2 - HALF, (j + 0.5) * 2 - HALF), k = 0.82 + 0.18 * ground[q + 3] / 255;
+      const o = (j * N + i) * 4, q = (Math.floor(j * s) * GT + Math.floor(i * s)) * 4, h = W.height((i + 0.5) * M - HALF, (j + 0.5) * M - HALF), k = 0.82 + 0.18 * ground[q + 3] / 255;
       if (h < -0.1) { const d = Math.min(1, -h / 5); out[o] = 158 - 60 * d; out[o + 1] = 232 - 40 * d; out[o + 2] = 236; } else for (let c = 0; c < 3; c++) out[o + c] = ground[q + c] * k;
       out[o + 3] = 255;
     }

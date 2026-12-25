@@ -70,7 +70,7 @@ test('all five are a few steps from spawn, clear of roads, spots and the fountai
   // one of them is right there in the first picture: inside the view of a camera that starts facing -z
   const [sx, sz] = world.spawn[0], ahead = sz - CAROUSEL.z, side = Math.abs(CAROUSEL.x - sx);
   assert.ok(ahead > 0 && side / (ahead + 5) < 0.8, 'the carousel can be seen from spawn');
-  assert.ok(world.lamps.length + world.stars.length < 512);
+  assert.ok(world.lamps.length + world.stars.length < 1400);
 });
 
 test('the meshes are small, the rows are free ones, and three levels of detail get cheaper', async () => {

@@ -1,10 +1,11 @@
-// The Bloom Map: a 256x256 picture of where the children have been, and in whose colour.
+// The Bloom Map: a 512x512 picture of where the children have been, and in whose colour.
 // It is the heart of the game. The GPU reads it to wake up land, houses and flowers.
 // rgb = blended player colour, a = how awake (solo tops out at 0.70, two friends together reach 1.0).
 import { clamp } from '../core/math.js';
 import { REGIONS, HALF } from './terrain.js';
 
-export const PS = 256, CELL = 2, SOLO = 178, BOTH = 255;
+export const PS = 512, CELL = 2, SOLO = 178, BOTH = 255;
+const TILE = 32, V1 = 256; // saves: cells along a square; how wide the map was in version 1
 
 export class Paint {
   constructor(height) {
@@ -50,8 +51,25 @@ export class Paint {
   }
   flush(renderer) { const d = this.dirty; if (d[2] < 0) return; renderer.updatePaint(this.px, d[0], d[1], d[2], d[3]); this.dirty = [PS, PS, -1, -1]; }
   recount() { this.done.fill(0); for (let q = 0; q < PS * PS; q++) if (this.goal[q] >= 100 && this.reg[q] < 255) this.done[this.reg[q]]++; }
-  save() { return { px: b64(this.px), who: b64(this.who) }; }
-  load(s) { let p, w; try { p = unb64(s.px); w = unb64(s.who); } catch { return false; } if (p.length !== this.px.length || w.length !== this.who.length) return false; this.px.set(p); this.who.set(w); for (let q = 0; q < PS * PS; q++) this.goal[q] = this.px[q * 4 + 3]; this.recount(); return true; }
+  /** only the squares somebody has been to: a new island saves as nearly nothing, and a full one stays small */
+  save() {
+    const tiles = {}; for (let tj = 0; tj < PS / TILE; tj++) for (let ti = 0; ti < PS / TILE; ti++) {
+      const t = new Uint8Array(TILE * TILE * 5); let any = 0;
+      for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) { const q = (tj * TILE + j) * PS + ti * TILE + i, o = (j * TILE + i) * 5; if (this.px[q * 4 + 3] || this.who[q]) { any = 1; for (let c = 0; c < 4; c++) t[o + c] = this.px[q * 4 + c]; t[o + 4] = this.who[q]; } }
+      if (any) tiles[tj * (PS / TILE) + ti] = b64(t);
+    } return { size: PS, tiles };
+  }
+  load(s) {
+    if (!s) return false; const put = (q, src, o, who) => { if (!src[o + 3] && !who) return; for (let c = 0; c < 4; c++) this.px[q * 4 + c] = src[o + c]; this.who[q] = who; };
+    if (s.tiles) { // v2
+      if (s.size !== PS) return false; const all = []; try { for (const [k, v] of Object.entries(s.tiles)) { const t = unb64(v); if (t.length !== TILE * TILE * 5 || !(k >= 0 && k < (PS / TILE) ** 2)) return false; all.push([+k, t]); } } catch { return false; }
+      for (const [k, t] of all) { const ti = k % (PS / TILE), tj = Math.floor(k / (PS / TILE)); for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) { const o = (j * TILE + i) * 5; put((tj * TILE + j) * PS + ti * TILE + i, t, o, t[o + 4]); } }
+    } else { // v1: the 512 m island, which now lies in the middle of a bigger sea
+      let p, w; try { p = unb64(s.px); w = unb64(s.who); } catch { return false; } if (p.length !== V1 * V1 * 4 || w.length !== V1 * V1) return false;
+      const d = (PS - V1) / 2; for (let j = 0; j < V1; j++) for (let i = 0; i < V1; i++) { const o = j * V1 + i; put((j + d) * PS + i + d, p, o * 4, w[o]); }
+    }
+    for (let q = 0; q < PS * PS; q++) this.goal[q] = this.px[q * 4 + 3]; this.recount(); return true;
+  }
 }
 const b64 = (u) => { let s = ''; for (let k = 0; k < u.length; k += 8192) s += String.fromCharCode(...u.subarray(k, k + 8192)); return btoa(s); };
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));

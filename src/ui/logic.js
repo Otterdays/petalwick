@@ -3,6 +3,8 @@ import { FARM_MID } from '../world/farm.js';
 import { OUTFITS, HAIRSTYLES, EXTRAS, WINGS, FABRIC, SKIN, HAIR, EYES, PLACES, EYE_SHAPES, CHEEKS, SHOES, PRINTS, SPECS, AIDS, HEIGHTS, STREAKS, PAINTS, NECKS, STYLES, css } from '../brand.js';
 import * as brand from '../brand.js';
 import { SITES } from '../world/places.js';
+import { ISLE_SPOTS } from '../world/isles/index.js';
+import { SKY_SPOTS } from '../world/sky.js';
 
 // ---------------------------------------------------------------- dress-up
 // The flying friends belong to the motion code; this list stands in until brand.js has it.
@@ -149,6 +151,7 @@ export const PLACE_SPOTS = [
   spot('petalspire', '🌷', 'petalspire', 15), spot('cloudgarden', '☁️', 'cloudgarden', 14, SITES.cloudgarden.y), spot('treehouses', '🏡', 'treehouses', 26),
   spot('fairyspire', '🧚', 'spireNE', 13), spot('fairyspire', '🧚', 'spireE', 13), spot('fairyring', '✨', 'spireSW', 13),
   spot('falls', '🌈', 'falls', 20), spot('turtle', '🐢', 'turtle', 18), spot('teaparty', '🫖', 'teaparty', 9), spot('wishwell', '🪙', 'wishwell', 9), spot('balloons', '🎈', 'balloons', 10),
+  ...ISLE_SPOTS, ...SKY_SPOTS,
 ];
 /** the place this child is at, or null. A place they are already at (`was`) holds on a little further out */
 export function placeAt(x, y, z, was = null) {

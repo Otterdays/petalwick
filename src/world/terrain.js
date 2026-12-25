@@ -2,10 +2,13 @@
 // Pure data, no DOM/WebGL, so it runs in node tests.
 import { clamp, lerp, sat, smooth, noise, fbm } from '../core/math.js';
 import { hex, mix } from '../brand.js';
+import { ISLES } from './isles/land.js';
 
-export const N = 257, CELL = 2, HALF = 256, SIZE = 512;
-export const GT = 1024;             // ground texture resolution (0.5 m per texel)
-export const SEA = 0, EDGE = 236;   // water height, invisible world boundary radius
+export const N = 513, CELL = 2, HALF = 512, SIZE = 1024;
+export const GT = 2048;             // ground texture resolution (0.5 m per texel)
+export const SEA = 0, EDGE = 488;   // water height, invisible world boundary radius
+export const TOP = 1040;            // how high anybody can fly
+export const HOME = 213;            // inside this radius the first island is fixed: children know every tree of it
 export const SUN = (() => { const v = [-0.52, 0.72, 0.46], l = Math.hypot(...v); return v.map((a) => a / l); })();
 
 // r = blooming area used for the "awake" meter. lantern = the Heart Lantern spot.
@@ -17,7 +20,10 @@ export const REGIONS = [
   { id: 'meadow', name: 'Pony Meadow',      icon: '🐴', x: 25,   z: 135,  r: 46, lantern: [25, 128],    color: hex('#FFE27A') },
   { id: 'wood',   name: 'Whisperwood',      icon: '🍄', x: -138, z: 58,   r: 46, lantern: [-138, 58],   color: hex('#8FF0D0') },
   { id: 'lake',   name: 'Mirror Lake',      icon: '🪷', x: -112, z: -82,  r: 46, lantern: [-112, -82],  color: hex('#8FC4FF') },
+  // the far isles, over the causeways. Each has a lantern of its own; the festival still belongs to the first seven.
+  ...ISLES.map((i) => ({ id: i.id, name: i.name, icon: i.icon, x: i.x, z: i.z, r: 52, lantern: [i.x + i.lantern[0], i.z + i.lantern[1]], color: hex(i.color), isle: true })),
 ];
+export const CORE = 7;              // how many of them are the first island's
 
 // Little islands offshore, inside the boundary: swim, glide or float over. They only raise the sea
 // floor, so nothing on the mainland moves (children have saved islands).
@@ -25,6 +31,8 @@ export const ISLETS = [
   { id: 'turtle', x: 2,    z: 212, r: 14, top: 2.4 },
   { id: 'falls',  x: -207, z: 16,  r: 16, top: 2.4 },
 ];
+/** the far isle whose land or shallows x, z is on, or null */
+export const isleAt = (x, z) => ISLES.find((i) => (x - i.x) ** 2 + (z - i.z) ** 2 < (i.r + 20) ** 2) || null;
 export const onIslet = (x, z) => ISLETS.some((i) => Math.hypot(x - i.x, z - i.z) < i.r + 3);
 
 const R = Object.fromEntries(REGIONS.map((r) => [r.id, r]));
@@ -87,6 +95,11 @@ function rawHeight(x, z) {
     h = lerp(bowl, h, smooth(33, 56, q));
   }
   for (const i of ISLETS) h = Math.max(h, lerp(-9, i.top, 1 - smooth(i.r - 4, i.r + 8, Math.hypot(x - i.x, z - i.z))));
+  const isle = isleAt(x, z);
+  if (isle) { // its own shape inside, one soft beach all round, the sea floor beyond
+    const lx = x - isle.x, lz = z - isle.z, q = Math.hypot(lx, lz), a = Math.atan2(lz, lx), R = isle.r + 5 * Math.sin(a * 3 + isle.x) + 3 * Math.sin(a * 7 + isle.z);
+    h = Math.max(h, lerp(isle.land(lx, lz, q), -9, smooth(R - 14, R + 14, q)));
+  }
   return h;
 }
 
@@ -98,13 +111,22 @@ export function buildTerrain() {
   T.height = (x, z) => sampleHeight(H, x, z);
 
   // --- roads: smooth a height profile along each spline, then press it into the land ---
-  const RD = new Float32Array(GT * GT).fill(99), RH = new Float32Array(N * N), RW = new Float32Array(N * N).fill(99);
+  const RD = new Float32Array(GT * GT).fill(99), PD = new Float32Array(GT * GT).fill(99), RH = new Float32Array(N * N), RW = new Float32Array(N * N).fill(99);
   for (const ctrl of ROAD_CTRL) {
     const pts = spline(ctrl), hs = pts.map((p) => Math.max(1.2, T.height(p[0], p[1])));
     for (let k = 0; k < 60; k++) for (let q = 1; q < hs.length - 1; q++) hs[q] = (hs[q - 1] + hs[q] * 2 + hs[q + 1]) / 4;
     T.roads.push(pts.map((p, k) => [p[0], p[1], hs[k]]));
   }
-  for (const road of T.roads) for (let k = 0; k < road.length - 1; k++) {
+  // paths to and round the far isles. Kept apart from the roads: neighbours, lamps and stars of the first island follow T.roads.
+  T.paths = [];
+  for (const i of ISLES) for (const [n, local] of [i.way, ...i.paths].entries()) {
+    const pts = spline(n ? local.map(([a, b]) => [i.x + a, i.z + b]) : local), hs = pts.map((p) => Math.max(1.7, T.height(p[0], p[1])));
+    for (let k = 0; k < 40; k++) for (let q = 1; q < hs.length - 1; q++) hs[q] = Math.max(1.5, (hs[q - 1] + hs[q] * 2 + hs[q + 1]) / 4);
+    T.paths.push(pts.map((p, k) => [p[0], p[1], hs[k]]));
+  }
+  for (const lines of [T.roads, T.paths]) {
+  const far = lines === T.paths, D = far ? PD : RD; RW.fill(99);
+  for (const road of lines) for (let k = 0; k < road.length - 1; k++) {
     const [ax, az, ah] = road[k], [bx, bz, bh] = road[k + 1], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
     const seg = (x, z) => { const t = sat(((x - ax) * dx + (z - az) * dz) / L2); return [Math.hypot(x - ax - dx * t, z - az - dz * t), ah + (bh - ah) * t]; };
     const pad = 14;
@@ -112,6 +134,7 @@ export function buildTerrain() {
     const j0 = Math.floor((Math.min(az, bz) - pad + HALF) / CELL), j1 = Math.ceil((Math.max(az, bz) + pad + HALF) / CELL);
     for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++) {
       const [d, h] = seg(i * CELL - HALF, j * CELL - HALF), q = j * N + i;
+      if (far && H[j * N + i] > 1.4 && Math.hypot(i * CELL - HALF, j * CELL - HALF) < HOME) continue; // on the first island a path is only painted: dry ground there never moves
       if (d < RW[q]) { RW[q] = d; RH[q] = h; }
     }
     const g = SIZE / GT, p2 = 6;
@@ -119,7 +142,7 @@ export function buildTerrain() {
     const v0 = Math.floor((Math.min(az, bz) - p2 + HALF) / g), v1 = Math.ceil((Math.max(az, bz) + p2 + HALF) / g);
     for (let v = v0; v <= v1; v++) for (let u = u0; u <= u1; u++) {
       const d = seg((u + 0.5) * g - HALF, (v + 0.5) * g - HALF)[0], q = v * GT + u;
-      if (d < RD[q]) RD[q] = d;
+      if (d < D[q]) D[q] = d;
     }
   }
   for (let q = 0; q < N * N; q++) if (RW[q] < 13) H[q] = lerp(RH[q], H[q], smooth(ROAD_HALF + 1.2, 13, RW[q]));
@@ -128,18 +151,26 @@ export function buildTerrain() {
     const q = j * N + i; if (RW[q] > 12) continue;
     H[q] = (copy[q] * 2 + copy[q - 1] + copy[q + 1] + copy[q - N] + copy[q + N]) / 6;
   }
+  if (!far) { const H0 = H.slice(); T.old = { height: (x, z) => sampleHeight(H0, x, z) }; T.old.normal = normalOf(T.old); } // the land before there were causeways: the trees of the first island were scattered over this
+  }
   T.roadDist = (x, z) => {
     const u = Math.floor((x + HALF) * GT / SIZE), v = Math.floor((z + HALF) * GT / SIZE);
     return u < 0 || v < 0 || u >= GT || v >= GT ? 99 : RD[v * GT + u];
   };
-  T.RD = RD;
-  T.normal = (x, z, o = [0, 1, 0]) => {
-    const e = 1.2, dx = T.height(x - e, z) - T.height(x + e, z), dz = T.height(x, z - e) - T.height(x, z + e), l = Math.hypot(dx, 2 * e, dz);
-    o[0] = dx / l; o[1] = 2 * e / l; o[2] = dz / l; return o;
+  /** the same for the paths to the far isles */
+  T.pathDist = (x, z) => {
+    const u = Math.floor((x + HALF) * GT / SIZE), v = Math.floor((z + HALF) * GT / SIZE);
+    return u < 0 || v < 0 || u >= GT || v >= GT ? 99 : PD[v * GT + u];
   };
+  T.RD = RD; T.PD = PD;
+  T.normal = normalOf(T);
   return T;
 }
 
+const normalOf = (T) => (x, z, o = [0, 1, 0]) => {
+  const e = 1.2, dx = T.height(x - e, z) - T.height(x + e, z), dz = T.height(x, z - e) - T.height(x, z + e), l = Math.hypot(dx, 2 * e, dz);
+  o[0] = dx / l; o[1] = 2 * e / l; o[2] = dz / l; return o;
+};
 /** exact triangle interpolation, identical to the LOD0 mesh, so feet never float or sink */
 function sampleHeight(H, x, z) {
   const fx = clamp((x + HALF) / CELL, 0, N - 1.001), fz = clamp((z + HALF) / CELL, 0, N - 1.001);
@@ -163,6 +194,7 @@ export function bakeGround(T, shadows) {
   const type = (x, z, h, slope, rd) => {
     const n1 = fbm(x * 0.045, z * 0.045, 3), n2 = noise(x * 0.9, z * 0.9);
     let c = mix(G.grassA, G.grassB, smooth(0.32, 0.68, n1));
+    const isle = isleAt(x, z); if (isle) c = mix(c, isle.lawn ??= hex(isle.grass), 0.8);
     const wd = Math.hypot(x + 138, z - 58); c = mix(G.wood, c, smooth(30, 64, wd));
     const md = Math.hypot(x - 25, z - 135); c = mix(mix(G.gold, G.grassB, n1), c, smooth(28, 62, md));
     c = mix(c, G.grassC, n2 * 0.22);
@@ -173,7 +205,8 @@ export function bakeGround(T, shadows) {
     const pk = Math.hypot(x - 122, z + 98);
     const rocky = smooth(0.16, 0.30, slope) * (1 - beach);
     if (rocky > 0) { c = mix(c, mix(G.rock, G.rock2, n2), rocky); grow *= 1 - rocky; }
-    const snow = smooth(17, 23, h + (n1 - 0.5) * 9) * (1 - smooth(56, 70, pk));
+    if (isle && isle.ground) { const own = isle.ground(x - isle.x, z - isle.z, h, n1, n2); if (own) { const k = own.k ?? 1; c = mix(c, own.c, k); grow *= own.grow ?? 1 - k; } }
+    const snow = isle ? 0 : smooth(17, 23, h + (n1 - 0.5) * 9) * (1 - smooth(56, 70, pk));
     if (snow > 0) {
       const band = 0.5 + 0.5 * Math.sin(h * 0.9 + n1 * 5); // pink strawberry-swirl layers
       c = mix(c, mix(mix(G.snow2, G.snow, n1 * 1.3), G.frostingPink, band * 0.55 * (1 - smooth(34, 42, h))), snow); grow *= 1 - snow * 0.9;
@@ -201,12 +234,12 @@ export function bakeGround(T, shadows) {
     const x = (u + 0.5) * g - HALF, z = (v + 0.5) * g - HALF, q = v * GT + u, o = q * 4;
     const h = T.height(x, z);
     if (h < -5) { px[o] = G.bed[0] * 255; px[o + 1] = G.bed[1] * 255; px[o + 2] = G.bed[2] * 255; px[o + 3] = 255; continue; }
-    const [c] = type(x, z, h, slopeAt(x, z), T.RD[q]);
+    const [c] = type(x, z, h, slopeAt(x, z), Math.min(T.RD[q], T.PD[q]));
     px[o] = sat(c[0]) * 255; px[o + 1] = sat(c[1]) * 255; px[o + 2] = sat(c[2]) * 255; px[o + 3] = 255;
   }
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = i * CELL - HALF, z = j * CELL - HALF, h = T.H[j * N + i];
-    mask[j * N + i] = h < 1 ? 0 : type(x, z, h, slopeAt(x, z), T.roadDist(x, z))[1];
+    mask[j * N + i] = h < 1 ? 0 : type(x, z, h, slopeAt(x, z), Math.min(T.roadDist(x, z), T.pathDist(x, z)))[1];
   }
   // soft elongated blob shadows, laid along the sun direction
   const kx = -SUN[0] / SUN[1], kz = -SUN[2] / SUN[1];

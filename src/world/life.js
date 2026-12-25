@@ -1,7 +1,8 @@
 // Where the townsfolk and the wild animals live. Only places; what they do is in src/game/folk.js and src/game/wild.js.
 // Nothing here is solid or drawn into the island, and it uses its own dice, so the old layout stays where it was.
 import { rng, TAU, clamp } from '../core/math.js';
-import { REGIONS, onIslet } from './terrain.js';
+import { REGIONS } from './terrain.js';
+import { ISLE_HERDS } from './isles/index.js';
 
 const LAKE = REGIONS[6];
 export const DUCK_RING = 25.9; // metres from the middle of Mirror Lake: outside the lily pads, inside the shore
@@ -44,7 +45,7 @@ const PERCHES = [
 
 export function layoutLife(world) {
   const r = rng(4711), at = (x, z, q = 0.6, low) => openSpot(world, x, z, q, low), life = {};
-  life.herds = HERDS.map(([kind, x, z, n]) => ({ kind, spots: Array.from({ length: n }, (_, k) => at(x + Math.cos(k * 2.4) * (1 + k * 0.9), z + Math.sin(k * 2.4) * (1 + k * 0.9), 0.5)) }));
+  life.herds = [...HERDS, ...ISLE_HERDS].map(([kind, x, z, n]) => ({ kind, spots: Array.from({ length: n }, (_, k) => at(x + Math.cos(k * 2.4) * (1 + k * 0.9), z + Math.sin(k * 2.4) * (1 + k * 0.9), 0.5)) }));
   life.flocks = PERCHES.map((list) => list.map(([x, z]) => at(x, z, 2)));
   const spread = (n, list, reach) => Array.from({ length: n }, (_, k) => { const [x, z] = list[k % list.length], a = r() * TAU, d = 2 + r() * reach; return at(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.3, 0.9); });
   const mids = REGIONS.map((g) => [g.x, g.z]);

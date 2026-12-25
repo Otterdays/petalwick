@@ -9,7 +9,7 @@ const badge = (p) => `<b class="badge" style="--c:${p.css}">${p.glyph}</b>`;
 const foot = (pad, holding, home) => `<div class="tips"><span>${keyHTML(pad, 'ok')}<i>${holding ? '✊' : '✔️'}</i></span><span data-go="btn:no">${keyHTML(pad, 'no')}<i>${home ? '▶️' : '↩️'}</i></span></div>`;
 
 export function drawMenu(t, p, g) {
-  const m = t.menu, pad = p.pad, rows = menuRows(m.page, { allAwake: g.awake.every(Boolean) }), sel = rows.flat().find((q) => q.id === m.sel);
+  const m = t.menu, pad = p.pad, rows = menuRows(m.page, { allAwake: g.allAwake() }), sel = rows.flat().find((q) => q.id === m.sel);
   const sig = [m.page, m.sel, rows.flat().length, lookOf(pad), g.players.length].join();
   if (t.sig !== sig) {
     t.sig = sig;

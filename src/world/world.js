@@ -2,7 +2,7 @@
 // Then cuts it all into chunks with three levels of detail for the renderer.
 import { rng, noise, clamp, TAU } from '../core/math.js';
 import { MeshBuilder } from '../gfx/meshbuilder.js';
-import { buildTerrain, bakeGround, onIslet, REGIONS, N, CELL, HALF, ROAD_HALF } from './terrain.js';
+import { buildTerrain, bakeGround, onIslet, REGIONS, CORE, N, CELL, HALF, SIZE, ROAD_HALF } from './terrain.js';
 import { PROPS } from './props.js';
 import { CLEARINGS, cleared, layoutPlaces } from './places.js';
 import { layoutPlayground } from './playground.js';
@@ -10,9 +10,15 @@ import { layoutFlight } from './flight.js';
 import { homeStars } from './homes.js';
 import { layoutFarm, farmClear } from './farm.js';
 
-export const CHUNK = 32, CN = 16;
-const HC = 8, HN = 64;
+import { layoutIsles } from './isles/index.js';
+import { layoutSky } from './sky.js';
 
+export const CHUNK = 32, CN = SIZE / CHUNK;
+const HC = 8, HN = SIZE / HC;
+const SKY0 = 40, BAND = 48; // things that float higher than SKY0 are cut into layers of their own, so what is seen from the ground stays cheap
+const TALL = 7;             // from another isle only the land, and things taller than this, are drawn
+
+const NONE = [];
 export class World {
   constructor() {
     this.T = buildTerrain();
@@ -57,7 +63,7 @@ export class World {
     this.carSpots = [[12, 25, 2.2], [130, 32, 0], [-118, 44, 1.2], [6, -106, 1.5]];
     this.npcSpots = [[-10, 2], [14, 4], [-15, 22], [30, 122], [146, 46], [-6, -118], [-126, 52], [-84, -72]];
     const later = () => { for (const [x, z] of [...this.ponySpots, ...this.npcSpots]) reserve(x, z, 2); for (const [x, z] of this.carSpots) reserve(x, z, 5); };
-    for (const g of REGIONS) reserve(g.lantern[0], g.lantern[1], 5);
+    for (const g of REGIONS.slice(0, CORE)) reserve(g.lantern[0], g.lantern[1], 5);
 
     // --- Ribbon Plaza
     this.fountain = place('wishfountain', 0, 10, 6);
@@ -121,10 +127,10 @@ export class World {
     // --- everything that simply grows
     later(); let made = 0;
     for (let k = 0; k < 9000 && made < 760; k++) {
-      const a = r() * TAU, d = Math.sqrt(r()) * 212, x = Math.cos(a) * d, z = Math.sin(a) * d, h = this.height(x, z);
+      const a = r() * TAU, d = Math.sqrt(r()) * 212, x = Math.cos(a) * d, z = Math.sin(a) * d, h = T.old.height(x, z);
       if (h < 1.1 || onIslet(x, z) || T.roadDist(x, z) < 6.2 || Math.hypot(x, z - 10) < 28 || Math.hypot(x, z + 140) < 29) continue;
       const q = (g) => Math.hypot(x - g.x, z - g.z), R = REGIONS, v = r(), t = r();
-      const slope = 1 - T.normal(x, z)[1];
+      const slope = 1 - T.old.normal(x, z)[1];
       let type, rad = 2.4, s = 0.85 + r() * 0.4;
       if (q(R[2]) < 62) { if (q(R[2]) < 9 || slope > 0.42) continue; type = t < 0.62 ? 'pine' : t < 0.84 ? 'crystal' : 'rock'; rad = 2; }
       else if (q(R[5]) < 50) { type = t < 0.42 ? 'bigshroom' : t < 0.52 ? 'bouncer' : t < 0.9 ? 'glowshroom' : 'bush'; rad = type === 'bigshroom' ? 3.6 : type === 'bouncer' ? 3 : 1.3; if (type === 'bigshroom') s = 0.7 + r() * 0.6; }
@@ -139,14 +145,14 @@ export class World {
       // the newer places clear their own ground. Dice and space are used up as before,
       // so every tree elsewhere stays exactly where children know it.
       const ry = r() * TAU; made++; reserve(x, z, rad * 0.75);
-      if (!cleared(x, z) && !farmClear(x, z)) this.put(type, x, z, { v, s, ry });
+      if (!cleared(x, z) && !farmClear(x, z) && T.pathDist(x, z) > 5.4) this.put(type, x, z, { v, s, ry });
     }
 
     // --- wish stars
     const star = (x, z, up = 1.3, y = null) => this.stars.push([x, (y ?? Math.max(0, this.surface(x, z, 99))) + up, z]);
     for (const [x, y, z] of this.clouds) { star(x, z, 1.5, y); star(x + 2.4, z + 1.5, 1.5, y); }
     for (const road of T.roads) for (let k = 16; k < road.length; k += 30) star(road[k][0], road[k][1]);
-    for (const g of REGIONS) for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + g.x, d = 13 + (k % 3) * 7; star(g.x + Math.cos(a) * d, g.z + Math.sin(a) * d); }
+    for (const g of REGIONS.slice(0, CORE)) for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + g.x, d = 13 + (k % 3) * 7; star(g.x + Math.cos(a) * d, g.z + Math.sin(a) * d); }
     for (let k = 0; k < 5; k++) star(px + Math.sin(out) * (6 + k * 6), pz + Math.cos(out) * (6 + k * 6));
     homeStars(this, star); // one over every roof
 
@@ -154,6 +160,8 @@ export class World {
     layoutPlayground(this, star); // the playthings by spawn: placed last, with no dice, so nothing else moves
     layoutFlight(this); // sky rings and updraft flowers: nothing solid, no dice
     layoutFarm(this, star); // the farm by the barn: after that, also with no dice
+    layoutIsles(this, star); // the far isles, each from its own file
+    layoutSky(this, star);   // everything high above
   }
 
   // ---------------------------------------------------------------- physics queries
@@ -195,39 +203,54 @@ export class World {
 
   // ---------------------------------------------------------------- baking
   bake() { return bakeGround(this.T, this.props.flatMap((p) => p.shadows.filter((s) => p.type !== 'cloud' || s))); }
-  glowAt(x, z) { let g = 0; for (const l of this.lamps) { const d = Math.hypot(l[0] - x, l[2] - z); if (d < 11) g = Math.max(g, (1 - d / 11) ** 1.6); } return g; }
+  glowAt(x, z, y = null) { let g = 0; for (const l of this.lampsNear(x, z)) { if (y !== null && Math.abs(l[1] - y) > 24) continue; const dx = l[0] - x, dz = l[2] - z, d = dx * dx + dz * dz; if (d < 121) g = Math.max(g, (1 - Math.sqrt(d) / 11) ** 1.6); } return g; }
+  lampsNear(x, z) { // lamps sorted into 16 m squares once: asking every lamp for every vertex took seconds on the larger map
+    const C = 16, n = SIZE / C; if (this.lampN !== this.lamps.length) { this.lampN = this.lamps.length; this.lampBy = new Map(); for (const l of this.lamps) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (Math.floor((l[2] + HALF) / C) + a) * n + Math.floor((l[0] + HALF) / C) + b; if (!this.lampBy.has(k)) this.lampBy.set(k, []); this.lampBy.get(k).push(l); } }
+    return this.lampBy.get(Math.floor((z + HALF) / C) * n + Math.floor((x + HALF) / C)) || NONE;
+  }
 
   /** yields progress 0..1; final value is {data, index, chunks} */
   * mesh() {
-    const by = Array.from({ length: CN * CN }, () => []);
-    for (const p of this.props) by[clamp(Math.floor((p.z + HALF) / CHUNK), 0, CN - 1) * CN + clamp(Math.floor((p.x + HALF) / CHUNK), 0, CN - 1)].push(p);
+    const cell = (v) => clamp(Math.floor((v + HALF) / CHUNK), 0, CN - 1);
+    const by = Array.from({ length: CN * CN }, () => []), high = new Map();
+    for (const p of this.props) {
+      const cx = cell(p.x), cz = cell(p.z);
+      if (p.y > SKY0 && p.y - this.height(p.x, p.z) > 20) { const key = [cx, cz, Math.floor(p.y / BAND)].join(); if (!high.has(key)) high.set(key, { cx, cz, list: [] }); high.get(key).list.push(p); }
+      else by[cz * CN + cx].push(p);
+    }
     const parts = [], chunks = []; let vtx = 0, idx = 0;
+    const cut = (list, cx, cz, lo, hi, land) => { // one chunk: three levels of detail, and a fourth that is the start of the third
+      const x0 = cx * CHUNK - HALF + 16, z0 = cz * CHUNK - HALF + 16, lods = []; let top = hi, low = lo, rad = land ? CHUNK * 0.72 : 1, far = 0;
+      for (let d = 0; d < 3; d++) {
+        const m = new MeshBuilder();
+        if (land) this.meshTerrain(m, cx, cz, 1 << d);
+        const ground = m.i.length; // ground first, then props: the keyhole only ever cuts props
+        m.set({ ground: 0 }); far = ground;
+        const build = (p) => {
+          const v0 = m.count; m.set({ glow: this.glowAt(p.x, p.z, p.y) * 0.8, sway: 0, gloss: 0, sparkle: 0, emissive: 0 });
+          m.ao = [p.y, p.y + 1.4 * p.s, 0.8];
+          m.push(p.x, p.y, p.z, p.ry, p.s); PROPS[p.type].build(m, d, p.v); m.pop();
+          if (d === 1) { let t = -1e9; for (let k = v0 * 3; k < m.count * 3; k += 3) { const X = m.p[k] - x0, Y = m.p[k + 1], Z = m.p[k + 2] - z0; if (Y > t) t = Y; if (Y > top) top = Y; if (!land && Y < low) low = Y; const r = X * X + Z * Z; if (r > rad * rad) rad = Math.sqrt(r); } p.tall = t - p.y > TALL || !land; }
+        };
+        if (d < 2) for (const p of list) build(p);
+        else { for (const p of list) if (p.tall) build(p); far = m.i.length; for (const p of list) if (!p.tall) build(p); }
+        const P = m.packStatic(); for (let k = 0; k < P.index.length; k++) P.index[k] += vtx;
+        parts.push(P); lods.push({ first: idx, count: P.index.length, ground, verts: P.count }); vtx += P.count; idx += P.index.length;
+      }
+      lods.push({ ...lods[2], count: far });
+      chunks.push({ x: x0, y: (low + top) / 2, z: z0, r: Math.hypot(rad, (top - low) / 2), h: (top - low) / 2, land, lods });
+    };
     for (let cz = 0; cz < CN; cz++) {
       for (let cx = 0; cx < CN; cx++) {
-        const list = by[cz * CN + cx], x0 = cx * CHUNK - HALF, z0 = cz * CHUNK - HALF, step = CHUNK / CELL;
-        let lo = 1e9, hi = -1e9;
+        const list = by[cz * CN + cx], step = CHUNK / CELL; let lo = 1e9, hi = -1e9;
         for (let j = 0; j <= step; j++) for (let i = 0; i <= step; i++) { const h = this.T.H[(cz * step + j) * N + cx * step + i]; lo = Math.min(lo, h); hi = Math.max(hi, h); }
         if (hi < -4.5 && !list.length) continue;
-        const lods = []; let top = hi, rad = CHUNK * 0.72;
-        for (let d = 0; d < 3; d++) {
-          const m = new MeshBuilder();
-          if (hi >= -4.5) this.meshTerrain(m, cx, cz, 1 << d);
-          const ground = m.i.length; // ground first, then props: the keyhole only ever cuts props
-          m.set({ ground: 0 });
-          for (const p of list) {
-            m.set({ glow: this.glowAt(p.x, p.z) * 0.8, sway: 0, gloss: 0, sparkle: 0, emissive: 0 });
-            m.ao = [p.y, p.y + 1.4 * p.s, 0.8];
-            m.push(p.x, p.y, p.z, p.ry, p.s); PROPS[p.type].build(m, d, p.v); m.pop();
-          }
-          for (let k = 1; k < m.p.length; k += 3) if (m.p[k] > top) top = m.p[k];
-          const P = m.packStatic(); for (let k = 0; k < P.index.length; k++) P.index[k] += vtx;
-          parts.push(P); lods.push({ first: idx, count: P.index.length, ground, verts: P.count }); vtx += P.count; idx += P.index.length;
-        }
-        for (const p of list) rad = Math.max(rad, Math.hypot(p.x - x0 - 16, p.z - z0 - 16) + ({ palace: 28, pier: 40, wheelbase: 12 }[p.type] || 7));
-        const y = (lo + top) / 2; chunks.push({ x: x0 + 16, y, z: z0 + 16, r: Math.hypot(rad, (top - lo) / 2), lods });
+        cut(list, cx, cz, lo, hi, hi >= -4.5);
       }
-      yield (cz + 1) / CN;
+      yield (cz + 1) / CN * 0.9;
     }
+    for (const { cx, cz, list } of high.values()) cut(list, cx, cz, 1e9, -1e9, false);
+    yield 1;
     const data = new Uint8Array(vtx * 24), index = new Uint32Array(idx); let a = 0, b = 0;
     for (const P of parts) { data.set(P.data, a); a += P.data.length; index.set(P.index, b); b += P.index.length; }
     return { data, index, chunks, verts: vtx };

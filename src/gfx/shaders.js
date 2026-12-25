@@ -2,6 +2,8 @@
 //  * light in the vertex shader for the world, per pixel only for dolls and friends
 //  * at most 2 texture fetches in the world fragment shader
 //  * no loops, no dependent reads; the only discard is the world keyhole, and only chunks it touches pay for it (worldHoleFS)
+import { SIZE, N } from '../world/terrain.js';
+const WIDE = SIZE.toFixed(1), HUV = `uv * (${(N - 1).toFixed(1)} / ${N.toFixed(1)}) + 0.5 / ${N.toFixed(1)}`; // the map in metres; where a point is in the height picture
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 layout(std140) uniform Frame {
@@ -28,7 +30,7 @@ vec3 sky(vec3 d) {
 }
 `;
 const FOG = `
-vec4 fogOf(vec3 w) { vec3 d = w - uEye.xyz; float l = length(d); float f = l * uLow.w; f = 1.0 - exp(-f * f); return vec4(sky(vec3(d.x, max(d.y, 0.0) * 0.5 + l * 0.02, d.z) / l), min(f, 0.93)); }
+vec4 fogOf(vec3 w) { vec3 d = w - uEye.xyz; float l = length(d); float f = l * uLow.w / (1.0 + max(uEye.y - 40.0, 0.0) * 0.007); f = 1.0 - exp(-f * f); return vec4(sky(vec3(d.x, max(d.y, 0.0) * 0.5 + l * 0.02, d.z) / l), min(f, 0.93)); }
 `;
 
 // ------------------------------------------------------------------ the island
@@ -50,7 +52,7 @@ void main() {
   float sp = pow(max(dot(n, normalize(v + uSun.xyz)), 0.0), 24.0) * aMat.z;
   vAmb += vec3(sp * 0.7) * uSunCol.rgb;
   vFog = fogOf(p); vCol = aCol; vMat = vec4(aMat.x, aMat.w, sp, aMat.z);
-  vUV = p.xz / 512.0 + 0.5; vW = p.xz + p.y * 0.35;
+  vUV = p.xz / ${WIDE} + 0.5; vW = p.xz + p.y * 0.35;
   gl_Position = uVP * vec4(p, 1.0);
 }`;
 const worldPixel = (hole) => HEAD + `
@@ -68,7 +70,7 @@ ${hole}  vec4 g = texture(uGround, vUV), p = texture(uPaint, vUV);
   vec3 awake = mix(alb, p.rgb * (0.55 + lum * 0.6), 0.15 * vMat.x) * (1.0 + n * 0.045 * vMat.x);
   vec3 c = mix(asleep, awake, aw);
   // close-up grain: little rounded pebbles and petals in the ground, gone before they could shimmer
-  vec2 q = (vUV - 0.5) * 512.0 * 2.9; float fine = vMat.x * (1.0 - smoothstep(0.10, 0.45, length(fwidth(q))));
+  vec2 q = (vUV - 0.5) * ${WIDE} * 2.9; float fine = vMat.x * (1.0 - smoothstep(0.10, 0.45, length(fwidth(q))));
   q.x += mod(floor(q.y), 2.0) * 0.5;
   vec2 id = floor(q); float h = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5);
   float stone = smoothstep(0.50, 0.24, length(fract(q) - 0.5 - (vec2(h, fract(h * 17.0)) - 0.5) * 0.45));
@@ -99,8 +101,8 @@ void main() {
   vec2 w = (cell + h.xy) * sp;
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); vFog = vec4(0.0);
   if (distance(w, uFocus.xy) > uFocus.z) return;          // the corners of the square never show
-  vec2 uv = w / 512.0 + 0.5;
-  vec2 hm = textureLod(uHeight, uv * (256.0 / 257.0) + 0.5 / 257.0, 0.0).rg;
+  vec2 uv = w / ${WIDE} + 0.5;
+  vec2 hm = textureLod(uHeight, ${HUV}, 0.0).rg;
   vec4 pt = textureLod(uPaint, uv, 0.0);
   float aw = smoothstep(0.18, 0.62, pt.a + (h.w - 0.5) * 0.12);
   float both = smoothstep(0.76, 0.95, pt.a);              // two friends bloomed here
@@ -300,6 +302,7 @@ void main() {
   vec3 p = aPos; float glow = aEx.x, haze = aCol.a;
   if (aEx.y >= 0.0) p.y += sin(uTime.x * 0.25 + aEx.y * 2.3) * 2.5;
   else if (aEx.y < -1.5) { p.y -= aEx.x * uTime.y; glow = 0.0; haze = mix(haze, 1.0, uTime.y); } // a wisp: thins to nothing at dusk so it never hides a star
+  p.xz += uEye.xz * 0.8; // the horizon walks along, or the outer isles would reach it
   vec3 d = normalize(p - uEye.xyz);
   vec3 lit = aCol.rgb * (uAmbSky.rgb * 0.86 + uSunCol.rgb * 0.62 + 0.04) * mix(vec3(1.0), vec3(1.08, 0.90, 0.84), goldOf());
   vCol = mix(lit, sky(d), haze) + aCol.rgb * glow * uTime.y * 0.85;
@@ -324,7 +327,7 @@ export const seaVS = HEAD + FOG + `layout(location=0) in vec2 aPos; out vec3 vP;
 export const seaFS = HEAD + FOG + `
 uniform sampler2D uHeight; in vec3 vP; out vec4 o;
 void main() {
-  vec2 uv = vP.xz / 512.0 + 0.5; float w = -texture(uHeight, uv * (256.0 / 257.0) + 0.5 / 257.0).r;
+  vec2 uv = vP.xz / ${WIDE} + 0.5; float w = -texture(uHeight, ${HUV}).r;
   float t = uTime.x; vec2 q = vP.xz;
   float a = sin(q.x * 0.42 + t * 0.9 + sin(q.y * 0.31 + t * 0.6) * 1.4), b = sin(q.y * 0.53 - t * 0.7 + sin(q.x * 0.37 - t * 0.5) * 1.6);
   vec3 d = uEye.xyz - vP; float l = length(d); d /= l;
