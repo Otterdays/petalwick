@@ -35,7 +35,7 @@ export class Renderer {
   // browser gives them back empty. Everything small is kept and sent again; the island comes from onRestore (main.js makes it anew).
   watchLoss(canvas) {
     canvas.addEventListener?.('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.queries = []; this.q = null; this.onLost?.(); });
-    canvas.addEventListener?.('webglcontextrestored', () => this.restore());
+    canvas.addEventListener?.('webglcontextrestored', () => this.restore().catch((e) => { this.chunks = null; this.onBroken?.(e); }));
   }
   async restore() {
     const gl = this.gl; this.md = gl.getExtension('WEBGL_multi_draw'); this.tq = gl.getExtension('EXT_disjoint_timer_query_webgl2'); gl.getExtension('EXT_color_buffer_float');

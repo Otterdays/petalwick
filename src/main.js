@@ -20,14 +20,20 @@ async function boot() {
   else if (read.data === null) box.allow(null); // no save yet: the first one starts it
   else { try { opened = game.load(read.data); } catch { opened = false; } if (opened) box.allow(read.base); else box.block('unreadable'); }
   if (!opened) paint.invite(PLAYERS.map((p) => p.color)); gfx.setPaint(paint.px, PS); paint.dirty = [PS, PS, -1, -1];
-  const saveNow = async () => { game.dirtySave = false; if ((await box.save(() => game.save())) === 'retry') game.dirtySave = true; };
+  const saveNow = async () => { game.dirtySave = false; let r = 'retry'; try { r = await box.save(() => game.save()); } catch (e) { console.error(e); } if (r === 'retry') game.dirtySave = true; };
   const alive = new EventSource('/alive'); // tells the launcher the game is open; when it drops, the launcher tidies up
   const quit = async () => { await saveNow(); window.PWclosing = true; document.body.insertAdjacentHTML('beforeend', '<div id="cover"><div class="mark">' + wordmark() + '</div><p>Everything is saved. Bye bye! 👋</p></div>'); await new Promise((r) => setTimeout(r, 900)); await fetch('/quit', { method: 'POST' }).catch(() => { }); alive.close(); window.close(); };
-  const gov = new Governor(gfx), ui = new UI($('ui'), game, { ground: ground.px, quit, gov }); addEventListener('resize', () => gfx.resize(...size()));
+  const gov = new Governor(gfx), ui = new UI($('ui'), game, { ground: ground.px, quit, gov }); ground.px = null; addEventListener('resize', () => gfx.resize(...size()));
   box.onBlock = (why) => ui.notice(...NOTE[why]); if (box.blocked) box.onBlock(box.blocked); // a block found at boot is shown now
   for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, () => sound.start()); sound.start(); let mt; addEventListener('mousemove', () => { document.body.classList.add('mouse'); clearTimeout(mt); mt = setTimeout(() => document.body.classList.remove('mouse'), 1500); });
   // controllers do not count as "activity" for Windows, so ask it not to dim the screen
   const awake = () => navigator.wakeLock && document.visibilityState === 'visible' && navigator.wakeLock.request('screen').catch(() => { }); awake(); document.addEventListener('visibilitychange', () => { awake(); if (document.hidden) saveNow(); });
+  // The graphics can vanish (a driver update, waking from sleep). They come back by themselves; if they do not, the page opens itself again.
+  let gone = 0; const veil = (on) => { if (on && !$('veil')) document.body.insertAdjacentHTML('beforeend', `<div id="veil"><div class="mark">${wordmark()}</div><p>One moment, the colours are coming back…</p></div>`); if (!on) $('veil')?.remove(); };
+  const again = async () => { const k = 'petalwick.again', now = Date.now(); if (now - (+sessionStorage.getItem(k) || 0) < 60000) return; /* never round and round */ sessionStorage.setItem(k, now); await Promise.race([saveNow(), new Promise((r) => setTimeout(r, 3000))]); location.reload(); };
+  gfx.onLost = () => { console.warn('the graphics were lost'); veil(true); clearTimeout(gone); gone = setTimeout(again, 12000); saveNow(); };
+  gfx.onRestore = async () => { clearTimeout(gone); gone = setTimeout(again, 40000); const crew = helpers(() => world, () => { }); crew.teach(terrainData(T)); const g = gather(JOBS, await crew.all(JOBS), joinMeshes); gfx.setWorld(g.mesh, g.px, g.mask, T, g.patterns); gfx.setPaint(paint.px, PS); game.starsDirty = true; };
+  gfx.onFound = () => { clearTimeout(gone); veil(false); console.log('the graphics are back'); }; gfx.onBroken = (e) => { console.error(e); again(); };
   let last = performance.now(), saveT = 15, perf = null, cpu = 0; if (Q.has('perf')) { perf = document.createElement('div'); perf.className = 'perf'; $('ui').append(perf); }
 
   const step = (dt) => {
@@ -37,10 +43,10 @@ async function boot() {
       const naps = game.players.filter((q) => !q.pad.alive), lost = (p.kind === 'pad' || game.players.length === PLAYERS.length) && (naps.find((q) => q.pad.hw === p.hw) || naps[0]); // the same controller first; with everybody playing, a keyboard may take over too
       if (lost) { lost.pad = p; p.seat = lost.slot; p.swallow(); sound.fx('join'); } else if (p.hit.ok || p.hit.jump || (p.hit.menu && p.kind === 'pad')) { if (game.join(p)) p.seat = game.players.find((q) => q.pad === p).slot; }
     }
-    game.update(dt); ui.update(dt); paint.flush(gfx); const f = game.frame(canvas.width / canvas.height); gfx.render(f); if (game.wantShot) shoot(f);
+    game.update(dt); game.guard.keep('menus', () => ui.update(dt)); paint.tidy(); paint.flush(gfx); const f = game.frame(canvas.width / canvas.height); gfx.render(f); if (game.wantShot) game.guard.keep('photo', () => shoot(f));
     const key = `${f.views.length}${game.views.merged ? 'm' : ''}`; gov.update(dt, key); cpu += (performance.now() - c0 - cpu) * 0.05;
     if ((saveT -= dt) < 0) { saveT = 15; if (game.dirtySave && game.players.length) saveNow(); }
-    if (perf && Math.random() < 0.1) perf.textContent = `${(1000 / gov.frame).toFixed(0)} fps  cpu ${cpu.toFixed(1)}  gpu ${gfx.gpuMs.toFixed(1)} ms\nviews ${key}  scale ${gfx.scale.toFixed(2)}  flowers ${gfx.density.toFixed(2)}\n${(gfx.stats.tris / 1000).toFixed(0)}k tris  ${gfx.stats.calls} draws  ${gfx.stats.chunks} chunks`;
+    if (perf && Math.random() < 0.1) perf.textContent = `${(1000 / gov.frame).toFixed(0)} fps  cpu ${cpu.toFixed(1)}  gpu ${gfx.gpuMs.toFixed(1)} ms\nviews ${key}  scale ${gfx.scale.toFixed(2)}  flowers ${gfx.density.toFixed(2)}\n${(gfx.stats.tris / 1000).toFixed(0)}k tris  ${gfx.stats.calls} draws  ${gfx.stats.chunks} chunks\n${game.guard.list().join('  ')}`;
   };
   const shoot = ({ views }) => { // must run in the same task as the render, while the picture is still in the canvas
     const { p, all } = game.wantShot; game.wantShot = null; const v = all ? { x: 0, y: 0, w: 1, h: 1 } : views.find((q) => q.who === game.players.indexOf(p)); if (!v) return; const w = Math.round(canvas.width * v.w), h = Math.round(canvas.height * v.h), m = Math.round(h * 0.035), foot = Math.round(h * 0.11), c = document.createElement('canvas'); c.width = w + m * 2; c.height = h + m + foot; const x = c.getContext('2d'); x.fillStyle = '#FFFBF6'; x.fillRect(0, 0, c.width, c.height); x.drawImage(canvas, v.x * canvas.width, v.y * canvas.height, w, h, m, m, w, h);
@@ -48,6 +54,9 @@ async function boot() {
     game.flash = 0.5; sound.fx('shutter'); c.toBlob((b) => { ui.polaroid(URL.createObjectURL(b), place); fetch('/photo', { method: 'POST', body: b }).catch(() => { }); }, 'image/png');
   };
   if (Q.has('lab')) { window.PW = { game, gfx, gov, input, ui, world, paint, sound, step, stop: true }; const { lab } = await import('./dev/lab.js'); window.LAB = lab(window.PW); }
-  const loop = (now) => { const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; if (!(window.PW && window.PW.stop)) step(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop); bar('make', 1); $('cover').classList.add('off'); setTimeout(() => $('cover').remove(), 1000); console.log(`ready in ${Math.round(performance.now() - T0)} ms, ${verts} vertices`);
+  let bad = 0; const loop = (now) => { // the next frame is asked for first, so that one bad frame can never be the last
+    requestAnimationFrame(loop); const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; if (window.PW && window.PW.stop) return;
+    try { step(dt); bad = Math.max(0, bad - 1); } catch (e) { bad += 2; if (bad < 12) console.error('a frame failed:', e); if (bad > 400) { bad = -1e9; again(); } }
+  }; requestAnimationFrame(loop); bar('make', 1); $('cover').classList.add('off'); setTimeout(() => $('cover').remove(), 1000); window.PWready = Math.round(performance.now() - T0); console.log(`ready in ${window.PWready} ms, ${verts} vertices`);
 }
 boot().catch((e) => { console.error(e); $('tag').className = 'err'; $('tag').textContent = `Petalwick could not start.\n${e.message}`; });

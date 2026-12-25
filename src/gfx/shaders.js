@@ -68,9 +68,9 @@ void main() {
   float pv = vMat.x, e = fwidth(pv) + 0.02, on = smoothstep(e, -e, pv); // pv: metres from the middle of the kerb, negative on the paving
   float turf = max(1.0 - vMat.y - vMat.z - vMat.w, 0.0);
   // every pattern tints as well as shades: joints lean to rose, the feet of the grass to teal, never to grey
-  vec3 k = mix(d.r * turf * vec3(0.78, 0.50, 0.66) + d.b * (vMat.y + vMat.w * 0.55) * vec3(0.24, 0.30, 0.34) + d.a * vMat.z * vec3(0.72, 0.80, 0.62), d.g * vec3(0.36, 0.52, 0.42), on);
+  vec3 k = mix(d.r * turf * vec3(0.78, 0.50, 0.66) + d.b * (vMat.y + vMat.w * 0.30) * vec3(0.24, 0.30, 0.34) + d.a * vMat.z * vec3(0.72, 0.80, 0.62), d.g * vec3(0.36, 0.52, 0.42), on);
   float q = pv / 0.27, kerb = smoothstep(1.0 + e * 2.6, 1.0 - e * 2.6, abs(q)) * 0.94;                     // a line of pink icing round everything paved
-  vec3 alb = mix(g.rgb * (1.0 + k), vec3(1.0, 0.66, 0.80) * (1.06 - 0.30 * q * q), kerb);
+  vec3 alb = mix(g.rgb * (1.0 + k), vec3(1.0, 0.66, 0.80) * (1.06 - 0.30 * min(q * q, 1.0)), kerb);
   float aw = smoothstep(0.16, 0.50, p.a + (d.r + d.g) * 0.16), edge = aw * (1.0 - aw) * 4.0;
   vec3 c = wake(alb, p.rgb, aw, 0.15) * (vAmb + vSunL * mix(1.0, g.a, uSun.w));
   c += p.rgb * edge * edge * (0.36 + 0.14 * sin(uTime.x * 3.0 + vUV.z * 9.0));
@@ -147,6 +147,7 @@ void place(vec3 q) { vec3 p = root + q; vec4 f = fogOf(p); vCol = mix(vCol, f.rg
 export const tuftVS = FIELD + `
 void main() {                                                    // aPos: side -1 0 1, how far up 0..1, which blade, how wide here
   if (!plant()) return; float up = aPos.y, k = aPos.z, r = fract(h.x * 7.0 + k * 0.37), g = gust(root.xz);
+  gd.rgb = mix(gd.rgb, vec3(0.50, 0.83, 0.55), (1.0 - min(lush * 1.35, 1.0)) * 0.55 * up);   // the last tufts before the sand stay green
   float drift = sin(root.x * 0.21 + 2.0 * sin(root.z * 0.13)) * sin(root.z * 0.17 + 1.0);
   float H = (0.13 + 0.23 * lush + 0.11 * h.w) * (1.0 + 0.32 * drift) * mix(0.62, 1.0, aw) * (0.72 + 0.42 * r) * fade, a = h.w * 40.0 + k * 1.75 + r;
   if (H < 0.02) return;
@@ -177,9 +178,9 @@ void main() {                                                    // aPos.w: 0 st
     else {
       bool end = v > 0.9;
       if (kind == 0) { r = 0.028 + 0.150 * v; y = 0.024 + 0.05 * v * (1.0 - v) * 2.0; wd = end ? 0.036 : 0.064; col = mix(vec3(1.0, 0.965, 0.985), pt.rgb, 0.12 + 0.62 * step(0.55, h.x)); }
-      else if (kind == 1) { r = 0.016 + 0.082 * sin(v * 2.45); y = 0.205 * v; wd = end ? 0.022 : 0.058; col = mix(pt.rgb, vec3(1.0, 0.80, 0.52), step(0.7, h.x) * 0.75); }
+      else if (kind == 1) { r = 0.018 + 0.080 * sin(v * 2.45); y = 0.195 * v; wd = end ? 0.026 : 0.068; col = mix(pt.rgb, vec3(1.0, 0.80, 0.52), step(0.7, h.x) * 0.75); }
       else if (kind == 2) { float u = 0.12 + 0.80 * v; r = 0.098 * sin(3.14159 * u); y = 0.088 * (1.0 - cos(3.14159 * u)); wd = r * 0.60; col = mix(pt.rgb, vec3(0.86, 0.72, 1.0), 0.30 + 0.4 * h.x); }
-      else { r = 0.022 + 0.030 * v + 0.052 * v * v; y = -0.175 * v; wd = r * 0.62; col = mix(pt.rgb, vec3(0.66, 0.74, 1.0), 0.45); }
+      else { r = 0.014 + 0.105 * sin(min(v * 1.75, 1.25)) + 0.030 * v * v; y = 0.045 - 0.150 * v; wd = r * 0.60; col = mix(h.x < 0.5 ? vec3(0.72, 0.70, 1.0) : vec3(1.0, 0.74, 0.88), pt.rgb, 0.16); }
       q = vec3(o.x * r + t.x * wd * aPos.x, y, o.y * r + t.y * wd * aPos.x); col *= kind == 2 ? 0.74 + 0.36 * v : 0.80 + 0.26 * v; col *= 0.97 + 0.05 * float(int(aPos.z) & 1);
       if (kind == 0) q.y += (q.x * dir.x + q.z * dir.y) * -0.35;   // a daisy looks to one side
     }
@@ -389,8 +390,8 @@ uniform sampler2D uHeight; uniform sampler2D uWater; in vec3 vP; out vec4 o;
 void main() {
   vec2 q = vP.xz, uv = q / ${WIDE} + 0.5; float w = -texture(uHeight, ${HUV}).r, t = uTime.x;
   vec4 a = texture(uWater, q * 0.047 + vec2(t * 0.011, t * 0.007)) - 0.5, b = texture(uWater, vec2(q.x * 0.0151 + q.y * 0.0113, q.y * 0.0151 - q.x * 0.0113) + vec2(-t * 0.0035, t * 0.0045)) - 0.5;
-  vec3 d = uEye.xyz - vP; float l = length(d); d /= l; vec2 s = a.xy + b.xy;
-  vec3 n = normalize(vec3(s.x * 0.34, 1.0, s.y * 0.34));
+  vec3 d = uEye.xyz - vP; float l = length(d); d /= l; float calm = 1.0 / (1.0 + l * 0.006); vec2 s = (a.xy + b.xy) * calm;
+  vec3 n = normalize(vec3(s.x * 0.30, 1.0, s.y * 0.30));
   float fr = 1.0 - max(dot(n, d), 0.0); fr = fr * fr * fr;
   float broad = b.a + 0.5 * sin(q.x * 0.0105 + 2.0 * sin(q.y * 0.0083)) * sin(q.y * 0.0127 + 1.7 * sin(q.x * 0.0061)); // slow patches of light and dark, as wide as an island
   vec3 c = mix(uSeaA.rgb, uSeaB.rgb, smoothstep(0.1, 5.2, w + b.a * 1.2)) * (1.0 + broad * 0.10 + (s.x + s.y) * 0.16);

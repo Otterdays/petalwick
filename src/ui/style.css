@@ -12,6 +12,7 @@ body.mouse { cursor:auto; }
 .card, .hot { pointer-events:auto; } .title.off .hot { pointer-events:none; } [data-go], .hot { cursor:pointer; }
 #ui i, #ui u, #ui s { font-style:normal; text-decoration:none; }
 #cover { position:fixed; inset:0; display:grid; place-content:center; justify-items:center; gap:2.4vh; background:radial-gradient(circle at 50% 38%,#FFF6EC,#FFD6E6 48%,#CDB6FF); transition:opacity .9s; z-index:9; }
+#veil { position:fixed; inset:0; display:grid; place-content:center; justify-items:center; gap:2.4vh; background:radial-gradient(circle at 50% 38%,#FFF6EC,#FFD6E6 48%,#CDB6FF); z-index:8; } #veil p { font-size:2.6vh; font-weight:600; }
 #cover.off { opacity:0; pointer-events:none; } #cover p { font-size:2.6vh; font-weight:600; }
 .mark svg { height:24vh; width:auto; display:block; overflow:visible; }
 .vine { width:34vh; height:1.7vh; border-radius:9vh; background:#fff9; overflow:hidden; } .vine i { display:block; height:100%; border-radius:9vh; background:linear-gradient(90deg,var(--butter),var(--rose),var(--lilac)); transform-origin:0 50%; transform:scaleX(.03); transition:transform .3s; }

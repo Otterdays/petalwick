@@ -6,7 +6,7 @@
 import { sat, smooth, noise, fbm } from '../core/math.js';
 import { hex } from '../brand.js';
 import { MeshBuilder } from '../gfx/meshbuilder.js';
-import { N, CELL, HALF, SIZE, GT, SUN, ROAD_HALF, isleAt } from './terrain.js';
+import { N, CELL, HALF, SIZE, GT, SUN, ROAD_HALF, REGIONS, isleAt } from './terrain.js';
 
 const G = {
   grassA: hex('#7DDBAA'), grassB: hex('#B2E894'), grassC: hex('#5CCBB0'), sun: hex('#CDEB8A'), wood: hex('#55BFA6'), gold: hex('#CFEC88'), lawn: hex('#8FE0A6'), lawn2: hex('#A6EAA9'),
@@ -80,11 +80,13 @@ export function survey() {
         } else if (cd < PLAZA + 1) {
           const u = (x + 500) / 3, v = (z + 500) / 3, chk = (Math.floor(u) + Math.floor(v)) & 1, b = chk ? G.tileA : G.tileC; t[0] = b[0]; t[1] = b[1]; t[2] = b[2]; mixIn(t, G.tileA, n2 * 0.2); mixIn(t, G.tileB, smooth(22.4, 23, cd) * 0.7);
         } else { t[0] = G.road[0]; t[1] = G.road[1]; t[2] = G.road[2]; mixIn(t, G.road2, smooth(0.3, 0.8, noise(x * 0.7, z * 0.7)) * 0.65 + n2 * 0.25); mixIn(t, G.tileA, (1 - smooth(0.4, 2.2, rd)) * 0.5); } // lighter where the wheels run
-        mixIn(c, t, 1 - smooth(KERB - 0.12, KERB + 0.38, pave)); grow = 0;
-      } else grow *= smooth(KERB + 0.5, 1.6, pave);
+        mixIn(t, G.edge, line(pave - KERB, 0.34)); // from far away this is the kerb
+        mixIn(c, t, 1 - smooth(KERB + 0.05, KERB + 0.5, pave));
+      }
+      grow = Math.min(grow, (pave - 0.62) * 0.8); // below nothing on the paving, so that halfway between two corners the meadow ends where the kerb does
       const off = smooth(-0.1, 0.4, pave); o.sand *= off; o.rock *= off; o.snow *= off; o.wet *= off;
     }
-    o.grow = sat(grow); return o;
+    o.grow = Math.min(grow, 1); return o;
   };
 }
 
@@ -129,10 +131,10 @@ function soften(px, R, times) {
 
 // ---------------------------------------------------------------- the picture
 /**
- * Bakes rows v0..v1 of the ground picture and rows j0..j1 of the meadow mask. props = World.props, PROPS = how to build them.
+ * Bakes rows v0..v1 of the ground picture and rows j0..j1 of the meadow mask. props, solids = World's, PROPS = how to build them.
  * -> { px: rgba for GT x (v1 - v0), mask: N x (j1 - j0) }
  */
-export function bakeGround(T, props, PROPS, v0 = 0, v1 = GT) {
+export function bakeGround(T, props, PROPS, solids, v0 = 0, v1 = GT) {
   const px = new Uint8Array(GT * (v1 - v0) * 4), g = SIZE / GT, at = survey(), tmp = [0, 1, 0], slope = (x, z) => 1 - T.normal(x, z, tmp)[1];
   const PAD = 6, s0 = Math.max(0, v0 - PAD), s1 = Math.min(GT, v1 + PAD), { near, high } = castShadows(T, props, PROPS, s0, s1); soften(near, s1 - s0, 1); soften(high, s1 - s0, 4);
   const B = [G.bed[0] * 255, G.bed[1] * 255, G.bed[2] * 255];
@@ -151,9 +153,15 @@ export function bakeGround(T, props, PROPS, v0 = 0, v1 = GT) {
   // --- where flowers may grow
   const j0 = v0 === 0 ? 0 : Math.ceil(v0 * g / CELL), j1 = v1 === GT ? N : Math.ceil(v1 * g / CELL), mask = new Float32Array(N * (j1 - j0));
   for (let j = j0; j < j1; j++) for (let i = 0; i < N; i++) { const x = i * CELL - HALF, z = j * CELL - HALF, h = T.H[j * N + i]; if (h >= 1) mask[(j - j0) * N + i] = at(x, z, h, slope(x, z), Math.min(T.roadDist(x, z), T.pathDist(x, z))).grow; }
-  for (const s of spots) if (s.solid) { // no flowers inside buildings
-    const i0 = Math.max(0, Math.floor((s.x - s.r + HALF) / CELL)), i1 = Math.min(N - 1, Math.ceil((s.x + s.r + HALF) / CELL)), a = Math.max(j0, Math.floor((s.z - s.r + HALF) / CELL)), b = Math.min(j1 - 1, Math.ceil((s.z + s.r + HALF) / CELL));
-    for (let j = a; j <= b; j++) for (let i = i0; i <= i1; i++) if (Math.hypot(i * CELL - HALF - s.x, j * CELL - HALF - s.z) < s.r + 0.6) mask[(j - j0) * N + i] = 0;
+  const bare = (x, z, R, dist) => { // nothing grows within dist(x, z) < 0; just outside, the number rises slowly, see `grow` at the paving
+    const i0 = Math.max(0, Math.floor((x - R + HALF) / CELL)), i1 = Math.min(N - 1, Math.ceil((x + R + HALF) / CELL)), a = Math.max(j0, Math.floor((z - R + HALF) / CELL)), b = Math.min(j1 - 1, Math.ceil((z + R + HALF) / CELL));
+    for (let j = a; j <= b; j++) for (let i = i0; i <= i1; i++) { const q = (j - j0) * N + i, d = (dist(i * CELL - HALF, j * CELL - HALF) - 0.15) * 0.8; if (d < mask[q]) mask[q] = Math.max(d, -4); }
+  };
+  for (const s of spots) if (s.solid) bare(s.x, s.z, s.r + 3, (x, z) => Math.hypot(x - s.x, z - s.z) - s.r);
+  for (const s of solids) { // floors, walls and steps that stand on the land
+    const g0 = T.height(s.x, s.z); if (s.y0 > g0 + 0.8 || s.y1 < g0 + 0.05 || s.R < 0.6) continue;
+    bare(s.x, s.z, s.R + 3, (x, z) => { const dx = x - s.x, dz = z - s.z; return s.r ? Math.hypot(dx, dz) - s.r : Math.max(Math.abs(dx * s.c - dz * s.sn) - s.hx, Math.abs(dx * s.sn + dz * s.c) - s.hz); });
   }
+  for (const r of REGIONS) bare(...r.lantern, 4.6, (x, z) => Math.hypot(x - r.lantern[0], z - r.lantern[1]) - 1.6);
   return { px, mask };
 }

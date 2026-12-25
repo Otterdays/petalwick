@@ -22,7 +22,8 @@ export class SaveBox {
   save(makeSave) {
     const job = async () => {
       if (!this.writable) return 'blocked';
-      let r; try { r = await this.get('/save', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Save-Base': this.base ?? 'none' }, body: JSON.stringify(makeSave()) }); } catch { return 'retry'; }
+      let body; try { body = JSON.stringify(makeSave()); } catch (e) { console.error('the island could not be packed:', e); return 'retry'; } // nothing is sent, the save on disk stays
+      let r; try { r = await this.get('/save', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Save-Base': this.base ?? 'none' }, body }); } catch { return 'retry'; }
       if (r.status === 409) { const why = await r.text().catch(() => ''); this.block(why === 'damaged' ? 'unreadable' : 'conflict'); return 'blocked'; }
       if (!r.ok) return 'retry'; // the server did not keep it: try again later, never count it as saved
       try { const { rev } = await r.json(); this.base = rev ?? null; return 'saved'; } catch { return 'retry'; }

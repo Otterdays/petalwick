@@ -27,6 +27,7 @@ export class Paint {
 
   /** bloom a soft circle. Returns how many cells newly woke up. */
   stamp(x, z, r, col, player, force = 0) {
+    if (!(x * 0 === 0 && z * 0 === 0 && r > 0)) return 0; // a place that is not a number wakes nothing
     const i0 = Math.max(0, Math.floor((x - r + HALF) / CELL)), i1 = Math.min(PS - 1, Math.floor((x + r + HALF) / CELL));
     const j0 = Math.max(0, Math.floor((z - r + HALF) / CELL)), j1 = Math.min(PS - 1, Math.floor((z + r + HALF) / CELL)); let woke = 0;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
@@ -51,14 +52,22 @@ export class Paint {
   }
   flush(renderer) { const d = this.dirty; if (d[2] < 0) return; renderer.updatePaint(this.px, d[0], d[1], d[2], d[3]); this.dirty = [PS, PS, -1, -1]; }
   recount() { this.done.fill(0); for (let q = 0; q < PS * PS; q++) if (this.goal[q] >= 100 && this.reg[q] < 255) this.done[this.reg[q]]++; }
-  /** only the squares somebody has been to: a new island saves as nearly nothing, and a full one stays small */
-  save() {
-    const tiles = {}; for (let tj = 0; tj < PS / TILE; tj++) for (let ti = 0; ti < PS / TILE; ti++) {
-      const t = new Uint8Array(TILE * TILE * 5); let any = 0;
-      for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) { const q = (tj * TILE + j) * PS + ti * TILE + i, o = (j * TILE + i) * 5; if (this.px[q * 4 + 3] || this.who[q]) { any = 1; for (let c = 0; c < 4; c++) t[o + c] = this.px[q * 4 + c]; t[o + 4] = this.who[q]; } }
-      if (any) tiles[tj * (PS / TILE) + ti] = b64(t);
-    } return { size: PS, tiles };
+  /** a number that changes whenever anything in square tj, ti does. All 256 squares take about a millisecond, turning one into text takes ten times as long as looking at it */
+  mark(tj, ti) {
+    const w = this.words ??= new Uint32Array(this.px.buffer, this.px.byteOffset, PS * PS), who = this.who; let h = 17, any = 0;
+    for (let j = 0; j < TILE; j++) for (let q = (tj * TILE + j) * PS + ti * TILE, e = q + TILE; q < e; q++) { const v = w[q], m = who[q]; any |= (v >>> 24) | m; h = Math.imul(h ^ v, 0x9E3779B1); h = Math.imul((h ^ (h >>> 15)) + m, 0x85EBCA77); }
+    return any ? (h >>> 0) + 1 : 0;
   }
+  /** the text of square n, or null where nobody has been. A square that has not changed keeps its text */
+  square(n) {
+    const W = PS / TILE, tj = Math.floor(n / W), ti = n % W, kept = this.kept ??= new Map(), mark = this.mark(tj, ti), old = kept.get(n); if (!mark) { kept.delete(n); return null; } if (old && old.mark === mark) return old.text;
+    const t = new Uint8Array(TILE * TILE * 5); for (let j = 0; j < TILE; j++) for (let i = 0; i < TILE; i++) { const q = (tj * TILE + j) * PS + ti * TILE + i, o = (j * TILE + i) * 5; if (this.px[q * 4 + 3] || this.who[q]) { for (let c = 0; c < 4; c++) t[o + c] = this.px[q * 4 + c]; t[o + 4] = this.who[q]; } }
+    const text = b64(t); kept.set(n, { mark, text }); return text;
+  }
+  /** one square a frame is made ready ahead of time, so that saving never holds up the game */
+  tidy() { this.square(this.turn = ((this.turn ?? -1) + 1) % (PS / TILE) ** 2); }
+  /** only the squares somebody has been to: a new island saves as nearly nothing, and a full one stays small */
+  save() { const tiles = {}; for (let n = 0; n < (PS / TILE) ** 2; n++) { const t = this.square(n); if (t) tiles[n] = t; } return { size: PS, tiles }; }
   load(s) {
     if (!s) return false; const put = (q, src, o, who) => { if (!src[o + 3] && !who) return; for (let c = 0; c < 4; c++) this.px[q * 4 + c] = src[o + c]; this.who[q] = who; };
     if (s.tiles) { // v2

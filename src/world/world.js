@@ -207,7 +207,7 @@ export class World {
 
   // ---------------------------------------------------------------- baking
   /** the ground picture and the meadow mask: all of it, or only rows v0..v1 */
-  bake(v0, v1) { return bakeGround(this.T, this.props, PROPS, v0, v1); }
+  bake(v0, v1) { return bakeGround(this.T, this.props, PROPS, this.solids, v0, v1); }
   glowAt(x, z, y = null) { let g = 0; for (const l of this.lampsNear(x, z)) { if (y !== null && Math.abs(l[1] - y) > 24) continue; const dx = l[0] - x, dz = l[2] - z, d = dx * dx + dz * dz; if (d < 121) g = Math.max(g, (1 - Math.sqrt(d) / 11) ** 1.6); } return g; }
   lampsNear(x, z) { // lamps sorted into 16 m squares once: asking every lamp for every vertex took seconds on the larger map
     const C = 16, n = SIZE / C; if (this.lampN !== this.lamps.length) { this.lampN = this.lamps.length; this.lampBy = new Map(); for (const l of this.lamps) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (Math.floor((l[2] + HALF) / C) + a) * n + Math.floor((l[0] + HALF) / C) + b; if (!this.lampBy.has(k)) this.lampBy.set(k, []); this.lampBy.get(k).push(l); } }
@@ -228,7 +228,7 @@ export class World {
       const x0 = cx * CHUNK - HALF + 16, z0 = cz * CHUNK - HALF + 16, lods = []; let top = hi, low = lo, rad = land ? CHUNK * 0.72 : 1, far = 0;
       for (let d = 0; d < 3; d++) {
         const m = new MeshBuilder();
-        if (land) this.meshTerrain(m, cx, cz, 1 << d);
+        if (land) this.meshTerrain(m, cx, cz, d === 1 && this.paved(cx, cz) ? 1 : 1 << d, d < 2);
         const ground = m.i.length; // ground first, then props: the keyhole only ever cuts props
         m.set({ ground: 0 }); far = ground;
         const build = (p) => {
@@ -260,17 +260,22 @@ export class World {
     for (const P of parts) { data.set(P.data, a); a += P.data.length; index.set(P.index, b); b += P.index.length; }
     return { data, index, chunks, verts: vtx };
   }
+  /** does the edge of a road or a paved circle run through this chunk? Then its middle distance keeps the small triangles, or the kerb would zigzag */
+  paved(cx, cz) {
+    const look = this.look ??= survey(), T = this.T; for (let j = 0; j <= 32; j += 2) for (let i = 0; i <= 32; i += 2) { const x = cx * CHUNK - HALF + i, z = cz * CHUNK - HALF + j, h = T.height(x, z); if (h > -1 && Math.abs(look(x, z, h, 0, T.paveDist(x, z)).pave) < 2.5) return true; } return false;
+  }
   /**
    * The land of one chunk. Its corners carry what the ground is made of, where a prop has its colour:
    *   colour: r metres to the edge of the paving (0.5 is the edge, 12 m from 0 to 1) · g sand · b rock      material: sway how lush, gloss how wet, sparkle snow
    */
-  meshTerrain(m, cx, cz, st) {
+  meshTerrain(m, cx, cz, st, near = true) {
     const n = CHUNK / CELL / st, x0 = cx * CHUNK - HALF, z0 = cz * CHUNK - HALF, nrm = [0, 1, 0], base = m.count, w = n + 1, look = this.look ??= survey(), T = this.T;
     m.ao = null;
     const at = (i, j, drop) => {
       const x = x0 + i * st * CELL, z = z0 + j * st * CELL; T.normal(x, z, nrm);
       m.glow = this.glowAt(x, z); const h = T.H[(cz * CHUNK / CELL + j * st) * N + cx * CHUNK / CELL + i * st], o = look(x, z, h, 1 - nrm[1], T.paveDist(x, z));
-      m.set({ ground: 1, sway: o.grow, gloss: o.wet, sparkle: o.snow }).color([0.5 + o.pave / 12, o.sand, o.rock]);
+      if (!near) o.pave = 9; // big triangles cannot follow a road: far away the picture alone shows it
+      m.set({ ground: 1, sway: Math.max(0, o.grow), gloss: o.wet, sparkle: o.snow }).color([0.5 + o.pave / 12, o.sand, o.rock]);
       return m.v(x, h - drop, z, nrm[0], nrm[1], nrm[2]);
     };
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) at(i, j, 0);
