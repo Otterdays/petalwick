@@ -90,9 +90,9 @@ export default {
       let c;
       if (h < -0.15) c = blend(BEDC, BEDD, Math.min(1, -h / 1.4));
       else {
-        const row = Math.floor(cd / 0.95), u = along / 1.55 + row * 0.5, joint = Math.min(u - Math.floor(u), 1 - u + Math.floor(u)) * 1.55, edge = Math.min(cd / 0.95 - row, 1 - cd / 0.95 + row) * 0.95;
-        c = blend(QUAY, QUAY2, hash(Math.floor(u), row));
-        c = blend(c, MORTAR, Math.max(0, 1 - Math.min(joint, edge) / 0.3) * 0.62);
+        const row = Math.floor(cd / 1.05), u = along / 2.1 + row * 0.5, joint = Math.min(u - Math.floor(u), 1 - u + Math.floor(u)) * 2.1, edge = Math.min(cd / 1.05 - row, 1 - cd / 1.05 + row) * 1.05;
+        c = [QUAY, QUAY2, STONES[0], STONES[3]][Math.floor(hash(Math.floor(u), row) * 4)];
+        c = blend(c, MORTAR, Math.max(0, 1 - Math.min(joint, edge) / 0.42) * 0.9);
         if (h < 0.35) c = blend(c, BEDD, 0.45);
       }
       off.c = c; off.k = 1 - smooth(BANK + 0.1, BANK + 0.9, cd); off.grow = 1 - off.k; return off;

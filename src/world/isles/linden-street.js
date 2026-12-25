@@ -95,9 +95,9 @@ export const lindenjetty = { // put it at y = 0, its local z = 0 at 4.1 m from t
 export const STALL_KINDS = ['flowers', 'pretzels', 'toys', 'lanterns'];
 export const lindenstall = {
   shadows: [{ x: 0, z: 0, r: 2, h: 3, k: 0.45, solid: 1 }],
-  lamp: 2.3,
   solids: [{ x: 0, z: -0.05, hx: 1.5, hz: 0.55, y0: -1, y1: 1.05 }, ...[-1.55, 1.55].map((x) => ({ x, z: -0.55, r: 0.14, y0: -1, y1: 3 }))],
   build(m, d, v) {
+    m.glow *= 0.2; // lamplight, not a glare
     const kind = Math.floor(v * 4), main = [ROSE, BUTTER, TEAL, VIOLET][kind], T = 1.0;
     m.color(WOOD); block(m, 0, -0.3, 0, 3.0, 1.22, 1.1, 0.14, S(d, 2, 0, 0), { top: false });
     m.color(PLANK); block(m, 0, T - 0.1, 0.04, 3.2, 0.14, 1.34, 0.18, S(d, 2, 1, 0), { under: true });
@@ -261,23 +261,30 @@ export const lindengarland = {
   },
 };
 
-// ================================================================ the canal's stone edging: a rounded kerb at the water and one along the top
+// ================================================================ the canal's stone edging: flat kerbstones at the water and along the top
 // One prop for the whole loop, laid from the middle of the miller's island.
 export const lindenquay = {
   shadows: [], solids: [],
   build(m, d) {
-    const L = LOOP.len, step = S(d, 2.6, 5, 9);
+    const L = LOOP.len, step = S(d, 2.3, 5, 9);
     const gap = (x, z) => BRIDGE_GAPS.some(([u, v, r]) => Math.hypot(x - u, z - v) < r);
-    for (const side of [-1, 1]) for (const [off, y, r, col] of [[3.72, 0.06, 0.24, STONE], [5.62, BASE + 0.02, 0.19, STONE3]]) {
+    //          from the middle of the water, half width, top, how far the face drops, tone
+    for (const [off, half, y, drop, tone] of [[3.7, 0.3, 0.22, 0.6, STONE], [5.75, 0.34, BASE + 0.1, 0.3, STONE3]]) {
       if (d === 2 && off > 4) continue;
-      let run = [];
-      const flush = () => { if (run.length > 1) { m.color(col); m.tube(run, r, S(d, 6, 4, 3)); } run = []; };
-      for (let s = 0; s <= L + 0.01; s += step) {
-        const p = loopPoint(s), x = p[0] + p[3] * off * side, z = p[1] + p[4] * off * side;
-        if (gap(x, z) || Math.abs(canalAt(x, z)[0] - off) > 0.35 || (off > 4 && canalAt(x, z)[1] > 390)) { flush(); continue; }
-        run.push([x - CENTRE.x, y, z - CENTRE.z]);
+      for (const side of [-1, 1]) for (let i = 0, s = 0; s < L; s += step, i++) {
+        const at = (u, across) => { const p = loopPoint(u), r = (off + across) * side; return [p[0] + p[3] * r, p[1] + p[4] * r]; };
+        const end = Math.min(L, s + step), [cx, cz] = at((s + end) / 2, 0), [hit, along] = canalAt(cx, cz);
+        if (gap(cx, cz) || Math.abs(hit - off) > 0.45 || (off > 4 && along > 390)) continue;
+        const lift = (i % 3) * 0.012, top = y + lift, P = (u, k, h) => { const [x, z] = at(u, k * half); return [x - CENTRE.x, h, z - CENTRE.z]; };
+        const a = P(s + 0.04, -1, top), b = P(end - 0.04, -1, top), c = P(end - 0.04, 1, top), e = P(s + 0.04, 1, top);
+        m.color(i & 1 ? tone : mix(tone, C.blush, 0.22));
+        if (side > 0) m.quad(a, b, c, e); else m.quad(e, c, b, a);
+        if (d < 2) { // the faces towards the water and away from it
+          m.color(deep(tone, 0.14));
+          const fa = P(s + 0.04, -1, top - drop), fb = P(end - 0.04, -1, top - drop), fc = P(end - 0.04, 1, top - drop), fe = P(s + 0.04, 1, top - drop);
+          if (side > 0) { m.quad(fa, fb, b, a); m.quad(fc, fe, e, c); } else { m.quad(a, b, fb, fa); m.quad(c, e, fe, fc); }
+        }
       }
-      flush();
     }
   },
 };

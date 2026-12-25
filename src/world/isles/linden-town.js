@@ -44,6 +44,7 @@ export const lindenclock = {
     { x: -9.4, z: 2.6, r: 1.25, y0: -1, y1: 0.95, bounce: 1 }, // the big round drum: boing up to the balcony
   ],
   build(m, d) {
+    m.glow *= 0.35; // lamplight, not a glare
     const wall = hex('#FFE6D8'), wall2 = hex('#FFF1D2'), g = S(d, 24, 12, 8), B = TOWER.balconyY;
     m.color(STONE2); block(m, 0, -1.2, 0.3, 16.4, 1.65, 9.0, 0.6, S(d, 3, 1, 0));
     m.color(STONE3); if (d < 2) rect(m, -7.4, 0.05, 7.4, 0.2, 4.82);
@@ -184,9 +185,9 @@ export const lindentree = {
     if (d < 2) {
       for (let k = 0; k < S(d, 200, 36); k++) { // leaf sprigs and pale-gold linden flowers all over
         const y = 1 - 2 * ((k + 0.5) / S(d, 200, 36)), rr = Math.sqrt(1 - y * y), a = k * 2.39996, x = Math.cos(a) * rr, z = Math.sin(a) * rr, gold = k % 5 === 0;
-        if (gold) m.color(k % 10 ? hex('#FFF6C9') : hex('#FFE98E'), 0.2); else m.color(mix(greens[k % 4], hex('#FFF4A8'), y > 0 ? y * 0.4 : 0));
-        const R = 6.25 + Math.sin(k * 7.3) * 0.45, sz = gold ? S(d, 0.17, 0.34) : S(d, 0.42, 0.7);
-        gem(m, x * R, 10.9 + y * 3.95, z * R, sz, sz * 0.55, sz);
+        if (gold) m.color(k % 10 ? hex('#FFF6C9') : hex('#FFE98E'), 0.2); else m.color(y > 0.1 ? mix(greens[k % 4], hex('#FFF4A8'), y * 0.3) : mix(greens[k % 4], C.plum, 0.08 - y * 0.14));
+        const R = 6.0 + Math.sin(k * 7.3) * 0.45, sz = gold ? S(d, 0.13, 0.3) : S(d, 0.34, 0.6);
+        gem(m, x * R, 10.9 + y * 3.8, z * R, sz, sz * 0.8, sz);
       }
       if (d === 0) for (let k = 0; k < 22; k++) { // heart-shaped leaves dangling round the skirts
         const a = k * 0.83, r = 5.0 + (k % 5) * 0.34;
@@ -365,6 +366,7 @@ export const lindenwall = {
   solids: [{ x: 0, z: 0, hx: WALL_LEN / 2 + 0.05, hz: 1.2, y0: -1, y1: WALK, platform: 1 }, rail(0, 1.08, WALL_LEN / 2, 0.14, WALK)],
   solidsFor: (v) => (v > 0.5 ? [...lindenwall.solids, { x: v > 0.75 ? -WALL_LEN / 2 - 1.3 : WALL_LEN / 2 + 1.3, z: 0, r: 1.85, y0: -1, y1: 7 }] : lindenwall.solids),
   build(m, d, v) {
+    m.glow *= 0.35; // lamplight, not a glare
     const wall = hex('#EAD3E0'), L = WALL_LEN;
     m.color(STONE2); block(m, 0, -1.2, 0, L + 0.02, 1.9, 2.66, 0.1, S(d, 1, 0, 0));
     m.color(wall); m.box(0, 0.6, 0, L + 0.02, WALK - 0.6, 2.4);

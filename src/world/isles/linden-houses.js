@@ -52,6 +52,7 @@ export const lindengable = {
   shadows: houseShadow(3.9, 8), lamp: 2.2,
   solids: [bodySolid(5.6, 5.4, 4.7), ...roofSolids(5.6, 5.4, 4.7, 4.3)],
   build(m, d, v) {
+    m.glow *= 0.45; // lamplight, not a glare
     const p = paint(v, 0), w = 5.6, dd = 5.4, h = 4.7;
     body(m, d, w, dd, h, p.wall);
     faces(m, w, dd, (half, z, k) => {
@@ -93,6 +94,7 @@ export const lindendormer = {
   shadows: houseShadow(4.4, 7), lamp: 2.2,
   solids: [bodySolid(7.2, 5.0, 4.1), ...roofSolids(5.0, 7.2, 4.1, 3.8, { ry: Math.PI / 2 })],
   build(m, d, v) {
+    m.glow *= 0.45; // lamplight, not a glare
     const p = paint(v, 1), w = 7.2, dd = 5.0, h = 4.1;
     body(m, d, w, dd, h, p.wall);
     faces(m, w, dd, (half, z, k) => {
@@ -122,6 +124,7 @@ export const lindenoriel = {
   shadows: houseShadow(4.1, 8), lamp: 2.2,
   solids: [bodySolid(5.2, 4.6, 2.7), bodySolid(6.0, 5.5, 5.2, { y0: 2.6 }), ...roofSolids(6.0, 5.5, 5.2, 3.7)],
   build(m, d, v) {
+    m.glow *= 0.45; // lamplight, not a glare
     const p = paint(v, 2), w = 5.2, dd = 4.6, W2 = 6.0, D2 = 5.5, mid = 2.7, h = 5.2;
     body(m, d, w, dd, mid, mix(p.wall, STONE3, 0.55));
     m.color(p.wall); block(m, 0, mid, 0, W2, h - mid, D2, 0.14, S(d, 2, 1, 0), { top: false, under: true });
@@ -172,6 +175,7 @@ export const lindenturret = {
   shadows: houseShadow(4.2, 9), lamp: 2.2,
   solids: [bodySolid(5.4, 4.8, 4.1), { x: 2.6, z: 2.2, r: TR, y0: -1, y1: 6.5 }, ...roofSolids(4.8, 5.4, 4.1, 3.5, { ry: Math.PI / 2 })],
   build(m, d, v) {
+    m.glow *= 0.45; // lamplight, not a glare
     const p = paint(v, 3), w = 5.4, dd = 4.8, h = 4.1, g = S(d, 24, 10, 6);
     body(m, d, w, dd, h, p.wall);
     faces(m, w, dd, (half, z, k) => { frame(m, d, half, 0.5, 2.35, z, k & 1 ? [0] : [-0.2], k !== 0); frame(m, d, half, 2.35, h, z, [0]); });
@@ -208,6 +212,7 @@ export const lindenstep = {
   shadows: houseShadow(3.8, 8), lamp: 2.2,
   solids: [bodySolid(4.8, 6.0, 4.8), { x: 0, z: 2.8, hx: 1.95, hz: 0.25, y0: 4.7, y1: 6.5 }, { x: 0, z: 2.8, hx: 0.95, hz: 0.25, y0: 6.4, y1: 8.2 }, ...roofSolids(4.8, 5.6, 4.8, 3.4)],
   build(m, d, v) {
+    m.glow *= 0.45; // lamplight, not a glare
     const p = paint(v, 4), w = 4.8, dd = 6.0, h = 4.8;
     body(m, d, w, dd, h, p.wall);
     m.push(0, 0, -0.3); roof(m, d, { w, len: dd - 0.6, y: h, rise: 3.4, col: p.roof, wall: p.wall, over: 0.4, gover: 0.15 }); m.pop();

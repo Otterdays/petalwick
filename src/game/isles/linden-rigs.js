@@ -106,8 +106,13 @@ export function buildBoats(q = 1) {
       if (fine) for (const z of [-1.2, 1.2]) { use(M.gloss, bone, CREAM); m.push(s * 1.03, 0, z, s * Math.PI / 2); m.extrude(heartOutline(0.17, 12), 0.04, 0, 0.42, 0); m.pop(); }
     }
     // a curled swan-neck prow with a gold bauble, and a lantern on a crook at the stern
-    use(M.gloss, bone, hull).tube([[0, 1.05, 3.02], [0, 1.6, 3.38], [0, 2.12, 3.28], [0, 2.22, 2.94], [0, 1.98, 2.84]], 0.15, fine ? 8 : 5, 0.07);
-    use(M.gloss, bone, GOLD).ball(0, 1.95, 2.83, 0.15, 0.15, 0.15, fine ? 10 : 6, 6);
+    const white = mix(hull, W, 0.82); // a swan's neck and head at the prow
+    use(M.gloss, bone, white).tube([[0, 0.95, 3.0], [0, 1.45, 3.42], [0, 2.0, 3.36], [0, 2.3, 3.12]], 0.2, fine ? 9 : 5, 0.11);
+    use(M.gloss, bone, white).ball(0, 2.38, 3.2, 0.2, 0.19, 0.25, fine ? 12 : 7, fine ? 9 : 5);
+    use(M.gloss, bone, hex('#FFAE4F')).ball(0, 2.3, 3.47, 0.085, 0.065, 0.17, 8, 6);
+    for (const s of [-1, 1]) { use(M.gloss, bone, INK).ball(s * 0.145, 2.43, 3.33, 0.04, 0.052, 0.04, 6, 5); gem(use(M.glow, bone, W), s * 0.17, 2.455, 3.355, 0.014); }
+    use(M.gloss, bone, GOLD).lathe(0, 2.52, 3.16, [[0, 0.11], [0.13, 0.15], [0.14, 0.02]], 8, { capB: false });
+    for (const s of [-1, 1]) use(M.gloss, bone, white).loft([{ p: [s * 0.82, 0.78, 1.5], rx: 0.05, rz: 0.2 }, { p: [s * 1.1, 0.98, 0.3], rx: 0.06, rz: 0.34 }, { p: [s * 1.12, 1.02, -0.8], rx: 0.04, rz: 0.2 }, { p: [s * 1.06, 1.2, -1.5], rx: 0.01, rz: 0.03 }], fine ? 8 : 5);
     use(M.gloss, bone, hull).tube([[0, 1.05, -3.02], [0, 1.75, -3.3], [0, 2.25, -3.16], [0, 2.3, -2.82]], 0.11, fine ? 7 : 4, 0.06);
     use(M.glow, bone, GLOW).ball(0, 1.98, -2.82, 0.21, 0.25, 0.21, fine ? 10 : 6, fine ? 7 : 5);
     use(M.gloss, bone, WOOD).lathe(0, 2.18, -2.82, [[0, 0.16], [0.12, 0.02]], 8, { capB: false });
@@ -149,7 +154,7 @@ export function buildOdds(q = 1) {
   for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; for (const x of [-0.5, 0.5]) use(M.cloth, ODD_BONE.wheel, wood).tube([[x, 0, 0], [x, Math.sin(a) * (R - 0.45), Math.cos(a) * (R - 0.45)]], 0.085, fine ? 6 : 4); }
   for (let k = 0; k < 16; k++) { // paddles, each a little scoop
     const a = (k / 16) * TAU, P = (r, t, x) => [x, Math.sin(a + t) * r, Math.cos(a + t) * r];
-    use(M.cloth, ODD_BONE.wheel, k & 1 ? hex('#E8B49C') : hex('#CB8E80'));
+    use(M.cloth, ODD_BONE.wheel, k & 1 ? hex('#B97C72') : hex('#A2675F'));
     m.quad(P(R - 0.6, 0, -0.68), P(R - 0.6, 0, 0.68), P(R, 0.02, 0.68), P(R, 0.02, -0.68), true);
     m.quad(P(R, 0.02, -0.68), P(R, 0.02, 0.68), P(R + 0.06, 0.13, 0.68), P(R + 0.06, 0.13, -0.68), true);
   }

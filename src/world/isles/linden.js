@@ -43,11 +43,11 @@ const LAMPS = [ // x, z, towards x, z
 ];
 const TUBS = [ // x, z, v (above 0.66: a flower cart)
   [-10, -3, 0.9], [19.5, 7.5, 0.2], [2.8, -26.2, 0.35], [-11.5, -26.2, 0.6], [10, 27, 0.8], [-20, 24, 0.15],
-  [-33, -22, 0.45], [35, 14, 0.4], [4, 46.5, 0.2], [16.5, 43.5, 0.5],
+  [-33, -22, 0.45], [4, 46.5, 0.2], [16.5, 43.5, 0.5],
 ];
 const TREES = [ // the island's own blossoms and poplars, for green between the roofs
   ['swirl', -43, -13, 0.3], ['blossom', -45, -4, 0.1], ['blossom', -52, -33, 0.9],
-  ['swirl', 27, -50, 0.2], ['blossom', 52, -24, 0.65], ['swirl', -44, 40, 0.8],
+  ['swirl', 27, -50, 0.2], ['swirl', -44, 40, 0.8],
 ];
 const face = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
 
@@ -109,7 +109,7 @@ export function layout(world, put, star) {
   BRIDGES.forEach((b, k) => up(b.x, b.z, bridgeY[k] + BRIDGE.rise));
   for (const s of [22, 52, 92]) { const p = loopPoint(s); up(p[0] - p[3] * 0.5, p[1] - p[4] * 0.5, 0.35); } // over the water: catch these from a boat
   up(AT.tree[0] - 5.6, AT.tree[1] - 2.4, ground(...AT.tree) + 10.4);                 // over the springy cushion
-  up(AT.clock[0], AT.clock[1] + 4.2, ground(...AT.clock) + TOWER.balconyY);        // on the clock's balcony
+  up(AT.clock[0] + 2.9, AT.clock[1] + 4.2, ground(...AT.clock) + TOWER.balconyY);        // on the clock's balcony
   up(AT.clock[0] - 9.4, AT.clock[1] + 2.6, ground(...AT.clock) + 9.5);             // over the big drum
   up(AT.clock[0], AT.clock[1] - 7, ground(AT.clock[0], AT.clock[1] - 7));
   up(HILL.x - 4, HILL.z - 3, ground(HILL.x - 4, HILL.z - 3));

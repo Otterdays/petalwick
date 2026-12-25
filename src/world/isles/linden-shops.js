@@ -48,6 +48,7 @@ export const lindenbakery = {
   shadows: [{ x: 0, z: 0, r: 6.4, h: 9, solid: 1 }],
   lamp: 2.6, solids: BAKERY_SOLIDS,
   build(m, d) {
+    m.glow *= 0.5; // lamplight, not a glare
     const F = BAKERY.floor, out = hex('#FFE3B8'), inside = hex('#FFEFDA'), dado = hex('#E9A9B6');
     m.color(STONE2); block(m, 0, -0.9, 0, HW * 2 + 0.3, 0.9 + F - 0.03, HD * 2 + 0.3, 0.3, S(d, 2, 1, 0), { top: false });
     if (d < 2) { // a chequered floor
@@ -167,6 +168,7 @@ export const lindenmill = {
     { x: WHEEL_AT.x, z: 0, hx: 0.65, hz: 2.7, y0: -4, y1: 3.2 },
   ],
   build(m, d) {
+    m.glow *= 0.45; // lamplight, not a glare
     const wall = hex('#E3F0DC'), stone = hex('#E4CFD4');
     m.color(STONE2); block(m, 0, -3.2, 0, 6.6, 3.7, 6.2, 0.25, S(d, 2, 1, 0));
     m.color(stone); block(m, 0, 0.45, 0, 6.2, 2.55, 5.8, 0.3, S(d, 3, 1, 0), { top: false });
