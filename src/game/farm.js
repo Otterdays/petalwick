@@ -122,7 +122,7 @@ export class Farm {
     this.loop = makeLoop(); this.s = 0; this.v = 0; this.going = false; this.wait = 0; this.blocked = 0; this.rolled = 0; this.riders = 0;
     this.cow = { x: 0, y: 0, z: 0, yaw: 0, happy: 0, quiet: 0, phase: 0, head: 0 }; this.cart = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
     this.along();
-    this.hubs = [0, 1, 2, 3].map(() => [0, 0]); this.fall = new Float32Array(4); this.wade = new Float32Array(4);
+    this.hubs = Array.from({ length: 8 }, () => [0, 0]); this.fall = new Float32Array(8); this.wade = new Float32Array(8);
     this.treat = 0;
     this.nests = NESTS.map((n, k) => {
       const [x, z] = spotOf(this.coop, n.x, n.z);
