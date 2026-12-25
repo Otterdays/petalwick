@@ -276,7 +276,7 @@ test('the moon boat seats five, sails a whole round clear of everything, and com
     run(g, 0.5); t += 0.5;
     const [x, y, z] = boat.pos; far = Math.max(far, Math.hypot(x - boat.home[0], z - boat.home[2]));
     if (Math.hypot(x - boat.home[0], z - boat.home[2]) > 12) low = Math.min(low, y - 1.5 - Math.max(0, world.height(x, z)));
-    for (const s of world.solids) if (Math.hypot(x - s.x, z - s.z) < 30 && s.y1 > y - 1.4 && s.y0 < y + 2.5) assert.ok(!world.inside(s, x, z, 2), `the boat flies through something at ${(x - isle.x).toFixed(0)},${y.toFixed(0)},${(z - isle.z).toFixed(0)}`);
+    for (const s of world.solids) if (Math.hypot(x - s.x, z - s.z) < 30 && s.y1 > y - 1.4 && s.y0 < y + 2.5) assert.ok(!world.inside(s, x, z, 2), `the boat flies through something at ${(x - isle.x).toFixed(0)},${y.toFixed(0)},${(z - isle.z).toFixed(0)}: solid ${(s.x - isle.x).toFixed(1)},${(s.z - isle.z).toFixed(1)} r${s.r} ${s.hx} ${s.y0.toFixed(1)}..${s.y1.toFixed(1)}`);
     for (const { p } of kids) assert.ok(Math.hypot(p.x - x, p.y - y, p.z - z) < 4, 'a child fell out');
   }
   assert.ok(!boat.sailing && t > 40 && t < 100, `a round took ${t} s`); assert.ok(far > 60); assert.ok(low > 1.5, `flew too low: ${low.toFixed(1)}`);
@@ -288,13 +288,14 @@ test('the moon boat lets go cleanly: at home, in the air, by flying to a friend 
   tap(g, a.pad, 'back'); run(g, 2.5); onGround(a.p, 'hop off at the landing'); assert.equal(boat.seats.filter(Boolean).length, 4);
   run(g, 9); assert.ok(boat.sailing); run(g, 6);
   tap(g, b.pad, 'back'); assert.equal(b.p.mode, 'foot'); run(g, 16); onGround(b.p, 'hop off in mid-air');
-  tap(g, c.pad, 'find'); run(g, 4); assert.equal(c.p.mode, 'foot'); assert.ok(!boat.seats.includes(c.p));
-  g.leave(d.p); step(g); assert.ok(!boat.seats.includes(d.p));
+  g.leave(d.p); step(g); assert.ok(!boat.seats.includes(d.p)); assert.equal(boat.riders, 2);
   // a child who arrives while it is away floats straight up to it
   place(a.p, ...W2(DOCK.x + 1, DOCK.z)); run(g, 0.3); assert.equal(a.p.prompt?.text, 'Float up aboard'); tap(g, a.pad, 'use'); run(g, 2.5);
   assert.equal(a.p.mode, 'ride'); assert.ok(Math.hypot(a.p.x - boat.pos[0], a.p.z - boat.pos[2]) < 4, 'did not arrive aboard');
-  tap(g, a.pad, 'back'); tap(g, e.pad, 'back'); run(g, 40);
-  assert.equal(boat.riders, 0); assert.ok(!boat.sailing, 'an empty boat comes home'); onGround(e.p, 'last one off');
+  tap(g, a.pad, 'back'); tap(g, e.pad, 'back'); run(g, 16); onGround(a.p, 'hop off again');
+  // the last one flies to a friend straight from the seat
+  tap(g, c.pad, 'find'); run(g, 4); assert.equal(c.p.mode, 'foot'); assert.ok(!boat.seats.includes(c.p)); run(g, 40);
+  assert.equal(boat.riders, 0); assert.ok(!boat.sailing, 'an empty boat comes home'); for (const [k, q] of [e, c].entries()) onGround(q.p, 'last off ' + k);
 });
 test('a lone child is not kept waiting, and nothing is busy when nobody is near', () => {
   const g = makeGame(), { boat } = aboard(g, 1); run(g, 3.5); assert.ok(boat.sailing);

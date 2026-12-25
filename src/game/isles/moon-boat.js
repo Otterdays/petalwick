@@ -8,7 +8,7 @@ import { DOCK, VOYAGE } from '../../world/isles/moon-sites.js';
 import { getOn, getOff } from '../rides.js';
 import { SEATS, boatSkeleton } from './moon-meshes.js';
 
-const REST = 3.7;              // how high over the deck the boat waits: nobody walking bumps their head
+const REST = 4.1;              // how high over the deck the boat waits: nobody walking bumps their head
 const PACE = 6.2, HURRY = 13;  // m/s with children aboard, and coming home empty
 const WAIT = 7;                // seconds it waits for more friends before it sets off
 const BEAM = 1.5;              // seconds to float up a moonbeam

@@ -262,7 +262,7 @@ PROPS.mooncrystal = {
 export const DOCK_POSTS = [-2.3, -2.95, 2.95, 2.3].map((a) => at(a, DOCK.r - 0.35));
 PROPS.moondock = {
   shadows: [{ x: 0, z: 0, r: 4.4, h: 0.6, k: 0.25, solid: 1 }],
-  solids: [{ x: 0, z: 0, r: DOCK.r, y0: -1, y1: DOCK.deck, platform: 1 }, ...DOCK_POSTS.map(([x, z]) => ({ x, z, r: 0.22, y0: 0, y1: 2.6 }))],
+  solids: [{ x: 0, z: 0, r: DOCK.r, y0: -1, y1: DOCK.deck, platform: 1 }, ...DOCK_POSTS.map(([x, z]) => ({ x, z, r: 0.22, y0: 0, y1: 2.3 }))],
   build(m, d) {
     const g = S(d, 48, 26, 12), y = DOCK.deck;
     m.color(VIOLET); rev(m, 0, 0, [[-0.4, 4.4], [0.3, 4.38], [0.41, 4.24, PEARL], [y, 4.02, PEARL], [y, 2.6, SILVER], [y, 0.05, SILVER]], g);
@@ -272,12 +272,12 @@ PROPS.moondock = {
       for (let k = 0; k < 8; k++) { const [x, z] = at((k / 8) * TAU + 0.39, 3.0); m.color(k & 1 ? BUTTER : PEARL, 0.8).ball(x, y + 0.02, z, 0.2, 0.04, 0.2, 7, 4); }
     }
     for (const [x, z] of DOCK_POSTS) {
-      m.color(SILVER); rev(m, x, z, [[y - 0.05, 0.24], [y + 0.25, 0.12, PEARL], [2.3, 0.09, PEARL], [2.42, 0.18, LILAC]], S(d, 10, 6, 4));
-      m.color(MOONGLOW, 1).ball(x, 2.68, z, 0.25, 0.3, 0.25, S(d, 12, 8, 5), S(d, 8, 6, 4));
-      if (d < 2) { m.color(VIOLET); rev(m, x, z, [[2.9, 0.3], [3.0, 0.18], [3.2, 0.02]], S(d, 10, 6)); }
+      m.color(SILVER); rev(m, x, z, [[y - 0.05, 0.24], [y + 0.25, 0.12, PEARL], [1.95, 0.09, PEARL], [2.07, 0.18, LILAC]], S(d, 10, 6, 4));
+      m.color(MOONGLOW, 1).ball(x, 2.33, z, 0.25, 0.3, 0.25, S(d, 12, 8, 5), S(d, 8, 6, 4));
+      if (d < 2) { m.color(VIOLET); rev(m, x, z, [[2.55, 0.3], [2.65, 0.18], [2.85, 0.02]], S(d, 10, 6)); }
     }
     if (d < 2) {
-      const rail = (a0, a1, lift) => Array.from({ length: S(d, 13, 7) }, (_, k, n = S(d, 13, 7)) => { const t = k / (n - 1), [x, z] = at(a0 + (a1 - a0) * t, DOCK.r - 0.35); return [x, y + 0.95 + Math.sin(t * Math.PI) * lift, z]; });
+      const rail = (a0, a1, lift) => Array.from({ length: S(d, 13, 7) }, (_, k, n = S(d, 13, 7)) => { const t = k / (n - 1), [x, z] = at(a0 + (a1 - a0) * t, DOCK.r - 0.35); return [x, y + 0.8 + Math.sin(t * Math.PI) * lift, z]; });
       m.set({ gloss: 1 }).color(GOLD, 0.2).tube(rail(-2.95, -2.3, 0.15), 0.07, 5); m.tube(rail(2.3, 2.95, 0.15), 0.07, 5); m.set({ gloss: 0 });
     }
   },
