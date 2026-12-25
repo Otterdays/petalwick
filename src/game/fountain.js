@@ -10,7 +10,7 @@ const JETS = 8, DROPS = 26;     // nozzles round the rim, droplets a second (mor
 const WET = [0.80, 0.96, 1];
 
 export class Fountain {
-  constructor(game, at) { this.g = game; this.at = at; this.beat = 0; this.debt = 0; this.jet = 0; this.allT = 0; this.wade = new Float32Array(4); this.wishes = new Float32Array(4); }
+  constructor(game, at) { this.g = game; this.at = at; this.beat = 0; this.debt = 0; this.jet = 0; this.allT = 0; this.wade = new Float32Array(8); this.wishes = new Float32Array(8); }
 
   update(dt) {
     const g = this.g, o = this.at; if (!o) return; let close = false, inside = 0, up = 0;

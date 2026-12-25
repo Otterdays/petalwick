@@ -8,11 +8,11 @@ const make = () => { // the real game with a silent, blind stand-in for the GPU 
 };
 const step = (g, dt) => { g.clock.v += dt; g.update(dt); g.events.length = 0; return g.frame(16 / 9); };
 
-test('ten minutes of four children mashing buttons', () => {
-  const g = make(), r = rng(5), names = Object.keys(BTN).filter((n) => n !== 'menu' && n !== 'map'); const pads = [0, 1, 2, 3].map((k) => { const p = new Pad('t' + k, 'pad'); const q = g.join(p); q.ui = null; return p; }), seen = new Set(), modes = new Set(); let merged = 0;
+test('ten minutes of five children mashing buttons', () => {
+  const g = make(), r = rng(5), names = Object.keys(BTN).filter((n) => n !== 'menu' && n !== 'map'); const pads = [0, 1, 2, 3, 4].map((k) => { const p = new Pad('t' + k, 'pad'); const q = g.join(p); q.ui = null; return p; }), seen = new Set(), modes = new Set(); let merged = 0;
   const N = 10 * 60 * 20; for (let k = 0; k < N; k++) {
     const dt = r() < 0.02 ? 0.05 : 0.03 + r() * 0.02; for (const p of pads) { if (r() < 0.03) { const a = r() * 6.28, m = r(); p.x = Math.cos(a) * m; p.y = Math.sin(a) * m; p.cx = r() < 0.3 ? r() * 2 - 1 : 0; } for (const n of names) p.press(n, r() < (p.on[n] ? 0.85 : 0.02), dt); }
-    if (k % 160 === 0) { const p = g.players[(k / 160) % 4], W = world.wheel, spots = [...world.ponySpots, ...world.carSpots, ...world.clouds.map((c) => [c[0], c[2]]), [W.x + 1, W.z + 2], [-112, -100], [215, 0], [0, -140], [122, -98], ...world.npcSpots], [x, z] = spots[Math.floor(r() * spots.length)]; g.unride(p); p.comet = null; p.x = x; p.z = z; p.y = Math.max(-0.6, world.surface(x, z, 99)); }
+    if (k % 160 === 0) { const p = g.players[(k / 160) % 5], W = world.wheel, spots = [...world.ponySpots, ...world.carSpots, ...world.clouds.map((c) => [c[0], c[2]]), [W.x + 1, W.z + 2], [-112, -100], [215, 0], [0, -140], [122, -98], ...world.npcSpots], [x, z] = spots[Math.floor(r() * spots.length)]; g.unride(p); p.comet = null; p.x = x; p.z = z; p.y = Math.max(-0.6, world.surface(x, z, 99)); }
     const f = step(g, dt); if (g.views.merged) merged++;
     for (const p of g.players) { modes.add(p.mode); if (p.region >= 0) seen.add(p.region); assert.ok([p.x, p.y, p.z, p.yaw, ...p.cam.eye].every(Number.isFinite), `NaN at ${k}`); assert.ok(Math.hypot(p.x, p.z) < EDGE + 2, 'left the world'); if (p.mode === 'foot' && !p.comet) assert.ok(p.y > Math.max(-0.7, world.height(p.x, p.z)) - 0.6, `under the ground at ${k}: ${p.y} ${world.height(p.x, p.z)}`); }
     if (k % 50 === 0) { assert.ok(g.gfx.bones.every(Number.isFinite), 'bad bone'); assert.ok(f.views.every((v) => v.fr.every(Number.isFinite) && v.eye.every(Number.isFinite))); }
