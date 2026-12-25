@@ -88,12 +88,12 @@ export function halfAt(h, y) {
   if (y <= h.top + 1e-6) return h.w;
   const q = (y - h.top) / h.rise; return q < 1 ? h.w * Math.sqrt(1 - q * q) : 0;
 }
-const keys = (h) => (h.r ? [-1, -0.92, -0.71, -0.38, 0, 0.38, 0.71, 0.92, 1].map((t) => h.y + t * h.r)
-  : [h.base - 1e-4, h.base, ...[0, 0.38, 0.66, 0.85, 0.96, 1].map((t) => h.top + t * h.rise)]);
+const keys = (h) => (h.r ? [-1, -0.82, -0.45, 0, 0.45, 0.82, 1].map((t) => h.y + t * h.r)
+  : [h.base - 1e-4, h.base, ...[0, 0.5, 0.85, 1].map((t) => h.top + t * h.rise)]);
 /** one face of a wall standing on the line o + U * u, seen from side n, with holes left open */
 function sheetFace(m, o, U, n, L, y0, y1, holes, cell, colourAt, cuts) {
   let ys = [y0, y1, ...cuts.filter((y) => y > y0 && y < y1)];
-  const rows = Math.max(1, Math.ceil((y1 - y0) / (cell * 1.25)));
+  const rows = Math.max(1, Math.ceil((y1 - y0) / (cell * 1.2)));
   for (let k = 1; k < rows; k++) ys.push(y0 + ((y1 - y0) * k) / rows);
   for (const h of holes) for (const y of keys(h)) if (y > y0 && y < y1) ys.push(y);
   ys = ys.sort((a, b) => a - b).filter((y, k, all) => !k || y - all[k - 1] > 5e-5);
@@ -138,7 +138,7 @@ export function holeLine(h, y0, n = 24) {
 export function wall(m, d, { a, b, y0 = 0, y1, t = 0.3, front, back, holes = [], trim = GOLD, glass = false, cuts = [] }) {
   const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), U = [dx / L, dz / L], n = [-U[1], U[0]];
   const at = (u, y, off) => [a[0] + U[0] * u + n[0] * off, y, a[1] + U[1] * u + n[1] * off];
-  const cell = S(d, 0.66, 1.7, 40), cut = d < 2 ? holes : [];
+  const cell = S(d, 1.02, 2.3, 40), cut = d < 2 ? holes : [];
   for (const [side, paint] of [[1, front], [-1, back]]) {
     if (!paint) continue;
     const o = [a[0] + n[0] * side * t / 2, a[1] + n[1] * side * t / 2];
@@ -153,7 +153,7 @@ export function wall(m, d, { a, b, y0 = 0, y1, t = 0.3, front, back, holes = [],
   }
   if (d === 2) return;
   for (const h of holes) {
-    const pts = holeLine(h, y0, S(d, 28, 12));
+    const pts = holeLine(h, y0, S(d, 20, 10));
     const mid = h.r ? [h.u, h.y] : [h.u, (Math.max(y0, h.base) + h.top) / 2];
     m.color(h.r || h.base > y0 ? CREAM : pale(C.butter, 0.4), 0.15);
     for (let k = 0; k + 1 < pts.length; k++) { // the reveal: the thickness of the wall, seen inside the hole
@@ -165,7 +165,7 @@ export function wall(m, d, { a, b, y0 = 0, y1, t = 0.3, front, back, holes = [],
     m.set({ gloss: 0.6 }).color(trim, 0.2);
     for (const side of [1, -1]) {
       if (side > 0 ? !front : !back) continue;
-      m.tube(pts.map(([u, y]) => at(u, y, side * (t / 2 + 0.02))), h.r || h.base > y0 ? 0.11 : 0.14, S(d, 5, 3));
+      m.tube(pts.map(([u, y]) => at(u, y, side * (t / 2 + 0.02))), h.r || h.base > y0 ? 0.11 : 0.14, S(d, 4, 3));
     }
     m.set({ gloss: 0 });
     if (glass && (h.r || h.base > y0) && d === 0) { // glazing bars
@@ -179,13 +179,13 @@ export function wall(m, d, { a, b, y0 = 0, y1, t = 0.3, front, back, holes = [],
 // ---------------------------------------------------------------- shared furniture
 /** a soft round cushion, fat in the middle, sitting on y */
 export function cushion(m, x, y, z, r, h, col, d, button = true) {
-  m.color(col).lathe(x, y, z, [[0, r * 0.82, deep(col, 0.14)], [h * 0.28, r, col], [h * 0.68, r * 0.96, col], [h, r * 0.62, pale(col, 0.22)], [h * 0.93, 0.02, pale(col, 0.1)]], S(d, 16, 10, 6), { capB: false });
+  m.color(col).lathe(x, y, z, [[0, r * 0.82, deep(col, 0.14)], [h * 0.28, r, col], [h * 0.68, r * 0.96, col], [h, r * 0.62, pale(col, 0.22)], [h * 0.93, 0.02, pale(col, 0.1)]], S(d, 12, 8, 6), { capB: false });
   if (button && d === 0) m.color(GOLD, 0.15).ball(x, y + h * 0.96, z, 0.07, 0.05, 0.07, 6, 4);
 }
 /** a plump pillow: a squashed, pinched ball */
 export function pillow(m, x, y, z, w, h, dd, col, ry, d) {
   m.push(x, y, z, ry);
-  m.color(col).ball(0, h / 2, 0, w / 2, h / 2, dd / 2, S(d, 12, 8, 5), S(d, 8, 6, 4), (cp) => (cp > 0 ? mix(col, W, cp * 0.35) : mix(col, C.plum, -cp * 0.15)));
+  m.color(col).ball(0, h / 2, 0, w / 2, h / 2, dd / 2, S(d, 10, 7, 5), S(d, 6, 5, 4), (cp) => (cp > 0 ? mix(col, W, cp * 0.35) : mix(col, C.plum, -cp * 0.15)));
   if (d === 0) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) m.color(pale(col, 0.4)).ball(a * w * 0.36, h * 0.42, b * dd * 0.36, w * 0.1, h * 0.2, dd * 0.1, 5, 4);
   m.pop();
 }
@@ -194,8 +194,8 @@ export function fairyString(m, a, b, sag, n, d, cols = [GLOW]) {
   if (d > 1) return;
   const P = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - Math.sin(t * Math.PI) * sag, a[2] + (b[2] - a[2]) * t];
   if (d === 0) m.color(deep(C.lilac, 0.2)).tube(Array.from({ length: 9 }, (_, k) => P(k / 8)), 0.018, 3);
-  const c = S(d, n, Math.ceil(n / 2));
-  for (let k = 0; k < c; k++) { const p = P((k + 0.5) / c); m.color(cols[k % cols.length], 1).ball(p[0], p[1] - 0.07, p[2], 0.07, 0.09, 0.07, S(d, 6, 4), S(d, 4, 3)); }
+  const c = S(d, Math.ceil(n * 0.72), Math.ceil(n / 2));
+  for (let k = 0; k < c; k++) { const p = P((k + 0.5) / c); m.color(cols[k % cols.length], 1).ball(p[0], p[1] - 0.07, p[2], 0.07, 0.09, 0.07, S(d, 5, 4), 3); }
 }
 /** triangular flags on a sagging string */
 export function bunting(m, a, b, sag, n, d, size = 0.34) {
@@ -213,9 +213,9 @@ export function bunting(m, a, b, sag, n, d, size = 0.34) {
 export function planter(m, x, y, z, s, col, d) {
   m.color(col).lathe(x, y, z, [[0, 0.3 * s], [0.08 * s, 0.36 * s], [0.5 * s, 0.5 * s], [0.58 * s, 0.56 * s], [0.66 * s, 0.5 * s], [0.62 * s, 0.02]], S(d, 14, 9, 6), { capB: false });
   if (d === 2) return;
-  for (let k = 0; k < S(d, 7, 4); k++) {
+  for (let k = 0; k < S(d, 6, 4); k++) {
     const a = k * 2.4, r = k ? 0.3 * s : 0, h = 0.95 * s + (k ? 0 : 0.3 * s);
-    m.color(k & 1 ? LEAF : pale(LEAF, 0.25)).ball(x + Math.sin(a) * r, y + h - (k % 3) * 0.06 * s, z + Math.cos(a) * r, 0.3 * s, 0.32 * s, 0.3 * s, S(d, 8, 6), S(d, 6, 4));
-    if (k && d === 0) m.color(RAINBOW[k % 6], 0.2).ball(x + Math.sin(a + 0.3) * r * 1.8, y + h + 0.1 * s, z + Math.cos(a + 0.3) * r * 1.8, 0.1 * s, 0.09 * s, 0.1 * s, 6, 4);
+    m.color(k & 1 ? LEAF : pale(LEAF, 0.25)).ball(x + Math.sin(a) * r, y + h - (k % 3) * 0.06 * s, z + Math.cos(a) * r, 0.3 * s, 0.32 * s, 0.3 * s, S(d, 6, 5), S(d, 5, 4));
+    if (k && d === 0) m.color(RAINBOW[k % 6], 0.2).ball(x + Math.sin(a + 0.3) * r * 1.8, y + h + 0.1 * s, z + Math.cos(a + 0.3) * r * 1.8, 0.1 * s, 0.09 * s, 0.1 * s, 5, 3);
   }
 }

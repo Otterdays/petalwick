@@ -62,7 +62,7 @@ function shell(m, d, id, holesAt, ceil) {
     wall(m, d, { a, b, y1: h + 0.35, front: inside(id, h + 0.01, OUT[id]), back: flat(OUT[id]), cuts: CUTS[id], holes: holesAt(uOf, s), glass: true });
   }
   if (d < 2) { // ceiling, in squares small enough to shade softly
-    const nx = S(d, 8, 4), nz = Math.max(2, Math.round((r.z1 - r.z0) / S(d, 2, 4)));
+    const nx = S(d, 6, 3), nz = Math.max(2, Math.round((r.z1 - r.z0) / S(d, 2, 4)));
     m.color(ceil, 0.3);
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) flatQuad(m, -r.x + (2 * r.x * i) / nx, r.z0 + ((r.z1 - r.z0) * j) / nz, -r.x + (2 * r.x * (i + 1)) / nx, r.z0 + ((r.z1 - r.z0) * (j + 1)) / nz, h - 0.001, -1);
   }
@@ -75,8 +75,8 @@ function shell(m, d, id, holesAt, ceil) {
   m.set({ gloss: 0 });
   for (const s of [-1, 1]) {
     if (d < 2) {
-      const n = Math.round((r.z1 - r.z0) / S(d, 0.75, 1.5));
-      for (let k = 0; k <= n; k++) m.color(k & 1 ? CREAM : mix(C.blush, W, 0.2), 0.25).ball(s * (x + E + 0.02), h + 0.12, r.z0 + ((r.z1 - r.z0) * k) / n, 0.14, 0.24, S(d, 0.36, 0.72), S(d, 8, 5), S(d, 5, 3));
+      const n = Math.round((r.z1 - r.z0) / S(d, 1.05, 2.1));
+      for (let k = 0; k <= n; k++) m.color(k & 1 ? CREAM : mix(C.blush, W, 0.2), 0.25).ball(s * (x + E + 0.02), h + 0.12, r.z0 + ((r.z1 - r.z0) * k) / n, 0.14, 0.24, S(d, 0.5, 1), S(d, 6, 5), S(d, 4, 3));
     }
     for (const z of [r.z0 - E, r.z1 + E]) {
       m.color(CREAM, 0.25).lathe(s * (x + E), 0, z, [[0, 0.34], [0.3, 0.24], [h - 0.2, 0.2], [h + 0.1, 0.34], [h + 0.5, 0.3]], S(d, 10, 6, 4), { capB: false });
@@ -94,14 +94,15 @@ export function bedroom(m, d) {
   shell(m, d, 'bed', (u) => [round(u(-22.7), 2.6, 0.95), round(u(-16.6), 3.6, 0.95)], mix(C.lilac, C.plum, 0.5));
   if (d === 2) return;
   m.color(mix(C.lilac, W, 0.5), 0.2); floorGrid(m, d, R, 1.6);
+  if (d === 1) { for (const s of [-1, 1]) for (const y of [BUNK.low, BUNK.high]) { m.color(s < 0 ? C.sky : C.peach, 0.25); m.box(s * BUNK.x, y - 0.3, BUNK.z, BUNK.hx * 2, 0.3, BUNK.hz * 2); } return; }
   m.color(mix(C.blush, W, 0.3), 0.2); rug(m, 0, 0.012, PIT.z, circle(3.7, S(d, 40, 20)));
   m.color(mix(C.lilac, C.plum, 0.12), 0.25); ringFlat(m, 0, 0.024, PIT.z, 3.25, 3.5, S(d, 40, 20));
   if (d === 0) for (let k = 0; k < 12; k++) { const a = (k / 12) * TAU; m.color(k & 1 ? C.butter : CREAM, 0.4); rug(m, Math.sin(a) * 3.0, 0.03, PIT.z + Math.cos(a) * 3.0, starOutline(0.2, 0.09)); }
   // the pillow bounce pit: a soft fat rim, and pillows to the knees
   m.color(mix(C.rose, W, 0.3), 0.2).torus(0, 0.18, PIT.z, PIT.r, 0.3, S(d, 44, 22), S(d, 8, 5), 0, TAU, 'y');
   const r = rng(77), cols = [C.butter, C.blush, C.mint, C.sky, C.lilac, C.peach, CREAM];
-  for (let k = 0; k < S(d, 26, 14); k++) {
-    const a = k * 2.4, q = 0.46 * Math.sqrt(k + 0.4), x = Math.sin(a) * Math.min(2.05, q), z = PIT.z + Math.cos(a) * Math.min(2.05, q);
+  for (let k = 0; k < 22; k++) {
+    const a = k * 2.4, q = 0.5 * Math.sqrt(k + 0.4), x = Math.sin(a) * Math.min(2.05, q), z = PIT.z + Math.cos(a) * Math.min(2.05, q);
     pillow(m, x, 0.02 + r() * 0.1, z, 0.95, 0.34 + r() * 0.1, 0.72, cols[k % cols.length], r() * TAU, d);
   }
   // bunk beds on both sides, with a little stair up to the top
@@ -163,6 +164,12 @@ export function galley(m, d) {
   cross(m, d, -14.85, 'bed', 'galley');
   shell(m, d, 'galley', (u) => [round(u(-10.85), 2.95, 1.2)], mix(C.butter, W, 0.45));
   if (d === 2) return;
+  if (d === 1) {
+    m.color(CREAM, 0.2); floorGrid(m, d, R, 2);
+    for (const s of [-1, 1]) { m.color(mix(C.mint, W, 0.15), 0.2); m.box(s * 7.4, 0, -10.73, 1.2, 1.04, 5.9); }
+    m.color(mix(C.blush, W, 0.45), 0.25).cyl(0, 0, TABLE.z, TABLE.r, TABLE.y, 10);
+    return;
+  }
   const nx = S(d, 16, 6), nz = S(d, 8, 3); // checked tiles
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
     m.color((i + j) & 1 ? mix(C.mint, W, 0.35) : CREAM, 0.2);
@@ -293,7 +300,7 @@ export function hall(m, d) {
     if (d === 0) for (let k = 0; k < 9; k++) m.color(C.rose, 0.3).ball(x + Math.sin(k * 1.7) * 0.18, 0.5 + k * 0.36, BALCONY.z1 - 0.15 + Math.cos(k * 1.7) * 0.18, 0.07, 0.07, 0.07, 6, 4);
   }
   const rail = (ax, az, bx, bz2, y) => {
-    const L = Math.hypot(bx - ax, bz2 - az), n = Math.max(1, Math.round(L / S(d, 0.8, 1.6)));
+    const L = Math.hypot(bx - ax, bz2 - az), n = Math.max(1, Math.round(L / S(d, 1.0, 1.8)));
     for (let k = 0; k <= n; k++) { const x = lerp(ax, bx, k / n), z = lerp(az, bz2, k / n); m.color(CREAM, 0.25).lathe(x, y, z, [[0, 0.07], [0.2, 0.11], [0.45, 0.05], [0.78, 0.08]], S(d, 8, 5), { capB: false }); }
     m.set({ gloss: 0.9 }).color(GOLD, 0.35).tube([[ax, y + 0.85, az], [bx, y + 0.85, bz2]], 0.085, S(d, 7, 4)); m.set({ gloss: 0 });
   };
@@ -327,6 +334,7 @@ export function hall(m, d) {
       m.ball(line[0][0], line[0][1] + 0.08, line[0][2], 0.18, 0.18, 0.18, S(d, 10, 6), S(d, 7, 4)); m.set({ gloss: 0 });
     }
   }
+  if (d === 1) { for (const q of SOFAS) { m.color(q.col, 0.2); m.box(q.x, 0, q.z, 2.6, 0.6, 1.0); m.box(q.x, 0.6, q.z - q.face * 0.38, 2.6, 0.8, 0.3); } return; }
   SOFAS.forEach((q) => sofa(m, d, q));
   for (const [x, z, c] of [[-7.35, 0.0, C.rose], [7.35, 0.0, C.lilac], [-7.35, -5.9, C.mint], [7.35, -5.9, C.butter], [-3.0, 5.4, C.sky], [3.0, 5.4, C.peach]]) planter(m, x, 0, z, 0.95, c, d);
   // banners with the four friends' signs hang from the balcony
@@ -370,6 +378,7 @@ export function gameRoom(m, d) {
   m.color(CREAM, 0.35); rug(m, 0, 0.044, mz, circle(1.45, n >> 1));
   m.color(GOLD, 0.55); rug(m, 0, 0.056, mz, starOutline(1.15, 0.55));
   if (d === 0) for (const [x, z] of [[-5.9, mz - 4.2], [5.9, mz - 4.2], [-5.9, mz + 4.2], [5.9, mz + 4.2], [-6.2, mz], [6.2, mz]]) { m.color(C.butter, 0.5); rug(m, x, 0.018, z, starOutline(0.55, 0.26)); m.color(CREAM, 0.4); rug(m, x + 0.62, 0.02, z + 0.45, starOutline(0.2, 0.09)); }
+  if (d === 1) { for (const s of [-1, 1]) { m.color(s < 0 ? C.rose : C.sky, 0.25); m.box(s * 7.55, 0, mz, 0.8, 0.5, 11.2); } return; }
   // plump floor cushions all along the side walls, with taller back cushions behind
   for (const s of [-1, 1]) {
     const col = [C.rose, C.butter, C.mint, C.sky, C.lilac, C.peach];
@@ -386,7 +395,7 @@ export function gameRoom(m, d) {
     for (let k = 0; k < 5; k++) {
       const a = k * 2.4, q = k ? 0.34 : 0, bx = x + Math.sin(a) * q, bz = z + Math.cos(a) * q, by = 3.3 + (k ? (k % 3) * 0.3 : 0.95);
       if (d === 0) m.color(CREAM, 0.3).tube([[x, 0.2, z], [bx, by - 0.45, bz]], 0.014, 3);
-      m.color(RAINBOW[(k + (x > 0 ? 2 : 0) + (z > mz ? 1 : 0)) % 6], 0.3).ball(bx, by, bz, 0.36, 0.44, 0.36, S(d, 14, 8), S(d, 10, 6));
+      m.color(RAINBOW[(k + (x > 0 ? 2 : 0) + (z > mz ? 1 : 0)) % 6], 0.3).ball(bx, by, bz, 0.36, 0.44, 0.36, S(d, 10, 7), S(d, 7, 5));
     }
     m.set({ gloss: 0 });
   }
@@ -403,11 +412,11 @@ export function gameRoom(m, d) {
   }
   // marquee arches of little bulbs round both doorways
   for (const [z, s] of [[R.z0 + 0.03, 1], [R.z1 - 0.03, -1]]) {
-    const w = DOOR.cross.w + 0.42, top = DOOR.cross.top, rise = DOOR.cross.rise + 0.42, c = S(d, 34, 18);
+    const w = DOOR.cross.w + 0.42, top = DOOR.cross.top, rise = DOOR.cross.rise + 0.42, c = S(d, 30, 16);
     for (let k = 0; k <= c; k++) {
       const u = k / c; let x, y;
       if (u < 0.3) { x = -w; y = 0.3 + (u / 0.3) * (top - 0.3); } else if (u > 0.7) { x = w; y = 0.3 + ((1 - u) / 0.3) * (top - 0.3); } else { const a = Math.PI - ((u - 0.3) / 0.4) * Math.PI; x = Math.cos(a) * w; y = top + Math.sin(a) * rise; }
-      m.color([GLOW, C.blush, C.sky, C.mint][k % 4], 1).ball(x, y, z + s * 0.04, 0.12, 0.12, 0.1, S(d, 7, 5), 4);
+      m.color([GLOW, C.blush, C.sky, C.mint][k % 4], 1).ball(x, y, z + s * 0.04, 0.12, 0.12, 0.1, 5, 3);
     }
     m.color(GOLD, 0.7).extrude(starOutline(0.62, 0.3), 0.14, 0, 5.6, z + s * 0.09);
     for (const q of [-1, 1]) m.color(C.butter, 0.7).extrude(starOutline(0.32, 0.15), 0.1, q * 1.1, 5.35, z + s * 0.07);
@@ -427,7 +436,7 @@ export function gameRoom(m, d) {
     m.color(GOLD, 0.4); for (const q of [-0.52, 0.52]) m.lathe(x, y + q - 0.05, z, [[0, 0.16], [0.1, 0.16]], S(d, 10, 6));
     if (d === 0) { m.color(CREAM, 0.6); m.torus(x, y, z, 0.48, 0.025, 16, 3, 0, TAU, 'y'); m.color(c, 0.6).tube([[x, y - 0.55, z], [x, y - 1.0, z]], 0.02, 3); m.ball(x, y - 1.05, z, 0.07, 0.1, 0.07, 6, 4); }
   }
-  for (const [a, b] of [[[-7.9, R.z0 + 0.1], [7.9, R.z1 - 0.1]], [[7.9, R.z0 + 0.1], [-7.9, R.z1 - 0.1]]]) fairyString(m, [a[0], 6.45, a[1]], [b[0], 6.45, b[1]], 0.75, 36, d, [GLOW, C.blush, C.sky, C.butter]);
+  for (const [a, b] of [[[-7.9, R.z0 + 0.1], [7.9, R.z1 - 0.1]], [[7.9, R.z0 + 0.1], [-7.9, R.z1 - 0.1]]]) fairyString(m, [a[0], 6.45, a[1]], [b[0], 6.45, b[1]], 0.75, 26, d, [GLOW, C.blush, C.sky, C.butter]);
   for (const x of [-7.88, 7.88]) bunting(m, [x, 6.2, R.z0 + 0.2], [x, 6.2, R.z1 - 0.2], 0.55, 22, d, 0.45);
 }
 
@@ -444,6 +453,7 @@ export function bridge(m, d) {
   if (d === 2) return;
   const planks = S(d, 14, 6);
   for (let k = 0; k < planks; k++) { m.color(k & 1 ? WOOD : mix(WOOD, WOOD2, 0.6), 0.2); flatQuad(m, -7.15 + (14.3 * k) / planks, R.z0 - E, -7.15 + (14.3 * (k + 1)) / planks, R.z1 + E, 0); }
+  if (d === 1) { m.color(mix(C.rose, W, 0.25), 0.2); m.box(4.55, 0, 24.45, 3, 1.08, 1); m.color(deep(C.lilac, 0.08), 0.2).cyl(HELM.x, 0, HELM.z + 0.25, 0.4, 1.6, 6); return; }
   // a compass rose to stand on
   const cz = 21.4, n = S(d, 40, 22);
   m.color(CREAM, 0.3); rug(m, 0, 0.012, cz, circle(2.2, n));

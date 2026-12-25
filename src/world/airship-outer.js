@@ -32,7 +32,7 @@ function decal(m, t, th, pts, lift, col, e, rings = 3) {
   }, n, rings, envOut);
 }
 function emblem(m, th, d) {
-  const n = S(d, 14, 9, 6), R = S(d, 3, 2, 1);
+  const n = S(d, 14, 8, 6), R = S(d, 2, 1, 1);
   const petal = (k, a, sx, sy, off) => {
     const c = Math.cos(a), s = Math.sin(a);
     return circle(1, n, 1, 1).map(([x, y]) => [c * off + x * sx * c - y * sy * s, s * off + x * sx * s + y * sy * c]);
@@ -84,7 +84,8 @@ export function balloon(m, d) {
     emblem(m, th, d);
   }
   if (d < 2) for (const [t, th, R] of STARS) for (const side of [th, TAU - th]) {
-    decal(m, t, side, starOutline(R, R * 0.48), 0.2, GOLD, 0.65, 2);
+    if (d === 1 && R < 0.7) continue;
+    decal(m, t, side, starOutline(R, R * 0.48), 0.2, GOLD, 0.65, S(d, 2, 1));
     if (d === 0) decal(m, t, side, starOutline(R * 0.5, R * 0.24), 0.25, CREAM, 0.8, 1);
   } else for (const [t, th, R] of STARS) if (R > 0.8) for (const side of [th, TAU - th]) decal(m, t, side, starOutline(R * 1.2, R * 0.6), 0.25, GOLD, 0.65, 1);
   // nose and tail
@@ -134,15 +135,15 @@ function struts(m, d) {
   for (const [z, h] of posts) for (const s of [-1, 1]) {
     const x = s * 6.2, t = (z - ENV.z) / (z < ENV.z ? ENV.b : ENV.f), top = envPoint(t, s > 0 ? 0.55 : TAU - 0.55, -0.3);
     m.set({ gloss: 0.8 }).color(GOLD, 0.3).tube([[x, h + 0.35, z], [lerp(x, top[0], 0.45), lerp(h, top[1], 0.55), z], top], S(d, 0.17, 0.17, 0.2), S(d, 6, 4, 3)).set({ gloss: 0 });
-    if (d === 0) { m.color(GOLD, 0.3).lathe(x, h + 0.3, z, [[0, 0.55], [0.18, 0.4], [0.5, 0.16]], 10); bowShape(m, x * 1.02, h + 1.1, z + 0.15, 0.55, ROSE, 1); }
+    if (d === 0) { m.color(GOLD, 0.3).lathe(x, h + 0.3, z, [[0, 0.55], [0.18, 0.4], [0.5, 0.16]], 8); if (h > 6.5) bowShape(m, x * 1.02, h + 1.1, z + 0.15, 0.55, ROSE, 2); }
   }
   if (d === 2) return;
   for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { // swags
-    const z0 = -24 + k * 8, th = s > 0 ? 0.95 : TAU - 0.95, n = S(d, 8, 4);
+    const z0 = -24 + k * 8, th = s > 0 ? 0.95 : TAU - 0.95, n = S(d, 6, 3);
     const P = (u) => { const z = z0 + u * 8, t = (z - ENV.z) / (z < ENV.z ? ENV.b : ENV.f), p = envPoint(t, th, 0.22); return [p[0], p[1] - Math.sin(u * Math.PI) * 1.5, p[2]]; };
     m.color(k & 1 ? ROSE : LILAC, 0.35);
     for (let i = 0; i < n; i++) { const a = P(i / n), b = P((i + 1) / n); m.quad(a, b, [b[0], b[1] + 0.5, b[2]], [a[0], a[1] + 0.5, a[2]], true); }
-    if (d === 0) { const p = P(0); bowShape(m, p[0] + s * 0.15, p[1], p[2], 0.6, ROSE, 1); }
+    if (d === 0 && k % 2 === 0) { const p = P(0); bowShape(m, p[0] + s * 0.15, p[1], p[2], 0.6, ROSE, 2); }
   }
 }
 
@@ -228,24 +229,34 @@ function planks(m, d, za, zb) {
   }
 }
 
+/** the parts of the deck's edge that lie between za and zb, each an unbroken line of points */
+function edgeRuns(pts, za, zb) {
+  const n = pts.length, inside = (k) => pts[k % n][1] >= za - 1e-6 && pts[k % n][1] < zb - 1e-6, runs = [];
+  let first = 0; while (first < n && inside(first)) first++;
+  for (let i = 0; i < n; i++) {
+    const k = (first + i) % n; if (!inside(k)) continue;
+    const last = runs[runs.length - 1];
+    if (last && last.next === k) { last.p.push(pts[(k + 1) % n]); last.next = (k + 1) % n; }
+    else runs.push({ p: [pts[k], pts[(k + 1) % n]], next: (k + 1) % n });
+  }
+  return runs.map((r) => r.p);
+}
 function railing(m, d, za, zb) {
-  const pts = deckEdge(S(d, 1.7, 3.4, 7), 0.14), n = pts.length;
-  if (d < 2) for (let k = 0; k < n; k++) {
-    const [x, z] = pts[k]; if (z < za - 1e-6 || z >= zb - 1e-6) continue;
-    const [bx, bz] = pts[(k + 1) % n];
-    m.color(CREAM, 0.2).lathe(x, 0, z, [[0, 0.13], [0.12, 0.08], [0.45, 0.12], [0.8, 0.07], [0.9, 0.1]], S(d, 8, 5), { capB: false });
-    m.set({ gloss: 0.9 }).color(GOLD, 0.3).tube([[x, 0.95, z], [bx, 0.95, bz]], 0.085, S(d, 6, 4));
-    m.color(k & 1 ? ROSE : BLUSH, 0.25).tube([[x, 0.55, z], [(x + bx) / 2, 0.42, (z + bz) / 2], [bx, 0.55, bz]], 0.035, 4);
-    if (d === 0 && k % 3 === 0) m.color(GOLD, 0.3).ball(x, 1.09, z, 0.13, 0.13, 0.13, 8, 5);
-    m.set({ gloss: 0 });
+  if (d < 2) for (const line of edgeRuns(deckEdge(S(d, 1.7, 3.4), 0.14), za, zb)) {
+    for (let k = 0; k + 1 < line.length; k++) {
+      const [x, z] = line[k];
+      m.color(CREAM, 0.2).lathe(x, 0, z, [[0, 0.13], [0.14, 0.075], [0.45, 0.115], [0.9, 0.07]], S(d, 6, 4), { capB: false });
+      if (d === 0 && k % 3 === 0) m.set({ gloss: 0.9 }).color(GOLD, 0.3).ball(x, 1.09, z, 0.13, 0.13, 0.13, 6, 4).set({ gloss: 0 });
+    }
+    m.set({ gloss: 0.9 }).color(GOLD, 0.3).tube(line.map(([x, z]) => [x, 0.95, z]), 0.085, S(d, 5, 3)).set({ gloss: 0 });
+    if (d === 0) {
+      const wave = line.flatMap(([x, z], k) => (k + 1 < line.length ? [[x, 0.56, z], [(x + line[k + 1][0]) / 2, 0.4, (z + line[k + 1][1]) / 2]] : [[x, 0.56, z]]));
+      m.color(BLUSH, 0.25).tube(wave, 0.038, 3);
+    }
   }
   // the golden edge of the deck
-  const line = deckEdge(S(d, 1.7, 3.4, 7), 0);
   m.set({ gloss: 0.8 }).color(GOLD, 0.4);
-  for (let k = 0; k < line.length; k++) {
-    const a = line[k], b = line[(k + 1) % line.length]; if (a[1] < za - 1e-6 || a[1] >= zb - 1e-6) continue;
-    m.tube([[a[0], d === 2 ? 0.35 : -0.02, a[1]], [b[0], d === 2 ? 0.35 : -0.02, b[1]]], S(d, 0.2, 0.22, 0.3), S(d, 6, 4, 3));
-  }
+  for (const line of edgeRuns(deckEdge(S(d, 1.7, 3.4, 7), 0), za, zb)) m.tube(line.map(([x, z]) => [x, d === 2 ? 0.35 : -0.02, z]), S(d, 0.2, 0.22, 0.3), S(d, 5, 3, 3));
   m.set({ gloss: 0 });
 }
 
@@ -338,13 +349,13 @@ export function liftBed(m, d) {
 }
 /** the launch flower: a great springy bloom that flings you up to the deck */
 export function launchFlower(m, d) {
-  const n = S(d, 30, 18, 10);
+  const n = S(d, 30, 18, 8);
   m.color(mix(LEAF, C.mint, 0.3)).lathe(0, 0, 0, [[-0.2, 3.1], [0.06, 3.0], [0.1, 0.05]], n);
   for (let k = 0; k < 9; k++) {
     const a = (k / 9) * TAU, P = (r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
     m.color(k & 1 ? ROSE : C.blush, 0.3).loft([
       { p: P(0.5, 0.2), rx: 0.5, rz: 0.18 }, { p: P(1.8, 0.45), rx: 1.05, rz: 0.17 }, { p: P(2.75, 0.95), rx: 0.75, rz: 0.13 }, { p: P(3.25, 1.7), rx: 0.08, rz: 0.04 },
-    ], S(d, 10, 7, 4));
+    ], S(d, 10, 7, 3));
     if (d < 2) m.color(LEAF).loft([{ p: P(0.8, 0.12), rx: 0.4, rz: 0.08 }, { p: P(2.6, 0.22), rx: 0.55, rz: 0.07 }, { p: P(3.7, 0.12), rx: 0.04, rz: 0.03 }], S(d, 8, 5));
   }
   m.set({ gloss: 0.5 }).color(BUTTER, 0.4).lathe(0, 0, 0, [[0.2, 1.45], [0.45, 1.4], [0.62, 1.0], [0.66, 0.05]], n);
@@ -358,14 +369,14 @@ export function launchFlower(m, d) {
 /** the helter-skelter: a rainbow chute wound down a candy pole. Local space: the pole stands at the origin */
 export function slide(m, d, low, floor) {
   // `low` = the ground at the end, ship space; `floor` = the deck's height above this prop's own ground
-  const pts = slidePath(low, S(d, 150, 70, 34)).map(([x, y, z]) => [x, y + floor, z + 41]);
+  const pts = slidePath(low, S(d, 96, 46, 13)).map(([x, y, z]) => [x, y + floor, z + 41]);
   const n = pts.length, frame = pts.map((p, k) => {
     const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
     return { p, r: [(b[2] - a[2]) / l, 0, -(b[0] - a[0]) / l] };
   });
   const prof = [[-1.45, 0.75], [-1.15, 0.12], [-0.55, -0.05], [0.55, -0.05], [1.15, 0.12], [1.45, 0.75]];
   const at = (f, [side, up]) => [f.p[0] + f.r[0] * side, f.p[1] + up, f.p[2] + f.r[2] * side];
-  const per = S(d, 3, 2, 2);
+  const per = S(d, 2, 1, 1);
   for (let k = 0; k + 1 < n; k++) {
     const col = RAINBOW[Math.floor(k / per) % 6];
     m.set({ gloss: 0.6 });
@@ -380,7 +391,7 @@ export function slide(m, d, low, floor) {
   // the pole, striped like a stick of candy, with a star on top and arms out to the chute
   const top = floor + 4.5, g = S(d, 16, 10, 7);
   m.color(CREAM, 0.15).lathe(0, -0.6, 0, [[0, 2.2], [0.8, 1.7], [1.3, 0.85], [top, 0.6]], g, { capB: false });
-  const stripes = S(d, 90, 44, 12), turns = top / 3.6;
+  const stripes = S(d, 66, 32, 9), turns = top / 3.6;
   for (let j = 0; j < S(d, 2, 1, 1); j++) m.color(ROSE, 0.3).tube(Array.from({ length: stripes + 1 }, (_, k) => {
     const u = k / stripes, a = u * turns * TAU + j * Math.PI, r = lerp(0.88, 0.63, u);
     return [Math.sin(a) * r, 0.8 + u * (top - 1.4), Math.cos(a) * r];

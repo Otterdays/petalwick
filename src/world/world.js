@@ -13,6 +13,7 @@ import { layoutFarm, farmClear } from './farm.js';
 import { layoutCastle } from './castle.js';
 import { layoutIsles } from './isles/index.js';
 import { layoutSky } from './sky.js';
+import { layoutAirship } from './airship.js';
 
 export const CHUNK = 32, CN = SIZE / CHUNK;
 const HC = 8, HN = SIZE / HC;
@@ -164,6 +165,7 @@ export class World {
     layoutCastle(this, star); // the rest of the castle round the palace
     layoutIsles(this, star); // the far isles, each from its own file
     layoutSky(this, star);   // everything high above
+    layoutAirship(this, star); // the great airship by the first island
   }
 
   // ---------------------------------------------------------------- physics queries
