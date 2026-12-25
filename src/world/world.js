@@ -46,10 +46,11 @@ export class World {
     return p;
   }
   addSolid(s) {
-    s.c = Math.cos(s.ry); s.sn = Math.sin(s.ry);
-    const R = s.r || Math.hypot(s.hx, s.hz); s.R = R; this.solids.push(s);
-    const a0 = clamp(Math.floor((s.x - R - 1 + HALF) / HC), 0, HN - 1), a1 = clamp(Math.floor((s.x + R + 1 + HALF) / HC), 0, HN - 1);
-    const b0 = clamp(Math.floor((s.z - R - 1 + HALF) / HC), 0, HN - 1), b1 = clamp(Math.floor((s.z + R + 1 + HALF) / HC), 0, HN - 1);
+    s.r ||= 0; s.hx ||= 0; s.hz ||= 0; s.ry ||= 0; s.c = Math.cos(s.ry); s.sn = Math.sin(s.ry);
+    const R = s.r || Math.hypot(s.hx, s.hz); s.R = R; if (!Number.isFinite(s.x + s.z + s.y0 + s.y1 + R)) { console.warn('a solid that is nowhere was left out', s); return; } this.solids.push(s);
+    const X = (s.r || Math.abs(s.c) * s.hx + Math.abs(s.sn) * s.hz) + 1.6, Z = (s.r || Math.abs(s.sn) * s.hx + Math.abs(s.c) * s.hz) + 1.6; // only the squares it really reaches: a long wall is not a big circle. 1.6 m of room for the widest thing that bumps into it, a car
+    const a0 = clamp(Math.floor((s.x - X + HALF) / HC), 0, HN - 1), a1 = clamp(Math.floor((s.x + X + HALF) / HC), 0, HN - 1);
+    const b0 = clamp(Math.floor((s.z - Z + HALF) / HC), 0, HN - 1), b1 = clamp(Math.floor((s.z + Z + HALF) / HC), 0, HN - 1);
     for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) this.hash[b * HN + a].push(s);
   }
   near(x, z) { return this.hash[clamp(Math.floor((z + HALF) / HC), 0, HN - 1) * HN + clamp(Math.floor((x + HALF) / HC), 0, HN - 1)]; }
