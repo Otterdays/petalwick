@@ -64,18 +64,20 @@ export class Line {
       return y;
     };
     let y = climb(need);
-    // stations are dead level: their stretch takes its own highest point, and the slopes are run again up to it
+    y = blur(blur(dilate(y, w * 2), w), w); // smooth, and never below what was asked for
+    // stations are dead level: each takes the highest point of its stretch, and the track eases down from it either way
+    const ease = 24, ramp = (d) => (d < ease ? grade * d * d / (2 * ease) : grade * (d - ease / 2));
     for (let pass = 0; pass < 3; pass++) {
       for (const L of levels) {
         const from = Math.round(L.from / ds), to = Math.round(L.to / ds); let top = -1e9;
-        for (let k = from - w * 3; k <= to + w * 3; k++) { const i = (k % n + n) % n; if (y[i] > top) top = y[i]; }
-        L.y = top; for (let k = from - w * 3; k <= to + w * 3; k++) need[(k % n + n) % n] = top;
+        for (let k = from - 8; k <= to + 8; k++) { const v = y[(k % n + n) % n]; if (v > top) top = v; }
+        L.y = top;
+        for (let k = from - n / 2 | 0; k <= to + n / 2; k++) { const i = (k % n + n) % n, v = top - ramp(Math.max(0, from - k, k - to) * ds); if (v > y[i]) y[i] = v; }
       }
-      y = climb(need);
     }
-    y = blur(blur(dilate(y, w * 2), w), w); // smooth, and never below what was asked for
+    const round = blur(y, 4); for (let i = 0; i < n; i++) y[i] = Math.max(need[i], round[i]);
+    for (const L of levels) for (let k = Math.round(L.from / ds); k <= Math.round(L.to / ds); k++) y[(k % n + n) % n] = L.y;
     this.Y.set(y);
-    for (const L of levels) { let top = -1e9; const from = Math.round(L.from / ds), to = Math.round(L.to / ds); for (let k = from; k <= to; k++) top = Math.max(top, y[(k % n + n) % n]); L.y = top; for (let k = from; k <= to; k++) this.Y[(k % n + n) % n] = top; }
     return this;
   }
 
