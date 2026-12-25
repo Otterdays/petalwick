@@ -2,15 +2,17 @@
 import { TAU, clamp, lerp } from '../core/math.js';
 import { mix, C } from '../brand.js';
 import { heartOutline, starOutline } from '../gfx/meshbuilder.js';
-import { bowShape, puff } from './props.js';
-import { W, CREAM, GOLD, GLOW, WOOD, WOOD2, BARK, LEAF, RAINBOW, pale, deep, S, face, unit, surface, picture, circle, rug, ringFlat, cushion, planter, fairyString, bunting } from './airship-kit.js';
+import { bowShape, puff, rbox } from './props.js';
+import { vaultY } from './airship-rooms.js';
+import { W, CREAM, GOLD, GLOW, WOOD, WOOD2, BARK, LEAF, RAINBOW, pale, deep, S, face, unit, surface, picture, circle, rug, ringFlat, cushion, pillow, planter, fairyString, bunting } from './airship-kit.js';
 import { ENV, envPoint, envProfile, deckHalf, deckEdge, ROOMS, WALL, STERN, PROW, BEAM, LAMPS, LAMP_H, LIFT, LAUNCH, slidePath } from './airship-plan.js';
 
 const ROSE = C.rose, BLUSH = pale(C.blush, 0.25), LILAC = pale(C.lilac, 0.28), MINT = pale(C.mint, 0.2), BUTTER = C.butter;
 
 // ================================================================ the balloon
 const envOut = (p) => [p[0], p[1] - ENV.y, (p[2] - ENV.z) * 0.22];
-const PANELS = [BUTTER, BLUSH, CREAM, LILAC, CREAM, MINT, MINT, CREAM, LILAC, CREAM, BLUSH, BUTTER];
+const UNDER = mix(C.butter, C.white, 0.45);
+const PANELS = [UNDER, BLUSH, CREAM, LILAC, CREAM, MINT, MINT, CREAM, LILAC, CREAM, BLUSH, UNDER];
 const along = (v) => -Math.cos(v * Math.PI); // closer rings toward the nose and tail
 
 /** a ring-shaped strip round the balloon between t0 and t1 */
@@ -49,13 +51,13 @@ const STARS = [[-0.62, 1.35, 1.1], [-0.42, 2.25, 0.75], [-0.5, 0.9, 0.6], [-0.3,
   [0.68, 1.65, 1.15], [0.58, 2.5, 0.5], [-0.72, 2.2, 0.5], [0.24, 2.75, 0.55], [-0.14, 2.55, 0.65], [0.78, 1.0, 0.45]];
 
 export function balloon(m, d) {
-  const nu = S(d, 5, 3, 2), nv = S(d, 40, 22, 12);
+  const nu = S(d, 5, 3, 2), nv = S(d, 36, 22, 12);
   for (let k = 0; k < 12; k++) {
     const base = PANELS[k], under = k === 0 || k === 11;
-    m.color(base, under ? 0.5 : 0.24);
+    m.color(base, under ? 0.95 : 0.3);
     surface(m, (u, v) => envPoint(along(v), ((k + u) * Math.PI) / 6), nu, nv, envOut, (u, v) => {
       const th = ((k + u) * Math.PI) / 6, c = Math.cos(th), mid = Math.sin(u * Math.PI);
-      let col = c > 0 ? mix(base, deep(base, 0.28), c * (under ? 0.2 : 0.55)) : mix(base, W, -c * 0.3);
+      let col = c > 0 ? mix(base, deep(base, 0.28), c * (under ? 0 : 0.45)) : mix(base, W, -c * 0.3);
       return d < 2 ? mix(deep(col, 0.08), col, Math.sqrt(mid)) : col;
     });
   }
@@ -68,7 +70,7 @@ export function balloon(m, d) {
     m.set({ gloss: 0.8 }).color(GOLD, 0.3);
     for (let k = 0; k < 12; k++) {
       const th = (k * Math.PI) / 6, n = S(d, 26, 11);
-      m.tube(Array.from({ length: n + 1 }, (_, i) => envPoint(along(0.04 + (i / n) * 0.92), th, 0.05)), S(d, 0.14, 0.17), S(d, 4, 3));
+      m.tube(Array.from({ length: n + 1 }, (_, i) => envPoint(along(0.04 + (i / n) * 0.92), th, 0.05)), S(d, 0.14, 0.17), 3);
     }
     m.set({ gloss: 0 });
   }
@@ -135,11 +137,11 @@ function fin(m, th, H, d) {
 /** golden stays from the cabin roofs up to the balloon, and pink swags along its belly */
 function struts(m, d) {
   if (d === 2) { m.color(GOLD, 0.35); }
-  const posts = [[-20.5, ROOMS.bed.h], [-11, ROOMS.galley.h], [0.5, ROOMS.hall.h], [12, ROOMS.game.h], [22, ROOMS.bridge.h]];
-  for (const [z, h] of posts) for (const s of [-1, 1]) {
-    const x = s * 6.2, t = (z - ENV.z) / (z < ENV.z ? ENV.b : ENV.f), top = envPoint(t, s > 0 ? 0.55 : TAU - 0.55, -0.3);
+  const posts = [[-20.5, 'bed'], [-11, 'galley'], [0.5, 'hall'], [12, 'game'], [22, 'bridge']];
+  for (const [z, id] of posts) for (const s of [-1, 1]) {
+    const x = s * 6.2, h = vaultY(id, x) - 0.35, t = (z - ENV.z) / (z < ENV.z ? ENV.b : ENV.f), top = envPoint(t, s > 0 ? 0.55 : TAU - 0.55, -0.3);
     m.set({ gloss: 0.8 }).color(GOLD, 0.3).tube([[x, h + 0.35, z], [lerp(x, top[0], 0.45), lerp(h, top[1], 0.55), z], top], S(d, 0.17, 0.17, 0.2), S(d, 6, 4, 3)).set({ gloss: 0 });
-    if (d === 0) { m.color(GOLD, 0.3).lathe(x, h + 0.3, z, [[0, 0.55], [0.18, 0.4], [0.5, 0.16]], 8); if (h > 6.5) bowShape(m, x * 1.02, h + 1.1, z + 0.15, 0.55, ROSE, 2); }
+    if (d === 0) { m.color(GOLD, 0.3).lathe(x, h + 0.3, z, [[0, 0.55], [0.18, 0.4], [0.5, 0.16]], 8); if (h > 7.5) bowShape(m, x * 1.02, h + 1.1, z + 0.15, 0.55, ROSE, 2); }
   }
   if (d === 2) return;
   for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { // swags
@@ -147,7 +149,7 @@ function struts(m, d) {
     const P = (u) => { const z = z0 + u * 8, t = (z - ENV.z) / (z < ENV.z ? ENV.b : ENV.f), p = envPoint(t, th, 0.22); return [p[0], p[1] - Math.sin(u * Math.PI) * 1.5, p[2]]; };
     m.color(k & 1 ? ROSE : LILAC, 0.35);
     for (let i = 0; i < n; i++) { const a = P(i / n), b = P((i + 1) / n); m.quad(a, b, [b[0], b[1] + 0.5, b[2]], [a[0], a[1] + 0.5, a[2]], true); }
-    if (d === 0 && k % 2 === 0) { const p = P(0); bowShape(m, p[0] + s * 0.15, p[1], p[2], 0.6, ROSE, 2); }
+    if (d === 0 && k % 2 === 0) { const p = P(0); m.color(GOLD, 0.5).ball(p[0] + s * 0.15, p[1] + 0.25, p[2], 0.3, 0.3, 0.3, 6, 4); }
   }
 }
 
@@ -158,7 +160,7 @@ const skin = (z, u, s, lift = 0) => {
   const w = deckHalf(z), a = (u * Math.PI) / 2;
   return [s * (w + lift) * Math.max(0, Math.cos(a)) ** 0.6, -0.04 - (keel(z) + lift) * Math.max(0, Math.sin(a)) ** 1.25, z];
 };
-const BANDS = [[0, 0.13, CREAM, 0.24], [0.13, 0.3, ROSE, 0.26], [0.3, 0.64, BLUSH, 0.2], [0.64, 0.92, LILAC, 0.2], [0.92, 1, BUTTER, 0.75]];
+const BANDS = [[0, 0.13, CREAM, 0.24], [0.13, 0.3, ROSE, 0.26], [0.3, 0.64, BLUSH, 0.2], [0.64, 0.92, LILAC, 0.2], [0.92, 1, mix(C.butter, C.white, 0.45), 1]];
 
 /** stations along z, closer together at the rounded ends */
 function stations(za, zb, ds) {
@@ -249,7 +251,7 @@ function railing(m, d, za, zb) {
   if (d < 2) for (const line of edgeRuns(deckEdge(S(d, 1.7, 3.4), 0.14), za, zb)) {
     for (let k = 0; k + 1 < line.length; k++) {
       const [x, z] = line[k];
-      m.color(CREAM, 0.2).lathe(x, 0, z, [[0, 0.13], [0.14, 0.075], [0.45, 0.115], [0.9, 0.07]], S(d, 6, 4), { capB: false });
+      m.color(CREAM, 0.2).lathe(x, 0, z, [[0, 0.13], [0.14, 0.075], [0.45, 0.115], [0.9, 0.07]], S(d, 5, 4), { capB: false });
       if (d === 0 && k % 3 === 0) m.set({ gloss: 0.9 }).color(GOLD, 0.3).ball(x, 1.09, z, 0.13, 0.13, 0.13, 6, 4).set({ gloss: 0 });
     }
     m.set({ gloss: 0.9 }).color(GOLD, 0.3).tube(line.map(([x, z]) => [x, 0.95, z]), 0.085, S(d, 5, 3)).set({ gloss: 0 });
@@ -279,13 +281,25 @@ function deckThings(m, d, za, zb) {
   if (d === 2) return;
   const here = (z) => z >= za && z < zb;
   for (const [z, col] of [[-23.2, C.peach], [-14.9, C.lilac], [-7, C.sky], [6.2, C.mint], [18.4, C.butter]]) for (const s of [-1, 1]) if (here(z)) planter(m, s * 8.85, 0, z, 1.05, col, d);
-  for (const [z, x] of [[-19.5, 8.3], [-11, 8.3], [12.3, 8.3]]) for (const s of [-1, 1]) if (here(z)) { // benches, backs to the wall
-    const c = s * (x + 0.65);
-    m.color(mix(C.sky, W, 0.2), 0.2).loft([{ p: [c, 0.32, z - 1.3], rx: 0.34, rz: 0.13 }, { p: [c, 0.32, z + 1.3], rx: 0.34, rz: 0.13 }], S(d, 12, 6));
-    m.color(CREAM, 0.2); for (const q of [-1.1, 1.1]) m.cyl(c, 0, z + q, 0.09, 0.26, S(d, 8, 5));
-    m.color(mix(ROSE, W, 0.25), 0.2).tube([[s * (x + 0.3), 0.85, z - 1.25], [s * (x + 0.3), 0.85, z + 1.25]], 0.17, S(d, 8, 5));
-    if (d === 0) for (const q of [-0.6, 0.6]) cushion(m, c, 0.42, z + q, 0.3, 0.17, q < 0 ? C.butter : C.blush, d, false);
+  for (const z of [-19.5, -11, 12.3]) for (const s of [-1, 1]) if (here(z)) bench(m, d, s, z);
+}
+/** a garden bench with its back to the cabin wall: rounded seat, curled arms, a heart in the back */
+function bench(m, d, s, z) {
+  const c = s * 9.0, back = s * 8.52, mint = mix(C.mint, C.white, 0.15);
+  m.color(mint, 0.28); rbox(m, c, 0.34, z, 0.86, 0.17, 2.5, { seg: S(d, 16, 10), bevel: 0.07 });
+  m.color(CREAM, 0.28);
+  for (const q of [-1.05, 1.05]) for (const x of [c - 0.3, c + 0.3]) m.lathe(x, 0, z + q, [[0, 0.11], [0.1, 0.06], [0.36, 0.08]], S(d, 8, 5), { capB: false });
+  const n = S(d, 12, 6), top = (t) => 1.05 + Math.sin(t * Math.PI) * 0.32;
+  m.color(mint, 0.28).tube(Array.from({ length: n + 1 }, (_, k) => [back, top(k / n), z - 1.18 + (2.36 * k) / n]), 0.09, S(d, 6, 4));
+  for (const q of [-0.95, -0.55, 0.55, 0.95]) m.color(CREAM, 0.3).cyl(back, 0.48, z + q, 0.05, top((q + 1.18) / 2.36) - 0.5, S(d, 6, 4));
+  m.color(C.rose, 0.4); picture(m, [back + s * 0.02, 0.92, z], [0, 0, 1], [0, 1, 0], [s, 0, 0], heartOutline(0.3, S(d, 18, 10)));
+  picture(m, [back - s * 0.02, 0.92, z], [0, 0, 1], [0, 1, 0], [-s, 0, 0], heartOutline(0.3, S(d, 18, 10)));
+  for (const q of [-1.22, 1.22]) {
+    m.set({ gloss: 0.8 }).color(GOLD, 0.35).tube([[back, 1.05, z + q], [c, 0.82, z + q], [c + s * 0.34, 0.78, z + q], [c + s * 0.34, 0.5, z + q]], 0.055, S(d, 5, 3));
+    if (d === 0) m.ball(c + s * 0.34, 0.8, z + q, 0.1, 0.1, 0.1, 6, 4);
+    m.set({ gloss: 0 });
   }
+  if (d === 0) pillow(m, c - s * 0.1, 0.5, z - 0.75, 0.55, 0.45, 0.22, C.butter, Math.PI / 2, d);
 }
 
 export function hullBow(m, d) {
@@ -351,8 +365,8 @@ export function liftBed(m, d) {
   const n = S(d, 40, 22, 12);
   m.color(mix(LEAF, C.mint, 0.5)).lathe(0, 0, 0, [[-0.2, 3.7], [0.05, 3.6], [0.09, 0.05]], n);
   m.color(CREAM, 0.15); ringFlat(m, 0, 0.11, 0, 2.95, 3.3, n);
-  for (let k = 0; k < S(d, 20, 10, 6); k++) {
-    const a = (k / S(d, 20, 10, 6)) * TAU, x = Math.sin(a) * 3.55, z = Math.cos(a) * 3.55;
+  for (let k = 0; k < S(d, 16, 10, 6); k++) {
+    const a = (k / S(d, 16, 10, 6)) * TAU, x = Math.sin(a) * 3.55, z = Math.cos(a) * 3.55;
     m.color(RAINBOW[k % 6], 0.25).ball(x, 0.16, z, 0.3, 0.2, 0.3, S(d, 9, 6, 4), S(d, 6, 4, 3));
   }
   m.color(BUTTER, 0.4); rug(m, 0, 0.12, 0, starOutline(1.0, 0.48));
@@ -371,7 +385,7 @@ export function launchFlower(m, d) {
     const a = (k / 9) * TAU, P = (r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
     m.color(k & 1 ? ROSE : C.blush, 0.3).loft([
       { p: P(0.5, 0.2), rx: 0.5, rz: 0.18 }, { p: P(1.8, 0.45), rx: 1.05, rz: 0.17 }, { p: P(2.75, 0.95), rx: 0.75, rz: 0.13 }, { p: P(3.25, 1.7), rx: 0.08, rz: 0.04 },
-    ], S(d, 10, 7, 3));
+    ], S(d, 10, 7, 4));
     if (d < 2) m.color(LEAF).loft([{ p: P(0.8, 0.12), rx: 0.4, rz: 0.08 }, { p: P(2.6, 0.22), rx: 0.55, rz: 0.07 }, { p: P(3.7, 0.12), rx: 0.04, rz: 0.03 }], S(d, 8, 5));
   }
   m.set({ gloss: 0.5 }).color(BUTTER, 0.4).lathe(0, 0, 0, [[0.2, 1.45], [0.45, 1.4], [0.62, 1.0], [0.66, 0.05]], n);
@@ -385,7 +399,7 @@ export function launchFlower(m, d) {
 /** the helter-skelter: a rainbow chute wound down a candy pole. Local space: the pole stands at the origin */
 export function slide(m, d, low, floor) {
   // `low` = the ground at the end, ship space; `floor` = the deck's height above this prop's own ground
-  const pts = slidePath(low, S(d, 96, 46, 13)).map(([x, y, z]) => [x, y + floor, z + 41]);
+  const pts = slidePath(low, S(d, 64, 36, 13)).map(([x, y, z]) => [x, y + floor, z + 41]);
   const n = pts.length, frame = pts.map((p, k) => {
     const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
     return { p, r: [(b[2] - a[2]) / l, 0, -(b[0] - a[0]) / l] };
@@ -407,7 +421,7 @@ export function slide(m, d, low, floor) {
   // the pole, striped like a stick of candy, with a star on top and arms out to the chute
   const top = floor + 4.5, g = S(d, 16, 10, 7);
   m.color(CREAM, 0.15).lathe(0, -0.6, 0, [[0, 2.2], [0.8, 1.7], [1.3, 0.85], [top, 0.6]], g, { capB: false });
-  const stripes = S(d, 66, 32, 9), turns = top / 3.6;
+  const stripes = S(d, 48, 28, 9), turns = top / 3.6;
   for (let j = 0; j < S(d, 2, 1, 1); j++) m.color(ROSE, 0.3).tube(Array.from({ length: stripes + 1 }, (_, k) => {
     const u = k / stripes, a = u * turns * TAU + j * Math.PI, r = lerp(0.88, 0.63, u);
     return [Math.sin(a) * r, 0.8 + u * (top - 1.4), Math.cos(a) * r];

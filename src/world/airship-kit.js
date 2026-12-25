@@ -93,7 +93,7 @@ const keys = (h) => (h.r ? [-1, -0.82, -0.45, 0, 0.45, 0.82, 1].map((t) => h.y +
 /** one face of a wall standing on the line o + U * u, seen from side n, with holes left open */
 function sheetFace(m, o, U, n, L, y0, y1, holes, cell, colourAt, cuts) {
   let ys = [y0, y1, ...cuts.filter((y) => y > y0 && y < y1)];
-  const rows = Math.max(1, Math.ceil((y1 - y0) / (cell * 1.2)));
+  const rows = Math.max(1, Math.ceil((y1 - y0) / (cell * 1.35)));
   for (let k = 1; k < rows; k++) ys.push(y0 + ((y1 - y0) * k) / rows);
   for (const h of holes) for (const y of keys(h)) if (y > y0 && y < y1) ys.push(y);
   ys = ys.sort((a, b) => a - b).filter((y, k, all) => !k || y - all[k - 1] > 5e-5);
@@ -135,16 +135,16 @@ export function holeLine(h, y0, n = 24) {
  * A wall from a to b ([x, z]). `front` is the colour seen from its left (the side cross(b - a, up) points to),
  * `back` from the other side; either may be left out. Holes are {u (metres from a), ...}.
  */
-export function wall(m, d, { a, b, y0 = 0, y1, t = 0.3, front, back, holes = [], trim = GOLD, glass = false, cuts = [] }) {
+export function wall(m, d, { a, b, y0 = 0, y1, t = 0.3, front, back, holes = [], trim = GOLD, glass = false, cuts = [], cutsBack = cuts }) {
   const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), U = [dx / L, dz / L], n = [-U[1], U[0]];
   const at = (u, y, off) => [a[0] + U[0] * u + n[0] * off, y, a[1] + U[1] * u + n[1] * off];
-  const cell = S(d, 1.02, 2.3, 40), cut = d < 2 ? holes : [];
+  const cell = S(d, 1.25, 2.5, 40), cut = d < 2 ? holes : [];
   for (const [side, paint] of [[1, front], [-1, back]]) {
     if (!paint) continue;
     const o = [a[0] + n[0] * side * t / 2, a[1] + n[1] * side * t / 2];
     const list = typeof paint === 'function' ? paint : () => [paint.c, paint.e || 0];
     m.color(...list(y0));
-    sheetFace(m, o, U, [n[0] * side, n[1] * side], L, y0, y1, cut, cell, list, d < 2 ? cuts : []);
+    sheetFace(m, o, U, [n[0] * side, n[1] * side], L, y0, y1, cut, cell, list, d < 2 ? (side > 0 ? cuts : cutsBack) : []);
     if (d === 2) for (const h of holes) { // far away a window is a warm patch
       if (!h.r && h.base <= y0) continue;
       const Y = h.r ? h.y : (h.base + h.top + h.rise) / 2, rx = h.r || h.w, ry = h.r || (h.top + h.rise - h.base) / 2;
@@ -162,7 +162,7 @@ export function wall(m, d, { a, b, y0 = 0, y1, t = 0.3, front, back, holes = [],
       let px = -ey / l, py = ex / l; if ((mid[0] - (u0 + u1) / 2) * px + (mid[1] - (v0 + v1) / 2) * py < 0) { px = -px; py = -py; }
       face(m, at(u0, v0, -t / 2), at(u1, v1, -t / 2), at(u1, v1, t / 2), at(u0, v0, t / 2), [U[0] * px, py, U[1] * px]);
     }
-    m.set({ gloss: 0.6 }).color(trim, 0.2);
+    m.set({ gloss: 0.6 }).color(trim, 0.42);
     for (const side of [1, -1]) {
       if (side > 0 ? !front : !back) continue;
       m.tube(pts.map(([u, y]) => at(u, y, side * (t / 2 + 0.02))), h.r || h.base > y0 ? 0.11 : 0.14, S(d, 4, 3));
@@ -178,15 +178,14 @@ export function wall(m, d, { a, b, y0 = 0, y1, t = 0.3, front, back, holes = [],
 
 // ---------------------------------------------------------------- shared furniture
 /** a soft round cushion, fat in the middle, sitting on y */
-export function cushion(m, x, y, z, r, h, col, d, button = true) {
-  m.color(col).lathe(x, y, z, [[0, r * 0.82, deep(col, 0.14)], [h * 0.28, r, col], [h * 0.68, r * 0.96, col], [h, r * 0.62, pale(col, 0.22)], [h * 0.93, 0.02, pale(col, 0.1)]], S(d, 12, 8, 6), { capB: false });
+export function cushion(m, x, y, z, r, h, col, d, button = false) {
+  m.color(col).lathe(x, y, z, [[0, r * 0.82, deep(col, 0.14)], [h * 0.28, r, col], [h * 0.68, r * 0.96, col], [h, r * 0.62, pale(col, 0.22)], [h * 0.93, 0.02, pale(col, 0.1)]], S(d, 10, 8, 6), { capB: false });
   if (button && d === 0) m.color(GOLD, 0.15).ball(x, y + h * 0.96, z, 0.07, 0.05, 0.07, 6, 4);
 }
 /** a plump pillow: a squashed, pinched ball */
 export function pillow(m, x, y, z, w, h, dd, col, ry, d) {
   m.push(x, y, z, ry);
-  m.color(col).ball(0, h / 2, 0, w / 2, h / 2, dd / 2, S(d, 10, 7, 5), S(d, 6, 5, 4), (cp) => (cp > 0 ? mix(col, W, cp * 0.35) : mix(col, C.plum, -cp * 0.15)));
-  if (d === 0) m.color(GOLD, 0.15).ball(0, h * 0.98, 0, 0.05, 0.035, 0.05, 5, 3);
+  m.color(col).ball(0, h / 2, 0, w / 2, h / 2, dd / 2, S(d, 9, 7, 5), S(d, 6, 5, 4), (cp) => (cp > 0 ? mix(col, W, cp * 0.35) : mix(col, C.plum, -cp * 0.15)));
   m.pop();
 }
 /** a string of tiny lamps hanging in a curve from a to b */

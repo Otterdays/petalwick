@@ -19,8 +19,8 @@ const top = (z) => ENV.y + ENV.ry * envProfile((z - ENV.z) / (z < ENV.z ? ENV.b 
 export const FLAGS = [[0, top(-12) + 3, -12], [0, top(3) + 3.6, 3], [0, top(17) + 3, 17], [-7.15, 8.9, 26.15], [7.15, 8.9, 26.15], [0, 3.3, 40.6], [-6.6, 5.0, -28], [6.6, 5.0, -28]];
 /** lanterns that hang by themselves under the hull and the balloon */
 export const HANGING = [
-  ...[-18, -6, 6, 18].flatMap((z) => [-1, 1].map((s) => [s * (deckHalf(z) * 0.62), -7.6 + (Math.abs(z) > 12 ? 1.2 : 0), z])),
-  ...[-20, -10, 2, 14, 24].flatMap((z) => [-1, 1].map((s) => { const p = envPoint((z - ENV.z) / (z < ENV.z ? ENV.b : ENV.f), s > 0 ? 0.42 : TAU - 0.42); return [p[0], p[1] - 1.1, p[2]]; })),
+  ...[-15, 0, 15].flatMap((z) => [-1, 1].map((s) => [s * (deckHalf(z) * 0.62), -7.6 + (Math.abs(z) > 12 ? 1.2 : 0), z])),
+  ...[-18, -4, 10, 22].flatMap((z) => [-1, 1].map((s) => { const p = envPoint((z - ENV.z) / (z < ENV.z ? ENV.b : ENV.f), s > 0 ? 0.42 : TAU - 0.42); return [p[0], p[1] - 1.1, p[2]]; })),
 ];
 /** bones: inner */
 export const BONE = { wheel: 0, bell: 1, lever: 4, chandelier: 6, spoon: 7, plate: 8, oven: 9, tile: 10, slice: 17, note: 22 };
@@ -62,7 +62,7 @@ export function buildOuter() {
 export function buildLamps() {
   const { m, use } = maker();
   const lamp = (x, y, z, r) => {
-    use(0, W, M.glow, 1).ball(x, y, z, r, r * 1.08, r, 8, 5);
+    use(0, W, M.glow, 1).ball(x, y, z, r, r * 1.08, r, 7, 5);
     use(0, GOLD, M.gloss).cyl(x, y - r * 1.2, z, r * 0.38, r * 0.2, 4, r * 0.5);
     m.cyl(x, y + r * 0.98, z, r * 0.5, r * 0.2, 4, r * 0.34);
   };
@@ -77,7 +77,7 @@ export function buildLamps() {
 export function buildInner() {
   const { m, use } = maker();
   // the ship's wheel, facing -z
-  use(BONE.wheel, WOOD, M.gloss).torus(0, 0, 0, 0.82, 0.1, 24, 6);
+  use(BONE.wheel, WOOD, M.gloss).torus(0, 0, 0, 0.82, 0.1, 20, 6);
   use(BONE.wheel, GOLD, M.gloss).torus(0, 0, -0.02, 0.62, 0.035, 18, 3);
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * TAU, c = Math.cos(a), s = Math.sin(a);
@@ -90,7 +90,7 @@ export function buildInner() {
   // three bells, each hanging from its own pivot
   for (let k = 0; k < 3; k++) {
     const b = BONE.bell + k;
-    use(b, GOLD, M.gloss).lathe(0, -0.72, 0, [[0, 0.4], [0.07, 0.36], [0.2, 0.27], [0.45, 0.22], [0.56, 0.12], [0.6, 0.02]], 14, { open: true });
+    use(b, GOLD, M.gloss).lathe(0, -0.72, 0, [[0, 0.4], [0.07, 0.36], [0.2, 0.27], [0.45, 0.22], [0.56, 0.12], [0.6, 0.02]], 12, { open: true });
     use(b, C.plum).ball(0, -0.72, 0, 0.09, 0.09, 0.09, 6, 5);
     use(b, [C.rose, C.mint, C.sky][k], M.gloss).cyl(0, -0.14, 0, 0.035, 0.18, 5);
     m.torus(0, -0.42, 0, 0.245, 0.035, 14, 4, 0, TAU, 'y');
@@ -145,7 +145,7 @@ export function buildInner() {
   TILES.forEach((t, k) => {
     const b = BONE.tile + k;
     use(b, mix(TILE_COL[k], W, 0.3), M.glow);
-    ringFlat(m, 0, 0, 0, t.r * 0.84, t.r * 1.03, 14);
+    ringFlat(m, 0, 0, 0, t.r * 0.84, t.r * 1.03, 12);
     use(b, GOLD, M.glow).extrude(starOutline(0.22, 0.1), 0.06, 0, 1.0, 0);
   });
   return m.packRigged();

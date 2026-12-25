@@ -13,11 +13,11 @@ const flat = (c, e = 0.2) => () => [c, e];
 
 // ---------------------------------------------------------------- how each room is painted inside
 const IN = {
-  bed: (y) => (y < 1.0 ? [mix(C.lilac, C.plum, 0.22), 0.22] : y < 1.2 ? [CREAM, 0.3] : [mix(C.lilac, W, 0.34), 0.24]),
-  galley: (y) => (y < 1.1 ? [mix(C.mint, W, 0.3), 0.22] : y < 1.3 ? [CREAM, 0.3] : [mix(C.butter, W, 0.62), 0.24]),
-  hall: (y) => (y < 1.1 ? [mix(C.rose, W, 0.42), 0.2] : y < 1.3 ? [GOLD, 0.35] : y < 5 ? [mix(C.peach, W, 0.68), 0.24] : [mix(C.blush, W, 0.6), 0.24]),
-  game: (y) => (y < 1.2 ? [mix(C.lilac, C.plum, 0.38), 0.22] : y < 1.4 ? [GOLD, 0.45] : y < 3.4 ? [mix(C.lilac, W, 0.22), 0.24] : y < 5 ? [mix(C.blush, W, 0.2), 0.26] : [mix(C.peach, W, 0.3), 0.28]),
-  bridge: (y) => (y < 1.0 ? [mix(C.sky, C.plum, 0.14), 0.22] : y < 1.2 ? [GOLD, 0.35] : [mix(C.sky, W, 0.5), 0.24]),
+  bed: (y) => (y < 1.0 ? [mix(C.lilac, C.plum, 0.1), 0.4] : y < 1.2 ? [CREAM, 0.45] : [mix(C.lilac, W, 0.4), 0.4]),
+  galley: (y) => (y < 1.1 ? [mix(C.mint, W, 0.3), 0.36] : y < 1.3 ? [CREAM, 0.45] : [mix(C.butter, W, 0.62), 0.38]),
+  hall: (y) => (y < 1.1 ? [mix(C.rose, W, 0.4), 0.36] : y < 1.3 ? [GOLD, 0.5] : y < 5 ? [mix(C.peach, W, 0.68), 0.38] : [mix(C.blush, W, 0.55), 0.38]),
+  game: (y) => (y < 1.2 ? [mix(C.lilac, C.rose, 0.3), 0.42] : y < 1.4 ? [GOLD, 0.6] : y < 3.4 ? [mix(C.lilac, W, 0.34), 0.45] : y < 5 ? [mix(C.blush, W, 0.34), 0.46] : [mix(C.peach, W, 0.42), 0.5]),
+  bridge: (y) => (y < 1.0 ? [mix(C.sky, C.lilac, 0.5), 0.36] : y < 1.2 ? [GOLD, 0.5] : [mix(C.sky, W, 0.5), 0.38]),
 };
 const CUTS = { bed: [1.0, 1.2], galley: [1.1, 1.3], hall: [1.1, 1.3, 5], game: [1.2, 1.4, 3.4, 5], bridge: [1.0, 1.2] };
 const inside = (id, above = 99, out = null) => (y) => (y > above ? [out, 0.2] : IN[id](y));
@@ -29,7 +29,7 @@ const round = (u, y, r) => ({ u, y, r });
 // ---------------------------------------------------------------- walls between the rooms and at both ends
 function endAft(m, d) {
   const z = ROOMS.bed.z0 - E, L = 2 * 8.3;
-  wall(m, d, { a: [-8.3, z], b: [8.3, z], y1: ROOMS.bed.h + 0.35, front: inside('bed'), back: flat(OUT.bed), cuts: CUTS.bed, holes: [door(L / 2, 'cross'), round(L / 2 - 5.2, 2.8, 1.25), round(L / 2 + 5.2, 2.8, 1.25)] });
+  wall(m, d, { a: [-8.3, z], b: [8.3, z], y1: ROOMS.bed.h + 0.35, front: inside('bed'), back: skirt('bed'), cuts: CUTS.bed, cutsBack: [1.15, 1.35], holes: [door(L / 2, 'cross'), round(L / 2 - 5.2, 2.8, 1.25), round(L / 2 + 5.2, 2.8, 1.25)] });
 }
 /** the wall at z between the room behind (a, stern side) and the room ahead (b) */
 function cross(m, d, z, a, b) {
@@ -45,7 +45,7 @@ function cross(m, d, z, a, b) {
 }
 function endFore(m, d) {
   const z = ROOMS.bridge.z1 + E, L = 2 * 7.3;
-  wall(m, d, { a: [7.3, z], b: [-7.3, z], y1: ROOMS.bridge.h + 0.35, front: inside('bridge'), back: flat(OUT.bridge), cuts: CUTS.bridge, holes: [{ u: L / 2, base: 1.0, w: 4.9, top: 3.3, rise: 1.8 }] });
+  wall(m, d, { a: [7.3, z], b: [-7.3, z], y1: ROOMS.bridge.h + 0.35, front: inside('bridge'), back: skirt('bridge'), cuts: CUTS.bridge, cutsBack: [1.15, 1.35], holes: [{ u: L / 2, base: 1.0, w: 4.9, top: 3.3, rise: 1.8 }] });
   if (d === 2) return;
   m.set({ gloss: 0.7 }).color(CREAM, 0.3);
   for (const x of [-1.65, 1.65]) m.tube([[x, 1.0, z], [x, 3.3 + 1.8 * Math.sqrt(1 - (x / 4.9) ** 2), z]], 0.09, S(d, 6, 4));
@@ -54,33 +54,85 @@ function endFore(m, d) {
   m.color(CREAM, 0.3); rbox(m, 0, 0.82, z - 0.14, 10.2, 0.2, 0.55, { seg: S(d, 16, 8), bevel: 0.07 });
 }
 
-/** both long side walls of a room, its ceiling, its roof and the icing round the outside */
-function shell(m, d, id, holesAt, ceil) {
+/** the outside of a room: a deeper skirt, a golden line, then its own pastel */
+const skirt = (id) => (y) => (y < 1.15 ? [deep(OUT[id], 0.16), 0.24] : y < 1.35 ? [GOLD, 0.45] : [OUT[id], 0.24]);
+const ROOF_RISE = { bed: 1.0, galley: 1.0, hall: 1.4, game: 1.2, bridge: 1.0 };
+/** the height of a room's rounded roof, x across */
+export const vaultY = (id, x) => { const r = ROOMS[id], X = r.x + WALL + 0.2; return r.h + 0.35 + ROOF_RISE[id] * Math.sqrt(Math.max(0, 1 - (x / X) ** 2)); };
+/** a striped candy roof arched from eave to eave, closed at both ends */
+function vault(m, d, id) {
+  const r = ROOMS[id], X = r.x + WALL + 0.2, za = r.z0 - 2 * E - 0.1, zb = r.z1 + 2 * E + 0.1, y0 = r.h + 0.35, H = ROOF_RISE[id];
+  const stripes = S(d, 9, 9, 5), seg = S(d, 3, 2, 1), col = [mix(OUT[id], C.rose, 0.22), CREAM];
+  const P = (t) => [-X * Math.cos(t * Math.PI), y0 + H * Math.sin(t * Math.PI)];
+  for (let k = 0; k < stripes; k++) {
+    m.color(col[k & 1], 0.26);
+    for (let i = 0; i < seg; i++) {
+      const [ax, ay] = P((k + i / seg) / stripes), [bx, by] = P((k + (i + 1) / seg) / stripes);
+      face(m, [ax, ay, za], [bx, by, za], [bx, by, zb], [ax, ay, zb], [-(by - ay), bx - ax, 0].map((v, _, n) => v / Math.hypot(n[0], n[1])));
+    }
+  }
+  const n = S(d, 18, 10, 6), arc = Array.from({ length: n + 1 }, (_, k) => P(1 - k / n));
+  for (const [z, s] of [[za, -1], [zb, 1]]) {
+    m.color(mix(OUT[id], W, 0.25), 0.3); picture(m, [0, y0, z], [1, 0, 0], [0, 1, 0], [0, 0, s], arc.map(([x, y]) => [x, y - y0]));
+    if (d === 2) continue;
+    m.set({ gloss: 0.8 }).color(GOLD, 0.4).tube(arc.map(([x, y]) => [x, y, z]), S(d, 0.14, 0.16), S(d, 5, 3));
+    m.ball(0, y0 + H + 0.14, z, 0.26, 0.3, 0.26, S(d, 8, 5), S(d, 6, 4)).set({ gloss: 0 });
+    m.color(C.rose, 0.4); picture(m, [0, y0 + H * 0.42, z + s * 0.03], [1, 0, 0], [0, 1, 0], [0, 0, s], (id === 'galley' || id === 'bed' ? heartOutline(0.38, S(d, 16, 10)) : starOutline(0.42, 0.2)));
+  }
+  if (d < 2) { m.set({ gloss: 0.8 }).color(GOLD, 0.4); for (const s of [-1, 1]) m.tube([[s * X, y0, za], [s * X, y0, zb]], 0.15, S(d, 5, 3)); m.tube([[0, y0 + H + 0.02, za], [0, y0 + H + 0.02, zb]], 0.09, S(d, 5, 3)); m.set({ gloss: 0 }); }
+}
+function flowerBox(m, d, s, x, y, z, w) {
+  m.color(C.peach, 0.3); m.box(x + s * 0.2, y - 0.3, z, 0.34, 0.28, w);
+  if (d > 0) return;
+  m.set({ gloss: 0.6 }).color(GOLD, 0.4).tube([[x + s * 0.38, y - 0.02, z - w / 2], [x + s * 0.38, y - 0.02, z + w / 2]], 0.04, 4).set({ gloss: 0 });
+  const n = Math.round(w / 0.36);
+  for (let k = 0; k < n; k++) {
+    const q = z - w / 2 + (w * (k + 0.5)) / n;
+    m.color(LEAF, 0.25).ball(x + s * 0.2, y + 0.02, q, 0.19, 0.13, 0.19, 6, 4);
+    m.color(RAINBOW[(k * 2) % 6], 0.35).ball(x + s * 0.3, y + 0.14 + (k & 1) * 0.06, q, 0.12, 0.11, 0.12, 6, 4);
+  }
+}
+function awning(m, d, s, x, y, z, w) {
+  const n = 6, sw = w / n;
+  for (let k = 0; k < n; k++) {
+    const z0 = z - w / 2 + k * sw;
+    m.color(k & 1 ? CREAM : C.rose, 0.35).quad([x, y + 0.55, z0], [x + s * 1.15, y, z0], [x + s * 1.15, y, z0 + sw], [x, y + 0.55, z0 + sw], true);
+    if (d === 0) m.ball(x + s * 1.15, y, z0 + sw / 2, 0.07, 0.2, sw / 2, 6, 4);
+  }
+  if (d === 0) { m.set({ gloss: 0.8 }).color(GOLD, 0.4); for (const q of [-1, 1]) m.tube([[x, y - 0.5, z + q * w / 2], [x + s * 1.1, y - 0.02, z + q * w / 2]], 0.05, 4); m.set({ gloss: 0 }); }
+}
+/** both long side walls of a room, its ceiling, its roof and the icing round the outside.
+ *  wins: round windows as [z, y, radius]; doorway: [z, kind] */
+function shell(m, d, id, wins, ceil, doorway = null) {
   const r = ROOMS[id], x = r.x + E, za = r.z0 - 2 * E, zb = r.z1 + 2 * E, h = r.h;
   for (const s of [-1, 1]) {
     const a = s > 0 ? [x, za] : [-x, zb], b = s > 0 ? [x, zb] : [-x, za], uOf = (z) => (s > 0 ? z - za : zb - z);
-    wall(m, d, { a, b, y1: h + 0.35, front: inside(id, h + 0.01, OUT[id]), back: flat(OUT[id]), cuts: CUTS[id], holes: holesAt(uOf, s), glass: true });
+    const holes = [...wins.map(([z, y, q]) => round(uOf(z), y, q)), ...(doorway ? [door(uOf(doorway[0]), doorway[1])] : [])];
+    wall(m, d, { a, b, y1: h + 0.35, front: inside(id, h + 0.01, OUT[id]), back: skirt(id), cuts: CUTS[id], cutsBack: [1.15, 1.35], holes, glass: true });
+    if (d === 2) continue;
+    const out = s * (x + E);
+    for (const [z, y, q] of wins) if (y < 4) flowerBox(m, d, s, out, y - q - 0.05, z, q * 1.7);
+    if (doorway) { const k = DOOR[doorway[1]]; awning(m, d, s, out, k.top + k.rise + 0.25, doorway[0], k.w * 2 + 1); }
+    for (let k = 0, z = r.z0 + 0.9; z < r.z1 - 0.5; z += 1.55, k++) { // little hearts and stars painted under the eaves
+      if (wins.some(([wz, y, q]) => Math.abs(wz - z) < q + 0.35 && y + q > h - 1.5) || (doorway && Math.abs(doorway[0] - z) < 2.8)) continue;
+      m.color(k & 1 ? C.butter : C.rose, 0.45); picture(m, [out + s * 0.012, h - 0.55, z], [0, 0, 1], [0, 1, 0], [s, 0, 0], k & 1 ? starOutline(0.24, 0.11) : heartOutline(0.22, S(d, 14, 9)));
+    }
   }
   if (d < 2) { // ceiling, in squares small enough to shade softly
     const nx = S(d, 6, 3), nz = Math.max(2, Math.round((r.z1 - r.z0) / S(d, 2, 4)));
-    m.color(ceil, 0.3);
+    m.color(ceil, 0.42);
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) flatQuad(m, -r.x + (2 * r.x * i) / nx, r.z0 + ((r.z1 - r.z0) * j) / nz, -r.x + (2 * r.x * (i + 1)) / nx, r.z0 + ((r.z1 - r.z0) * (j + 1)) / nz, h - 0.001, -1);
   }
-  // roof, a rim of icing round it, and candy columns at the corners
-  m.color(mix(OUT[id], C.rose, 0.16), 0.2);
-  flatQuad(m, -x - E, r.z0 - E, x + E, r.z1 + E, h + 0.35, 1);
-  const rim = [[-x - E, r.z0 - E], [x + E, r.z0 - E], [x + E, r.z1 + E], [-x - E, r.z1 + E]];
-  m.set({ gloss: 0.8 }).color(GOLD, 0.35);
-  for (let k = 0; k < 4; k++) { const [a, b] = [rim[k], rim[(k + 1) % 4]]; m.tube([[a[0], h + 0.35, a[1]], [b[0], h + 0.35, b[1]]], S(d, 0.17, 0.18, 0.25), S(d, 6, 4, 3)); }
-  m.set({ gloss: 0 });
+  vault(m, d, id);
+  // candy columns at the corners, and a scalloped eave
   for (const s of [-1, 1]) {
     if (d < 2) {
-      const n = Math.round((r.z1 - r.z0) / S(d, 1.2, 2.4));
-      for (let k = 0; k <= n; k++) m.color(k & 1 ? CREAM : mix(C.blush, W, 0.2), 0.25).ball(s * (x + E + 0.02), h + 0.12, r.z0 + ((r.z1 - r.z0) * k) / n, 0.14, 0.24, S(d, 0.5, 1), S(d, 6, 5), S(d, 4, 3));
+      const n = Math.round((r.z1 - r.z0) / S(d, 1.45, 2.8));
+      for (let k = 0; k <= n; k++) m.color(k & 1 ? CREAM : mix(C.blush, W, 0.2), 0.3).ball(s * (x + E + 0.04), h + 0.14, r.z0 + ((r.z1 - r.z0) * k) / n, 0.14, 0.24, S(d, 0.5, 1), S(d, 6, 5), S(d, 4, 3));
     }
     for (const z of [r.z0 - E, r.z1 + E]) {
-      m.color(CREAM, 0.25).lathe(s * (x + E), 0, z, [[0, 0.34], [0.3, 0.24], [h - 0.2, 0.2], [h + 0.1, 0.34], [h + 0.5, 0.3]], S(d, 10, 6, 4), { capB: false });
-      m.set({ gloss: 1 }).color(GOLD, 0.4).ball(s * (x + E), h + 0.72, z, 0.26, 0.3, 0.26, S(d, 10, 6, 4), S(d, 7, 5, 3)).set({ gloss: 0 });
+      m.color(CREAM, 0.3).lathe(s * (x + E), 0, z, [[0, 0.34], [0.3, 0.24], [h - 0.2, 0.2], [h + 0.1, 0.34], [h + 0.5, 0.3]], S(d, 10, 6, 4), { capB: false });
+      m.set({ gloss: 1 }).color(GOLD, 0.45).ball(s * (x + E), h + 0.72, z, 0.26, 0.3, 0.26, S(d, 10, 6, 4), S(d, 7, 5, 3)).set({ gloss: 0 });
     }
   }
 }
@@ -91,7 +143,7 @@ export const PIT = { x: 0, z: -19.6, r: 2.6 };
 export function bedroom(m, d) {
   warm(m, d); const R = ROOMS.bed;
   endAft(m, d);
-  shell(m, d, 'bed', (u) => [round(u(-22.7), 2.6, 0.95), round(u(-16.6), 3.6, 0.95)], mix(C.lilac, C.plum, 0.5));
+  shell(m, d, 'bed', [[-22.7, 2.6, 0.95], [-16.6, 3.6, 0.95]], mix(C.lilac, C.plum, 0.35));
   if (d === 2) return;
   m.color(mix(C.lilac, W, 0.5), 0.2); floorGrid(m, d, R, 1.6);
   if (d === 1) { for (const s of [-1, 1]) for (const y of [BUNK.low, BUNK.high]) { m.color(s < 0 ? C.sky : C.peach, 0.25); m.box(s * BUNK.x, y - 0.3, BUNK.z, BUNK.hx * 2, 0.3, BUNK.hz * 2); } return; }
@@ -101,8 +153,8 @@ export function bedroom(m, d) {
   // the pillow bounce pit: a soft fat rim, and pillows to the knees
   m.color(mix(C.rose, W, 0.3), 0.2).torus(0, 0.18, PIT.z, PIT.r, 0.3, S(d, 44, 22), S(d, 8, 5), 0, TAU, 'y');
   const r = rng(77), cols = [C.butter, C.blush, C.mint, C.sky, C.lilac, C.peach, CREAM];
-  for (let k = 0; k < 22; k++) {
-    const a = k * 2.4, q = 0.5 * Math.sqrt(k + 0.4), x = Math.sin(a) * Math.min(2.05, q), z = PIT.z + Math.cos(a) * Math.min(2.05, q);
+  for (let k = 0; k < 20; k++) {
+    const a = k * 2.4, q = 0.52 * Math.sqrt(k + 0.4), x = Math.sin(a) * Math.min(2.05, q), z = PIT.z + Math.cos(a) * Math.min(2.05, q);
     pillow(m, x, 0.02 + r() * 0.1, z, 0.95, 0.34 + r() * 0.1, 0.72, cols[k % cols.length], r() * TAU, d);
   }
   // bunk beds on both sides, with a little stair up to the top
@@ -162,7 +214,7 @@ export const STOOLS = [36, 108, 180, 252, 324].map((a) => [Math.sin((a * Math.PI
 export function galley(m, d) {
   warm(m, d); const R = ROOMS.galley;
   cross(m, d, -14.85, 'bed', 'galley');
-  shell(m, d, 'galley', (u) => [round(u(-10.85), 2.95, 1.2)], mix(C.butter, W, 0.45));
+  shell(m, d, 'galley', [[-10.85, 2.95, 1.2]], mix(C.butter, W, 0.45));
   if (d === 2) return;
   if (d === 1) {
     m.color(CREAM, 0.2); floorGrid(m, d, R, 2);
@@ -266,9 +318,15 @@ function sofa(m, d, s) {
 export function hall(m, d) {
   warm(m, d); const R = ROOMS.hall;
   cross(m, d, -6.85, 'galley', 'hall');
-  shell(m, d, 'hall', (u) => [door(u(SIDE_DOORS.hall), 'side'), round(u(-5.2), 2.2, 1.05), round(u(-1.2), 6.0, 1.2), round(u(SIDE_DOORS.hall), 6.35, 1.1)], mix(C.blush, W, 0.55));
+  shell(m, d, 'hall', [[-5.2, 2.2, 1.05], [-1.2, 6.0, 1.2], [SIDE_DOORS.hall, 6.35, 1.1]], mix(C.blush, W, 0.55), [SIDE_DOORS.hall, 'side']);
   if (d === 2) return;
   m.color(mix(CREAM, C.peach, 0.16), 0.2); floorGrid(m, d, R, 2);
+  if (d === 1) { // through a window from far off: the gallery, the map and the sofas are enough
+    m.color(mix(C.rose, W, 0.5), 0.3); m.box(0, BALCONY.y - 0.3, (BALCONY.z0 + BALCONY.z1) / 2, 16, 0.3, BALCONY.z1 - BALCONY.z0);
+    m.color(C.sky, 0.3); rug(m, MOSAIC.x, 0.02, MOSAIC.z, circle(MOSAIC.r, 10));
+    for (const q of SOFAS) { m.color(q.col, 0.3); m.box(q.x, 0, q.z, 2.6, 0.9, 0.9); }
+    return;
+  }
   m.color(mix(C.rose, W, 0.45), 0.2); ringFlat(m, MOSAIC.x, 0.012, MOSAIC.z, MOSAIC.r + 0.35, MOSAIC.r + 0.9, S(d, 56, 28));
   if (d === 0) for (let k = 0; k < 24; k++) { const a = (k / 24) * TAU; m.color(k & 1 ? GOLD : CREAM, 0.4); rug(m, MOSAIC.x + Math.sin(a) * (MOSAIC.r + 0.62), 0.024, MOSAIC.z + Math.cos(a) * (MOSAIC.r + 0.62), k & 1 ? starOutline(0.17, 0.08) : heartOutline(0.15, 12)); }
   // the map mosaic: a blue sea, golden causeways and seven isles
@@ -334,9 +392,8 @@ export function hall(m, d) {
       m.ball(line[0][0], line[0][1] + 0.08, line[0][2], 0.18, 0.18, 0.18, S(d, 10, 6), S(d, 7, 4)); m.set({ gloss: 0 });
     }
   }
-  if (d === 1) { for (const q of SOFAS) { m.color(q.col, 0.2); m.box(q.x, 0, q.z, 2.6, 0.6, 1.0); m.box(q.x, 0.6, q.z - q.face * 0.38, 2.6, 0.8, 0.3); } return; }
   SOFAS.forEach((q) => sofa(m, d, q));
-  for (const [x, z, c] of [[-7.35, 0.0, C.rose], [7.35, 0.0, C.lilac], [-7.35, -5.9, C.mint], [7.35, -5.9, C.butter], [-3.0, 5.4, C.sky], [3.0, 5.4, C.peach]]) planter(m, x, 0, z, 0.95, c, d);
+  for (const [x, z, c] of [[-7.35, -5.9, C.mint], [7.35, -5.9, C.butter], [-3.0, 5.4, C.sky], [3.0, 5.4, C.peach]]) planter(m, x, 0, z, 0.95, c, d);
   // banners with the four friends' signs hang from the balcony
   [[heartOutline(0.3, 16), C.rose], [starOutline(0.36, 0.17), C.gold], [circle(0.3, 18), C.lilac], [starOutline(0.36, 0.24, 4), C.mint]].forEach(([pts, col], k) => {
     const x = [-4.6, -3.45, 3.45, 4.6][k], y = BALCONY.y - 0.38, z = BALCONY.z1 + 0.05;
@@ -366,7 +423,7 @@ export function hall(m, d) {
 export function gameRoom(m, d) {
   warm(m, d); const R = ROOMS.game, mz = (R.z0 + R.z1) / 2;
   cross(m, d, 6.15, 'hall', 'game');
-  shell(m, d, 'game', (u) => [round(u(mz), 3.45, 2.05), round(u(8.25), 2.9, 0.8), round(u(16.35), 2.9, 0.8)], mix(C.lilac, C.plum, 0.42));
+  shell(m, d, 'game', [[mz, 3.45, 2.05], [8.25, 2.9, 0.8], [16.35, 2.9, 0.8]], mix(C.lilac, C.plum, 0.2));
   if (d === 2) return;
   // the floor: rings and a great star, all flat, so it is clear for play
   m.color(mix(C.lilac, W, 0.18), 0.22); floorGrid(m, d, R, 2);
@@ -382,8 +439,8 @@ export function gameRoom(m, d) {
   // plump floor cushions all along the side walls, with taller back cushions behind
   for (const s of [-1, 1]) {
     const col = [C.rose, C.butter, C.mint, C.sky, C.lilac, C.peach];
-    for (let k = 0; k < 11; k++) {
-      const z = R.z0 + 0.8 + k * 1.04;
+    for (let k = 0; k < 10; k++) {
+      const z = R.z0 + 0.85 + k * 1.15;
       cushion(m, s * 7.47, 0, z, 0.46, 0.34, col[(k + (s > 0 ? 3 : 0)) % 6], d);
       pillow(m, s * 7.82, 0.28, z, 0.92, 0.72, 0.3, pale(col[(k + (s > 0 ? 5 : 2)) % 6], 0.2), Math.PI / 2, d);
     }
@@ -392,7 +449,7 @@ export function gameRoom(m, d) {
   // balloon bouquets in the four corners
   for (const [x, z] of [[-7.4, R.z0 + 0.55], [7.4, R.z0 + 0.55], [-7.4, R.z1 - 0.55], [7.4, R.z1 - 0.55]]) {
     m.set({ gloss: 1 }).color(GOLD, 0.35).lathe(x, 0, z, [[0, 0.34], [0.16, 0.26], [0.2, 0.05]], S(d, 12, 7));
-    for (let k = 0; k < 5; k++) {
+    for (let k = 0; k < 4; k++) {
       const a = k * 2.4, q = k ? 0.34 : 0, bx = x + Math.sin(a) * q, bz = z + Math.cos(a) * q, by = 3.3 + (k ? (k % 3) * 0.3 : 0.95);
       if (d === 0) m.color(CREAM, 0.3).tube([[x, 0.2, z], [bx, by - 0.45, bz]], 0.014, 3);
       m.color(RAINBOW[(k + (x > 0 ? 2 : 0) + (z > mz ? 1 : 0)) % 6], 0.3).ball(bx, by, bz, 0.36, 0.44, 0.36, S(d, 10, 7), S(d, 7, 5));
@@ -410,9 +467,45 @@ export function gameRoom(m, d) {
       m.color(c, 0.55); picture(m, [s * (R.x - 0.012), dy, mz + dz], [0, 0, 1], [0, 1, 0], [-s, 0, 0], h ? heartOutline(q, S(d, 18, 10)) : starOutline(q, q * 0.47));
     }
   }
+  // velvet curtains tied back beside the great windows, under a scalloped pelmet
+  for (const s of [-1, 1]) {
+    const x = s * (R.x - 0.3);
+    for (const q of [-1, 1]) {
+      const z = mz + q * 2.75;
+      m.color(C.rose, 0.4).loft([
+        { p: [x, 0.15, z + q * 0.25], rx: 0.2, rz: 0.55 }, { p: [x, 1.7, z + q * 0.3], rx: 0.14, rz: 0.2 },
+        { p: [x, 3.2, z], rx: 0.2, rz: 0.55 }, { p: [x, 5.7, z - q * 0.2], rx: 0.2, rz: 0.75 },
+      ], S(d, 16, 8), { wave: (_, th) => [1 + 0.16 * Math.cos(th * 7)] });
+      m.set({ gloss: 1 }).color(GOLD, 0.55).torus(x, 1.7, z + q * 0.3, 0.25, 0.08, S(d, 14, 8), 4, 0, TAU, 'y');
+      if (d === 0) m.ball(x - s * 0.22, 1.45, z + q * 0.3, 0.1, 0.18, 0.1, 6, 5);
+      m.set({ gloss: 0 });
+    }
+    for (let k = 0; k < 7; k++) { // the pelmet
+      const z = mz - 3 + k;
+      m.color(k & 1 ? C.butter : C.rose, 0.45); picture(m, [s * (R.x - 0.52), 5.85, z], [0, 0, 1], [0, 1, 0], [-s, 0, 0], [[-0.5, 0.25], [-0.42, -0.2], [0, -0.42], [0.42, -0.2], [0.5, 0.25]]);
+    }
+    m.set({ gloss: 0.9 }).color(GOLD, 0.5).tube([[s * (R.x - 0.5), 6.12, mz - 3.6], [s * (R.x - 0.5), 6.12, mz + 3.6]], 0.11, S(d, 7, 4));
+    for (const q of [-3.6, 3.6]) m.ball(s * (R.x - 0.5), 6.12, mz + q, 0.22, 0.22, 0.22, S(d, 10, 6), S(d, 7, 4));
+    m.set({ gloss: 0 });
+    // gilded half columns divide the walls
+    for (const z of [mz - 5.0, mz + 5.0]) {
+      m.color(CREAM, 0.45).lathe(s * (R.x - 0.06), 0, z, [[0, 0.34], [0.25, 0.3], [0.4, 0.19], [5.6, 0.16], [5.85, 0.3], [6.05, 0.34]], S(d, 12, 7), { capB: false });
+      m.set({ gloss: 1 }).color(GOLD, 0.55);
+      for (const y of [0.4, 5.6]) m.torus(s * (R.x - 0.06), y, z, 0.2, 0.05, S(d, 14, 8), 4, 0, TAU, 'y');
+      m.set({ gloss: 0 });
+    }
+  }
+  // a great golden star hangs in the middle of the ceiling, with little ones round it
+  m.color(CREAM, 0.5).tube([[0, R.h - 0.05, mz], [0, 6.35, mz]], 0.025, 4);
+  for (const ry of [0, Math.PI / 2]) { m.push(0, 5.75, mz, ry); m.set({ gloss: 1 }).color(C.butter, 0.85).extrude(starOutline(0.75, 0.34), 0.14, 0, 0, 0).set({ gloss: 0 }); m.pop(); }
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * TAU, x = Math.sin(a) * 1.9, z = mz + Math.cos(a) * 1.9, y = 6.15 + (k & 1) * 0.3;
+    if (d === 0) m.color(CREAM, 0.5).tube([[x, R.h, z], [x, y + 0.2, z]], 0.01, 3);
+    m.push(x, y, z, a); m.color(RAINBOW[k], 0.85).extrude(starOutline(0.28, 0.13), 0.08, 0, 0, 0); m.pop();
+  }
   // marquee arches of little bulbs round both doorways
   for (const [z, s] of [[R.z0 + 0.03, 1], [R.z1 - 0.03, -1]]) {
-    const w = DOOR.cross.w + 0.42, top = DOOR.cross.top, rise = DOOR.cross.rise + 0.42, c = S(d, 30, 16);
+    const w = DOOR.cross.w + 0.42, top = DOOR.cross.top, rise = DOOR.cross.rise + 0.42, c = S(d, 24, 14);
     for (let k = 0; k <= c; k++) {
       const u = k / c; let x, y;
       if (u < 0.3) { x = -w; y = 0.3 + (u / 0.3) * (top - 0.3); } else if (u > 0.7) { x = w; y = 0.3 + ((1 - u) / 0.3) * (top - 0.3); } else { const a = Math.PI - ((u - 0.3) / 0.4) * Math.PI; x = Math.cos(a) * w; y = top + Math.sin(a) * rise; }
@@ -426,7 +519,7 @@ export function gameRoom(m, d) {
   for (const [r0, r1, col] of rings) { m.color(col, 0.4); r0 ? ringFlat(m, 0, R.h - 0.012 - (6.6 - r1) * 0.002, mz, r0, r1 > 6 ? 5.95 : r1, n, -1) : rug(m, 0, R.h - 0.03, mz, circle(r1, n >> 1), -1); }
   m.color(CREAM, 0.8); rug(m, 0, R.h - 0.045, mz, starOutline(1.45, 0.75, 8), -1);
   const s = rng(12);
-  for (let k = 0; k < S(d, 50, 20); k++) {
+  for (let k = 0; k < S(d, 36, 16); k++) {
     const x = (s() - 0.5) * 15.4, z = R.z0 + 0.3 + s() * (R.z1 - R.z0 - 0.6); if (Math.hypot(x, z - mz) < 5.9) continue;
     m.color(C.butter, 0.95); picture(m, [x, R.h - 0.012, z], [1, 0, 0], [0, 0, 1], [0, -1, 0], starOutline(0.13 + s() * 0.14, 0.08));
   }
@@ -449,7 +542,7 @@ export function bridge(m, d) {
   warm(m, d); const R = ROOMS.bridge;
   cross(m, d, 18.45, 'game', 'bridge');
   endFore(m, d);
-  shell(m, d, 'bridge', (u) => [door(u(SIDE_DOORS.bridge), 'wing'), round(u(24.9), 3.0, 0.8)], mix(C.sky, W, 0.25));
+  shell(m, d, 'bridge', [[24.9, 3.0, 0.8]], mix(C.sky, W, 0.25), [SIDE_DOORS.bridge, 'wing']);
   if (d === 2) return;
   const planks = S(d, 14, 6);
   for (let k = 0; k < planks; k++) { m.color(k & 1 ? WOOD : mix(WOOD, WOOD2, 0.6), 0.2); flatQuad(m, -7.15 + (14.3 * k) / planks, R.z0 - E, -7.15 + (14.3 * (k + 1)) / planks, R.z1 + E, 0); }
@@ -525,7 +618,7 @@ function sideSolids(id, doorZ, kind) {
   }
   return out;
 }
-const roofSolid = (id) => { const r = ROOMS[id]; return box(0, (r.z0 + r.z1) / 2, r.x + WALL, (r.z1 - r.z0) / 2 + WALL, r.h, r.h + 0.35, { platform: 1 }); };
+const roofSolid = (id) => { const r = ROOMS[id]; return box(0, (r.z0 + r.z1) / 2, r.x + WALL, (r.z1 - r.z0) / 2 + WALL, r.h, r.h + 0.95, { platform: 1 }); };
 const low = (x, z, hx, hz, y1) => box(x, z, hx, hz, Y0, y1, { platform: 1 });
 
 export const SOLIDS = {
@@ -567,7 +660,7 @@ export const SOLIDS = {
   ],
   bridge: [
     ...crossSolids(18.45, 8.3, ROOMS.game.h), ...sideSolids('bridge', SIDE_DOORS.bridge, 'wing'), roofSolid('bridge'),
-    ...run(-7.3, ROOMS.bridge.z1 + E, 7.3, ROOMS.bridge.z1 + E, E, Y0, ROOMS.bridge.h, PIECE),
+    ...run(-7.3, ROOMS.bridge.z1 + E, 7.3, ROOMS.bridge.z1 + E, E, Y0, ROOMS.bridge.h, 2.6), // short: the camera looks in through the window
     disc(HELM.x, HELM.z + 0.25, 0.55, Y0, 1.2),
     box(4.55, 24.45, 1.5, 0.52, Y0, 1.08),
     ...[-6.0, -3.2].map((x) => disc(x, 24.6, 0.3, Y0, 3.0)),
