@@ -152,7 +152,7 @@ function turret(m, d, x, y, z, r, h, roof, col = 'slate') {
 function gable(m, d, x, y, z, hx, hz, h, roof, { over = 0.75, wall = WALL, rose = true } = {}) {
   const [a, b, hi] = tones(roof), rows = S(d, 14, 6, 3), nx = S(d, 14, 6, 1), Z = (t) => (hz + over) * ((1 - t) * 0.9 + 0.1 * (1 - t) ** 4), X = hx + over * 0.6;
   for (const s of [1, -1]) for (let k = 0; k < rows; k++) { const t0 = k / rows, t1 = (k + 1) / rows, c = mix(k & 1 ? a : b, hi, t0 * 0.55), lip = d === 0 ? 0.1 : 0; m.color(c);
-    sheet(m, d === 0 ? 0 : 1, [x - s * X, y + t0 * h - 0.15, z + s * (Z(t0) + lip)], [s * X * 2, 0, 0], [0, t1 * h - t0 * h, s * (Z(t1) - Z(t0) - lip)], d === 0 ? nx : nx * 3, 1); }
+    sheet(m, d === 0 ? 0 : 1, [x - s * X, y + t0 * h - 0.15 - lip * 1.6, z + s * (Z(t0) + lip)], [s * X * 2, 0, 0], [0, t1 * h - t0 * h + lip * 1.6, s * (Z(t1) - Z(t0) - lip)], d === 0 ? nx : nx * 3, 1); }
   m.color(mix(b, C.plum, 0.3)); for (const s of [1, -1]) m.quad([x - s * X, y - 0.17, z + s * hz * 0.9], [x + s * X, y - 0.17, z + s * hz * 0.9], [x + s * X, y - 0.16, z + s * (hz + over)], [x - s * X, y - 0.16, z + s * (hz + over)], true); // under the eaves
   for (const s of [1, -1]) { m.push(x + s * hx, y, z, s * PI / 2); m.color(wall); const n = S(d, 8, 4, 2), pts = []; for (let k = 0; k <= n; k++) pts.push([Z(k / n) * 0.96, h * k / n * 0.985]); for (let k = n - 1; k >= 0; k--) pts.push([-Z(k / n) * 0.96, h * k / n * 0.985]); face(m, pts, 0);
     if (d < 2) for (const e of [1, -1]) { m.color(TRIM).tube(pts.slice(0, n + 1).map(([p, q]) => [e * p * 1.03, q - 0.1, over * 0.45]), 0.17, S(d, 8, 5)); }
@@ -267,7 +267,7 @@ function rail(m, d, pts, posts, h, col = GOLD) {
 // ---------------------------------------------------------------- inside the great hall
 function interior(m, d) {
   if (d > 1) return; const first = m.count; furnish(m, d);
-  for (let k = first; k < m.count; k++) { const n = m.n, q = k * 3; if (n[q + 1] < -0.4) { m.c[k * 4 + 3] = Math.max(m.c[k * 4 + 3], 0.55); continue; } const x = n[q] * 0.5, y = n[q + 1] * 0.5 + 0.62, z = n[q + 2] * 0.5, l = Math.hypot(x, y, z); n[q] = x / l; n[q + 1] = y / l; n[q + 2] = z / l; }
+  for (let k = first; k < m.count; k++) { const n = m.n, q = k * 3; if (n[q + 1] < -0.4) { m.c[k * 4 + 3] = Math.max(m.c[k * 4 + 3], 0.55); continue; } const x = n[q] * 0.5, y = n[q + 1] * 0.5 + 0.4, z = n[q + 2] * 0.5, l = Math.hypot(x, y, z); n[q] = x / l; n[q + 1] = y / l; n[q + 2] = z / l; }
 }
 function furnish(m, d) {
   const H = HALL, f = H.floor, x = 12.6, z0 = -19.6, z1 = -4.4, up = H.spring - f, e = 0.16;
@@ -289,7 +289,7 @@ function furnish(m, d) {
     for (let j = 0; j < n; j++) for (let i = 0; i < nx; i++) { const q = base + j * (nx + 1) + i; m.quadI(q, q + nx + 1, q + nx + 2, q + 1); }
     for (const s of [-1, 1]) { m.push(s * x, 0, -12, -s * PI / 2); m.color(hex('#FFD3E4'), e); const pts = [[-7.6, H.spring], [7.6, H.spring]]; for (let k = 1; k < n; k++) { const a = k / n * PI; pts.push([Math.cos(a) * 7.6, H.spring + Math.sin(a) * (H.crown - H.spring)]); } face(m, pts, 0); roseWindow(m, 1, 0, H.spring + 0.95, 0.06, 0.9); m.pop(); }
     for (const X of [-12.4, -7.4, -2.5, 2.5, 7.4, 12.4]) { const l = S(d, 18, 9), at = (k, w, g) => { const a = k / l * PI; return [X + w, H.spring + Math.sin(a) * (H.crown - H.spring - g), -12 + Math.cos(a) * (7.6 - g)]; }; m.color(GOLD, 0.35); for (let k = 0; k < l; k++) { m.quad(at(k, -0.16, 0.22), at(k + 1, -0.16, 0.22), at(k + 1, 0.16, 0.22), at(k, 0.16, 0.22)); for (const e of [-1, 1]) m.quad(...(e > 0 ? [at(k, 0.16, 0.22), at(k + 1, 0.16, 0.22), at(k + 1, 0.16, 0), at(k, 0.16, 0)] : [at(k, -0.16, 0), at(k + 1, -0.16, 0), at(k + 1, -0.16, 0.22), at(k, -0.16, 0.22)])); } }
-    if (d === 0) for (let k = 0; k < 60; k++) { const a = 0.5 + (k * 0.618 % 1) * 2.14, X = -11.8 + (k * 0.387 % 1) * 23.6, y = H.spring + Math.sin(a) * (H.crown - H.spring - 0.08), z = -12 + Math.cos(a) * 7.45, r = 0.14 + (k % 4) * 0.07; m.emissive = 1; const c = m.v(X, y, z, 0, -1, 0, 0, 0, C.butter); m.emissive = 1; m.color(C.butter, 1); const o = starOutline(r, r * 0.45), b = m.count; for (const [p, q] of o) m.v(X + p, y, z + q, 0, -1, 0); for (let i = 0; i < o.length; i++) m.tri(c, b + i, b + (i + 1) % o.length); m.emissive = 0; } }
+    if (d === 0) for (let k = 0; k < 60; k++) { const a = 0.5 + (k * 0.618 % 1) * 2.14, X = -11.8 + (k * 0.387 % 1) * 23.6, y = H.spring + Math.sin(a) * (H.crown - H.spring - 0.08), z = -12 + Math.cos(a) * 7.45, r = 0.2 + (k % 4) * 0.1; m.emissive = 1; const c = m.v(X, y, z, 0, -1, 0, 0, 0, C.butter); m.emissive = 1; m.color(C.butter, 1); const o = starOutline(r, r * 0.45), b = m.count; for (const [p, q] of o) m.v(X + p, y, z + q, 0, -1, 0); for (let i = 0; i < o.length; i++) m.tri(c, b + i, b + (i + 1) % o.length); m.emissive = 0; } }
   // windows as seen from inside
   const cols = [C.rose, C.sky, C.butter, C.lilac, C.mint]; m.push(0, 0, -8.8, PI); for (const [k, X] of [-10.6, -7.6, 7.6, 10.6].entries()) window_(m, d, X, f + 2.2, -4.42, 1.35, 4.2, { glass: mix(cols[[0, 4, 1, 0][k]], LIT, 0.45), sill: false }); m.pop();
   // columns with gold capitals
