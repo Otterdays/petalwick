@@ -2,7 +2,8 @@
 // Then cuts it all into chunks with three levels of detail for the renderer.
 import { rng, noise, clamp, TAU } from '../core/math.js';
 import { MeshBuilder } from '../gfx/meshbuilder.js';
-import { buildTerrain, bakeGround, onIslet, REGIONS, CORE, N, CELL, HALF, SIZE, ROAD_HALF } from './terrain.js';
+import { buildTerrain, onIslet, REGIONS, CORE, N, CELL, HALF, SIZE, ROAD_HALF } from './terrain.js';
+import { bakeGround, survey } from './ground.js';
 import { PROPS } from './props.js';
 import { CLEARINGS, cleared, layoutPlaces } from './places.js';
 import { layoutPlayground } from './playground.js';
@@ -22,8 +23,9 @@ const TALL = 7;             // from another isle only the land, and things talle
 
 const NONE = [];
 export class World {
-  constructor() {
-    this.T = buildTerrain();
+  /** T: land that is already worked out (terrain.js: revive), for the workers */
+  constructor(T = buildTerrain()) {
+    this.T = T;
     this.props = []; this.lamps = []; this.stars = []; this.solids = [];
     this.hash = Array.from({ length: HN * HN }, () => []);
     this.layout();
@@ -45,10 +47,11 @@ export class World {
     return p;
   }
   addSolid(s) {
-    s.c = Math.cos(s.ry); s.sn = Math.sin(s.ry);
-    const R = s.r || Math.hypot(s.hx, s.hz); s.R = R; this.solids.push(s);
-    const a0 = clamp(Math.floor((s.x - R - 1 + HALF) / HC), 0, HN - 1), a1 = clamp(Math.floor((s.x + R + 1 + HALF) / HC), 0, HN - 1);
-    const b0 = clamp(Math.floor((s.z - R - 1 + HALF) / HC), 0, HN - 1), b1 = clamp(Math.floor((s.z + R + 1 + HALF) / HC), 0, HN - 1);
+    s.r ||= 0; s.hx ||= 0; s.hz ||= 0; s.ry ||= 0; s.c = Math.cos(s.ry); s.sn = Math.sin(s.ry);
+    const R = s.r || Math.hypot(s.hx, s.hz); s.R = R; if (!Number.isFinite(s.x + s.z + s.y0 + s.y1 + R)) { console.warn('a solid that is nowhere was left out', s); return; } this.solids.push(s);
+    const X = (s.r || Math.abs(s.c) * s.hx + Math.abs(s.sn) * s.hz) + 1.6, Z = (s.r || Math.abs(s.sn) * s.hx + Math.abs(s.c) * s.hz) + 1.6; // only the squares it really reaches: a long wall is not a big circle. 1.6 m of room for the widest thing that bumps into it, a car
+    const a0 = clamp(Math.floor((s.x - X + HALF) / HC), 0, HN - 1), a1 = clamp(Math.floor((s.x + X + HALF) / HC), 0, HN - 1);
+    const b0 = clamp(Math.floor((s.z - Z + HALF) / HC), 0, HN - 1), b1 = clamp(Math.floor((s.z + Z + HALF) / HC), 0, HN - 1);
     for (let b = b0; b <= b1; b++) for (let a = a0; a <= a1; a++) this.hash[b * HN + a].push(s);
   }
   near(x, z) { return this.hash[clamp(Math.floor((z + HALF) / HC), 0, HN - 1) * HN + clamp(Math.floor((x + HALF) / HC), 0, HN - 1)]; }
@@ -206,19 +209,20 @@ export class World {
   }
 
   // ---------------------------------------------------------------- baking
-  bake() { return bakeGround(this.T, this.props.flatMap((p) => p.shadows.filter((s) => p.type !== 'cloud' || s))); }
+  /** the ground picture and the meadow mask: all of it, or only rows v0..v1 */
+  bake(v0, v1) { return bakeGround(this.T, this.props, PROPS, this.solids, v0, v1); }
   glowAt(x, z, y = null) { let g = 0; for (const l of this.lampsNear(x, z)) { if (y !== null && Math.abs(l[1] - y) > 24) continue; const dx = l[0] - x, dz = l[2] - z, d = dx * dx + dz * dz; if (d < 121) g = Math.max(g, (1 - Math.sqrt(d) / 11) ** 1.6); } return g; }
   lampsNear(x, z) { // lamps sorted into 16 m squares once: asking every lamp for every vertex took seconds on the larger map
     const C = 16, n = SIZE / C; if (this.lampN !== this.lamps.length) { this.lampN = this.lamps.length; this.lampBy = new Map(); for (const l of this.lamps) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = (Math.floor((l[2] + HALF) / C) + a) * n + Math.floor((l[0] + HALF) / C) + b; if (!this.lampBy.has(k)) this.lampBy.set(k, []); this.lampBy.get(k).push(l); } }
     return this.lampBy.get(Math.floor((z + HALF) / C) * n + Math.floor((x + HALF) / C)) || NONE;
   }
 
-  /** yields progress 0..1; final value is {data, index, chunks} */
-  * mesh() {
+  /** the whole island as {data, index, chunks, verts}, or only the rows of chunks c0..c1 (joinMeshes puts such strips together). Yields progress 0..1 */
+  * mesh(c0 = 0, c1 = CN) {
     const cell = (v) => clamp(Math.floor((v + HALF) / CHUNK), 0, CN - 1);
     const by = Array.from({ length: CN * CN }, () => []), high = new Map();
     for (const p of this.props) {
-      const cx = cell(p.x), cz = cell(p.z);
+      const cx = cell(p.x), cz = cell(p.z); if (cz < c0 || cz >= c1) continue;
       if (p.y > SKY0 && p.y - this.height(p.x, p.z) > 20) { const key = [cx, cz, Math.floor(p.y / BAND)].join(); if (!high.has(key)) high.set(key, { cx, cz, list: [] }); high.get(key).list.push(p); }
       else by[cz * CN + cx].push(p);
     }
@@ -227,7 +231,7 @@ export class World {
       const x0 = cx * CHUNK - HALF + 16, z0 = cz * CHUNK - HALF + 16, lods = []; let top = hi, low = lo, rad = land ? CHUNK * 0.72 : 1, far = 0;
       for (let d = 0; d < 3; d++) {
         const m = new MeshBuilder();
-        if (land) this.meshTerrain(m, cx, cz, 1 << d);
+        if (land) this.meshTerrain(m, cx, cz, d === 1 && this.paved(cx, cz) ? 1 : 1 << d, d < 2);
         const ground = m.i.length; // ground first, then props: the keyhole only ever cuts props
         m.set({ ground: 0 }); far = ground;
         const build = (p) => {
@@ -244,14 +248,14 @@ export class World {
       lods.push({ ...lods[2], count: far });
       chunks.push({ x: x0, y: (low + top) / 2, z: z0, r: Math.hypot(rad, (top - low) / 2), h: (top - low) / 2, land, lods });
     };
-    for (let cz = 0; cz < CN; cz++) {
+    for (let cz = c0; cz < c1; cz++) {
       for (let cx = 0; cx < CN; cx++) {
         const list = by[cz * CN + cx], step = CHUNK / CELL; let lo = 1e9, hi = -1e9;
         for (let j = 0; j <= step; j++) for (let i = 0; i <= step; i++) { const h = this.T.H[(cz * step + j) * N + cx * step + i]; lo = Math.min(lo, h); hi = Math.max(hi, h); }
         if (hi < -4.5 && !list.length) continue;
         cut(list, cx, cz, lo, hi, hi >= -4.5);
       }
-      yield (cz + 1) / CN * 0.9;
+      yield (cz + 1 - c0) / (c1 - c0) * 0.9;
     }
     for (const { cx, cz, list } of high.values()) cut(list, cx, cz, 1e9, -1e9, false);
     yield 1;
@@ -259,12 +263,22 @@ export class World {
     for (const P of parts) { data.set(P.data, a); a += P.data.length; index.set(P.index, b); b += P.index.length; }
     return { data, index, chunks, verts: vtx };
   }
-  meshTerrain(m, cx, cz, st) {
-    const n = CHUNK / CELL / st, x0 = cx * CHUNK - HALF, z0 = cz * CHUNK - HALF, nrm = [0, 1, 0], base = m.count, w = n + 1;
-    m.ao = null; m.set({ ground: 1, sway: 0, gloss: 0, sparkle: 0 }); m.color([1, 1, 1]);
+  /** does the edge of a road or a paved circle run through this chunk? Then its middle distance keeps the small triangles, or the kerb would zigzag */
+  paved(cx, cz) {
+    const look = this.look ??= survey(), T = this.T; for (let j = 0; j <= 32; j += 2) for (let i = 0; i <= 32; i += 2) { const x = cx * CHUNK - HALF + i, z = cz * CHUNK - HALF + j, h = T.height(x, z); if (h > -1 && Math.abs(look(x, z, h, 0, T.paveDist(x, z)).pave) < 2.5) return true; } return false;
+  }
+  /**
+   * The land of one chunk. Its corners carry what the ground is made of, where a prop has its colour:
+   *   colour: r metres to the edge of the paving (0.5 is the edge, 12 m from 0 to 1) · g sand · b rock      material: sway how lush, gloss how wet, sparkle snow
+   */
+  meshTerrain(m, cx, cz, st, near = true) {
+    const n = CHUNK / CELL / st, x0 = cx * CHUNK - HALF, z0 = cz * CHUNK - HALF, nrm = [0, 1, 0], base = m.count, w = n + 1, look = this.look ??= survey(), T = this.T;
+    m.ao = null;
     const at = (i, j, drop) => {
-      const x = x0 + i * st * CELL, z = z0 + j * st * CELL; this.T.normal(x, z, nrm);
-      m.glow = this.glowAt(x, z); const h = this.T.H[(cz * CHUNK / CELL + j * st) * N + cx * CHUNK / CELL + i * st];
+      const x = x0 + i * st * CELL, z = z0 + j * st * CELL; T.normal(x, z, nrm);
+      m.glow = this.glowAt(x, z); const h = T.H[(cz * CHUNK / CELL + j * st) * N + cx * CHUNK / CELL + i * st], o = look(x, z, h, 1 - nrm[1], T.paveDist(x, z));
+      if (!near) o.pave = 9; // big triangles cannot follow a road: far away the picture alone shows it
+      m.set({ ground: 1, sway: Math.max(0, o.grow), gloss: o.wet, sparkle: o.snow }).color([0.5 + o.pave / 12, o.sand, o.rock]);
       return m.v(x, h - drop, z, nrm[0], nrm[1], nrm[2]);
     };
     for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) at(i, j, 0);
@@ -275,4 +289,15 @@ export class World {
     };
     skirt((k) => [k, 0]); skirt((k) => [k, n]); skirt((k) => [0, k]); skirt((k) => [n, k]);
   }
+}
+
+/** strips of the island, each made on its own, become one again */
+export function joinMeshes(list) {
+  let verts = 0, idx = 0; for (const M of list) { verts += M.verts; idx += M.index.length; }
+  const data = new Uint8Array(verts * 24), index = new Uint32Array(idx), chunks = []; let v = 0, q = 0;
+  for (const M of list) {
+    data.set(M.data, v * 24); for (let k = 0; k < M.index.length; k++) index[q + k] = M.index[k] + v;
+    for (const c of M.chunks) { for (const l of c.lods) l.first += q; chunks.push(c); } v += M.verts; q += M.index.length;
+  }
+  return { data, index, chunks, verts };
 }

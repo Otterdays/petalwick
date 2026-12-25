@@ -4,13 +4,13 @@ import { GIFTS, WINGS, PLAYERS, C, mix, hex } from '../brand.js'; import { playe
 import { REGIONS, CORE, EDGE, TOP } from '../world/terrain.js'; import { Rig } from '../actors/rig.js';
 import { DOLL, B, buildDoll, buildWings, paintFace, randomLook, stride } from '../actors/doll.js';
 import { PONY, CAR, PUFF, LANTERN, WHEEL, CABINS, SEATS, buildPony, buildCar, buildPuffkin, buildLantern, buildWheel } from '../actors/friends.js';
-import { POSES, PONY_POSES } from '../actors/poses.js'; import { Player } from './player.js'; import { Views } from './camera.js'; import { Together } from './together.js'; import { Fountain } from './fountain.js'; import { environment } from '../gfx/renderer.js'; import { SUN } from '../world/terrain.js';
+import { POSES, PONY_POSES } from '../actors/poses.js'; import { Player } from './player.js'; import { Views, Cam } from './camera.js'; import { getOff } from './rides.js'; import { Together } from './together.js'; import { Fountain } from './fountain.js'; import { environment } from '../gfx/renderer.js'; import { SUN } from '../world/terrain.js';
 import { Activities } from './activities.js';
 import { Flight } from './flight.js'; import { Companions } from './companions.js';
 import { Farm } from './farm.js';
 import { Homes } from './homes.js';
 import { Isles } from './isles/index.js'; import { Sky } from './sky.js'; import { Castle } from './castle.js'; import { Wardrobe } from './wardrobe.js'; import { Ambience } from './ambience.js';
-import { Folk } from './folk.js'; import { Wild } from './wild.js';
+import { badge } from '../gfx/layout.js'; import { Guard } from '../core/guard.js'; import { Folk } from './folk.js'; import { Wild } from './wild.js';
 
 const lanternRow = (k) => (k < CORE ? 22 + k : 96 + k - CORE); // the first seven kept their places
 const ROW = { pony: 4, car: 10, npc: 14, lantern: 22, wheel: 29, puff: 30 }, MAX_PUFF = 24;
@@ -19,10 +19,13 @@ export const STARS_PER_GIFT = 10, DAY = 720, NOON = 0.25; // NOON: the light whe
 const TIP_SHOW = 9, TIP_EVERY = 45; // a teaching hint says its piece, steps aside, and tries again later
 const TINTS = [C.rose, C.lilac, C.sky, C.mint, C.butter, C.peach];
 
+// Systems that run by themselves, in this order. Each may have update(dt), offer(p, put) and draw(D, blob); the guard keeps one that breaks from stopping the rest.
+const EARLY = ['acts', 'flight', 'together', 'fountain', 'homes', 'farm', 'castle', 'wardrobe', 'isles', 'sky', 'ambience'], LATE = ['folk', 'wild'];
+
 export class Game {
   constructor({ world, paint, gfx, sound, input }) {
     Object.assign(this, { world, paint, gfx, sound, input }); this.time = 0; this.day = 0.06; this.players = []; this.views = new Views(); this.events = []; this.stars = 0; this.starTotal = 0; this.gifts = 0;
-    this.awake = REGIONS.map(() => false); this.wave = null; this.festival = 0; this.rows = []; this.starState = world.stars.map(() => 0); this.starsDirty = true; this.dirtySave = false; this.savedLooks = []; this.photo = null; this.fireworks = []; this.flash = 0; this.r = rng(77); this.party = 0;
+    this.awake = REGIONS.map(() => false); this.wave = null; this.festival = 0; this.rows = []; this.starState = world.stars.map(() => 0); this.starsDirty = true; this.dirtySave = false; this.savedLooks = []; this.photo = null; this.fireworks = []; this.flash = 0; this.r = rng(77); this.party = 0; this.guard = new Guard(); this.guard.onNap = (name) => this.calm(name);
     this.together = new Together(this); this.acts = new Activities(this); this.fountain = new Fountain(this, world.fountain); this.homes = new Homes(this); this.farm = new Farm(this); this.castle = new Castle(this); this.wardrobe = new Wardrobe(this); this.ambience = new Ambience(this); this.isles = new Isles(this); this.sky = new Sky(this); this.folk = new Folk(this); this.wild = new Wild(this);
     this.ponies = world.ponySpots.map(([x, z], k) => ({ x, z, y: world.height(x, z), vy: 0, yaw: k * 1.7, speed: 0, phase: 0, rider: null, grounded: true, rig: new Rig(PONY, ROW.pony + k), tint: TINTS[k % 6], seed: k * 3.1 }));
     this.cars = world.carSpots.map(([x, z, yaw], k) => ({ x, z, y: world.height(x, z), yaw, speed: 0, steer: 0, pitch: 0, roll: 0, spin: 0, seats: [null, null, null, null], driver: -1, rig: new Rig(CAR, ROW.car + k), tint: [C.rose, C.sky, C.mint, C.lilac][k], turn: 0 }));
@@ -34,9 +37,10 @@ export class Game {
   }
   *build() { // meshes, a few per frame so the loading picture keeps moving
     const G = this.gfx; for (const [n, f] of [['pony', buildPony], ['car', buildCar], ['puff', buildPuffkin], ['lantern', buildLantern], ['wheel', buildWheel]]) { G.setMesh(n, f(1)); G.setMesh(n + 'L', f(0.5)); yield; }
-    this.acts.build(G); this.farm.build(G); for (const part of [this.castle, this.isles, this.sky]) { part.build(G); yield; } for (const { id } of WINGS) G.setMesh('wing' + id, buildWings(id)); for (const [k, n] of this.npcs.entries()) { this.dress('npc' + k, n); yield; } yield* this.wild.build(G); yield* this.folk.build(G);
+    for (const n of ['acts', 'farm', 'castle', 'isles', 'sky']) { this.guard.run(n, () => this[n].build(G)); yield; } for (const { id } of WINGS) G.setMesh('wing' + id, buildWings(id)); for (const [k, n] of this.npcs.entries()) { this.dress('npc' + k, n); yield; } for (const n of LATE) yield* this.steps(n, this[n].build(G));
   }
-  dress(name, who) { this.gfx.setMesh(name, buildDoll(who.look, 1)); this.gfx.setMesh(name + 'L', buildDoll(who.look, 0.45)); who.faceTex = this.gfx.faceTexture(paintFace(who.look), who.faceTex); }
+  dress(name, who) { try { this.wear(name, who); } catch (e) { if (this.guard.strict) throw e; console.error('this look cannot be worn:', e); who.look = { buddy: 'none', ...randomLook(rng(7 + name.length)) }; this.wear(name, who); } } // a look from a damaged or a newer save
+  wear(name, who) { this.gfx.setMesh(name, buildDoll(who.look, 1)); this.gfx.setMesh(name + 'L', buildDoll(who.look, 0.45)); who.faceTex = this.gfx.faceTexture(paintFace(who.look), who.faceTex); }
 
   // ------------------------------------------------------------ joining
   join(pad) {
@@ -61,14 +65,25 @@ export class Game {
   // ------------------------------------------------------------ main update
   update(dt) {
     this.time += dt; this.day += dt / DAY; const g = this, t = this.time; this.env = environment(this.festival > 0.5 ? 0.84 : this.sunny ? NOON : this.day, SUN); this.sound.night = this.env.night;
-    for (const p of this.players) this.act(p, dt);
-    this.updatePonies(dt); this.updateCars(dt); this.updateWheel(dt);
-    this.acts.update(dt); this.flight.update(dt); this.together.update(dt); this.fountain.update(dt); this.homes.update(dt); this.farm.update(dt); this.castle.update(dt); this.wardrobe.update(dt); this.isles.update(dt); this.sky.update(dt); this.views.update(this.players, this.world, dt); for (const p of this.players) { p.update(this, dt); this.bloom(p, dt); }
+    this.guard.tick(dt); const own = (n) => this.guard.keep(n, () => this[n](dt)), sys = (n) => this.guard.run(n, () => this[n].update(dt)); for (const p of this.players) this.guard.keep('buttons', () => this.act(p, dt));
+    own('updatePonies'); own('updateCars'); own('updateWheel');
+    EARLY.forEach(sys); this.views.update(this.players, this.world, dt); for (const p of [...this.players]) this.move(p, dt);
     for (const [k, p] of this.players.entries()) p.cam.update(p, this.world, dt, this.aspects ? this.aspects[k] : 1.7);
-    this.buddies.update(dt); this.updateNPCs(dt); this.folk.update(dt); this.wild.update(dt); this.updatePuffs(dt); this.updateStars(); this.updateLanterns(dt); this.paint.step(dt); this.updateParty(dt); this.updatePhoto(dt);
+    sys('buddies'); own('updateNPCs'); LATE.forEach(sys); for (const n of ['updatePuffs', 'updateStars', 'updateLanterns']) own(n); this.paint.step(dt); own('updateParty'); own('updatePhoto');
     for (let k = this.fireworks.length - 1; k >= 0; k--) { const f = this.fireworks[k]; if ((f.t -= dt) <= 0) { this.boom(f); this.fireworks.splice(k, 1); } }
-    this.ambient(dt); this.flash = damp(this.flash, 0, 5, dt); this.ambience.update(dt); this.sound.update();
+    own('ambient'); this.flash = damp(this.flash, 0, 5, dt); this.guard.keep('sound', () => this.sound.update());
   }
+  /** a loading job done in steps, that may break off without taking the game with it */
+  *steps(name, it) { for (;;) { const s = this.guard.run(name, () => it.next()); if (!s || s.done) return; yield; } }
+  /** one child's step. If it goes wrong, or ends nowhere, the child stands where it last stood well */
+  move(p, dt) {
+    const ok = this.guard.keep('player', () => { p.update(this, dt); this.bloom(p, dt); return true; }) && Number.isFinite(p.x + p.y + p.z + p.yaw);
+    if (ok) { if (p.mode === 'foot' && p.grounded && !p.comet) { const s = p.safe ??= [0, 0, 0]; s[0] = p.x; s[1] = p.y; s[2] = p.z; } return; }
+    const [x, y, z] = p.safe ?? [this.world.spawn[p.slot % this.world.spawn.length][0], 99, 19]; if (p.ride?.rider === p) p.ride.rider = null; if (p.ride?.seats) p.ride.seats = p.ride.seats.map((q) => (q === p ? null : q));
+    Object.assign(p, { mode: 'foot', ride: null, host: null, farm: null, comet: null, gliding: false, hopFrom: null, emote: null, x, z, y: this.world.surface(x, z, y + 1), yaw: 0, moveYaw: 0, vx: 0, vy: 0, vz: 0, speed: 0, grounded: true, cam: new Cam({ yaw: 0, x, y, z }) });
+  }
+  /** a system fell asleep with children on its rides: set them down */
+  calm() { for (const p of this.players) if (p.mode === 'ride' && p.host) getOff(this, p); }
 
   /** buttons -> verbs, and the one hint shown to each child */
   act(p, dt) {
@@ -89,10 +104,10 @@ export class Game {
     for (const o of this.cars) { const s = o.seats.findIndex((q) => !q); if (s >= 0) put(o.x, o.y, o.z, 3.2, { icon: '🚗', text: o.seats.some(Boolean) ? 'Hop in' : 'Drive', go: () => { o.seats[s] = p; p.seat = s; p.ride = o; p.board('car'); this.fx('mount', p); if (o.driver < 0) o.driver = s; this.fx('honk'); } }); }
     const w = this.world.wheel; { const base = [w.x + Math.sin(w.ry) * 1.5, w.z + Math.cos(w.ry) * 1.5], low = this.lowCabin(), taken = this.players.filter((q) => q.mode === 'wheel' && q.cabin === low); if (taken.length < 2) put(base[0], this.world.height(w.x, w.z), base[1], 6, { icon: '🎡', text: 'Ride the wheel', go: () => { p.board('wheel'); p.cabin = low; p.cabinSide = taken.length && taken[0].cabinSide < 0 ? 1 : -1; this.fx('open'); } }); }
     for (const c of this.puffs) if (c.pal === null) put(c.x, c.y, c.z, 1.7, { icon: '🐾', text: 'Make friends', go: () => { c.pal = p.slot; c.hop = 1; this.hearts(p); this.burst(c.x, c.y + 0.5, c.z, c.tint, 10, 1.6, 2); p.emote = 'cheer'; p.emoteT = 1; this.dirtySave = true; } });
-    this.acts.offer(p, put); this.homes.offer(p, put); this.farm.offer(p, put); this.castle.offer(p, put); this.wardrobe.offer(p, put); this.isles.offer(p, put); this.sky.offer(p, put); this.folk.offer(p, put); this.wild.offer(p, put); return best;
+    for (const n of ['acts', 'homes', 'farm', 'castle', 'wardrobe', 'isles', 'sky', ...LATE]) this.guard.run(n, () => this[n].offer(p, put)); return best;
   }
   unride(p) {
-    if (p.mode === 'foot') return; if (p.farm) { this.farm.unride(p); return; } if (p.mode === 'merry') { this.acts.unride(p); return; } if (p.host) { p.host.unride(p); return; } /* a ride on an isle, in the sky or at the castle */ const o = p.ride, side = p.mode === 'car' ? (SEATS[p.seat][0] > 0 ? 1.6 : -1.6) : 0.95, yaw = p.yaw;
+    if (p.mode === 'foot') return; if (p.farm) { this.farm.unride(p); return; } if (p.mode === 'merry') { this.acts.unride(p); return; } if (p.host) { if (!this.guard.run('ride', () => (p.host.unride(p), true)) && p.host) getOff(this, p); return; } /* a ride on an isle, in the sky or at the castle */ const o = p.ride, side = p.mode === 'car' ? (SEATS[p.seat][0] > 0 ? 1.6 : -1.6) : 0.95, yaw = p.yaw;
     if (p.mode === 'pony') { o.rider = null; p.x = o.x + Math.cos(yaw) * side; p.z = o.z - Math.sin(yaw) * side; p.y = o.y + 0.3; } else if (p.mode === 'car') { o.seats[p.seat] = null; o.driver = o.seats.findIndex(Boolean); p.x = o.x + Math.cos(yaw) * side; p.z = o.z - Math.sin(yaw) * side; p.y = o.y + 0.5; } else { const w = this.world.wheel; p.x = w.x + Math.sin(w.ry) * 4.2; p.z = w.z + Math.cos(w.ry) * 4.2; p.y = this.world.height(p.x, p.z) + 0.2; }
     // hop off with a little bounce; stepping off a flying pony keeps some of its glide
     const drift = p.mode === 'pony' && !o.grounded ? o.speed * 0.4 : 0; p.mode = 'foot'; p.ride = null; p.hopFrom = null; p.vx = Math.sin(yaw) * drift; p.vz = Math.cos(yaw) * drift; p.vy = 4.5; p.grounded = false; p.coyote = 0; p.flutter = 1; p.emote = null; this.world.push(p, 0.35); this.fx('jump', p);
@@ -207,7 +222,7 @@ export class Game {
     for (const p of this.players) { D.push({ mesh: 'doll' + p.slot, low: 'doll' + p.slot + 'L', rows: [playerRow(p.slot)], slot: p.slot, spots: [[p.x, p.footY + 0.8, p.z]], r: 1.4, face: p.faceTex, near: 11 }); if (p.mode === 'foot') blob(p.x, p.footY + 0.1, p.z, 0.52, 0.55); if (p.wing > 0.03) D.push({ mesh: 'wing' + p.look.wings, rows: [playerRow(p.slot)], slot: p.slot, spots: [[p.x, p.footY + 1, p.z]], r: 1.8, wing: true }); }
     this.npcs.forEach((n, k) => { D.push({ mesh: 'npc' + k, low: 'npc' + k + 'L', rows: [ROW.npc + k], spots: [[n.x, n.y + 0.8, n.z]], r: 1.4, face: n.faceTex, near: 8, far: 110 }); blob(n.x, n.y, n.z, 0.5, 0.5); });
     D.push({ mesh: 'pony', low: 'ponyL', rows: this.ponies.map((_, k) => ROW.pony + k), spots: this.ponies.map((o) => spot(o, 1)), r: 1.8, face: null, near: 10, far: 200 }, { mesh: 'car', low: 'carL', rows: this.cars.map((_, k) => ROW.car + k), spots: this.cars.map((o) => spot(o, 0.6)), r: 2.6, near: 16, far: 220 }, { mesh: 'puff', low: 'puffL', rows: this.puffs.map((_, k) => ROW.puff + k), spots: this.puffs.map((o) => spot(o, 0.3)), r: 0.7, near: 5, far: 90 }, { mesh: 'lantern', low: 'lanternL', rows: this.lanterns.map((_, k) => lanternRow(k)), spots: this.lanterns.map((o) => spot(o, 1.8)), r: 2.6, near: 18, far: 320 }, { mesh: 'wheel', low: 'wheelL', rows: [ROW.wheel], spots: [[this.world.wheel.x, this.world.wheel.y, this.world.wheel.z]], r: 11, near: 40, far: 420 });
-    this.acts.draw(D, blob); this.buddies.draw(D); this.homes.draws(D, blob); this.farm.draw(D, blob); this.castle.draw(D, blob); this.isles.draw(D, blob); this.sky.draw(D, blob); this.folk.draw(D, blob); const critters = this.wild.frame(blob);
+    this.guard.run('homes', () => this.homes.draws(D, blob)); for (const n of ['acts', 'buddies', 'farm', 'castle', 'isles', 'sky', 'folk']) this.guard.run(n, () => this[n].draw(D, blob)); const critters = this.guard.run('wild', () => this.wild.frame(blob)) || [];
     for (const o of this.ponies) blob(o.x, o.y, o.z, 1.0, 0.5); for (const o of this.cars) { blob(o.x + Math.sin(o.yaw) * 0.8, o.y, o.z + Math.cos(o.yaw) * 0.8, 1.6, 0.6); blob(o.x - Math.sin(o.yaw) * 0.8, o.y, o.z - Math.cos(o.yaw) * 0.8, 1.6, 0.6); } for (const c of this.puffs) blob(c.x, c.y, c.z, 0.34, 0.5);
     const beams = []; this.lanterns.forEach((l, k) => { if (this.ready(k)) beams.push({ x: l.x, y: l.y + 2.4, z: l.z, r: 0.9, col: mix(l.col, C.white, 0.25), a: 0.62 + 0.2 * Math.sin(this.time * 4) }); });
     for (const v of views) { const q = this.players[v.who]; v.solo = q && q.ui === 'dress' ? q.slot : -1; v.clear = v.solo >= 0 ? q.cam.dist + 0.8 : 0; } // the mirror shows only you
@@ -219,7 +234,7 @@ export class Game {
     const out = [], S = this.gfx.scale, w = this.gfx.W * v.w * S, h = this.gfx.H * v.h * S, cy = Math.cos(v.yaw), sy = Math.sin(v.yaw), cp = Math.cos(v.pitch), sp = Math.sin(v.pitch), f = [sy * cp, sp, cy * cp], r = [-cy, 0, sy], u = [-sy * sp, cp, -cy * sp], k = h / 540;
     for (const p of this.players) { if (p.slot === (this.players[v.who] || {}).slot && !v.shared) continue; const d = [p.x - v.eye[0], p.headY + 0.25 - v.eye[1], p.z - v.eye[2]], z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2]; let X = d[0] * r[0] + d[2] * r[2], Y = d[0] * u[0] + d[1] * u[1] + d[2] * u[2]; let sx = (X / Math.abs(z) - v.fr[0]) / (v.fr[1] - v.fr[0]) * w, sY = (Y / Math.abs(z) - v.fr[2]) / (v.fr[3] - v.fr[2]) * h; const m = 30 * k, size = (v.shared ? 30 : 36) * k, off = z < 0.2 || sx < m || sx > w - m || sY < m || sY > h - m;
       if (off) { let ax = z > 0.2 ? sx - w / 2 : X, ay = z > 0.2 ? sY - h / 2 : -Math.abs(X) * 0.2; const l = Math.hypot(ax, ay) || 1; ax /= l; ay /= l; const q = Math.min((w / 2 - m * 1.35) / Math.max(1e-3, Math.abs(ax)), (h / 2 - m * 1.35) / Math.max(1e-3, Math.abs(ay))); sx = w / 2 + ax * q; sY = h / 2 + ay * q; const c = p.brand.color; out.push([sx + ax * size * 0.78, sY + ay * size * 0.78, size * 0.62, size * 0.62, ...c, 1, 13, Math.atan2(ay, ax)]); }
-      out.push([sx, sY, size, size, 1, 1, 1, 0.96, p.slot < 4 ? 8 + p.slot : 12 + p.slot, 0]); } return out;
+      out.push([sx, sY, size, size, 1, 1, 1, 0.96, badge(p.slot), 0]); } return out;
   }
   titleView(a) { const t = this.time * 0.045 + 0.9, T = 0.42, R = 74 + 8 * Math.sin(t * 1.7), eye = [Math.sin(t) * R, 27 + 7 * Math.sin(t * 1.3), 10 + Math.cos(t) * R], yaw = Math.atan2(-eye[0], 10 - eye[2]) + 0.12; return { x: 0, y: 0, w: 1, h: 1, eye, yaw, pitch: -0.18, fr: [-T * a, T * a, -T, T], focus: [eye[0] + Math.sin(yaw) * 34, eye[2] + Math.cos(yaw) * 34], meadow: 70, reach: 38, who: -1 }; }
 

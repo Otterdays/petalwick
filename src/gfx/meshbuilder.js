@@ -230,7 +230,7 @@ export class MeshBuilder {
       u8[o + 20] = this.b[k * 5]; u8[o + 21] = this.b[k * 5 + 1]; u8[o + 22] = b8(this.b[k * 5 + 2]); u8[o + 23] = this.b[k * 5 + 3];
       u16[o / 2 + 12] = Math.max(0, Math.min(1, this.uv[k * 2])) * 65535; u16[o / 2 + 13] = Math.max(0, Math.min(1, this.uv[k * 2 + 1])) * 65535;
     }
-    return { data: new Uint8Array(buf), index: new Uint16Array(this.i), count: n };
+    return { data: new Uint8Array(buf), index: n > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), count: n }; // small numbers cannot name more than 65536 corners: a huge model gets big ones instead of a scramble
   }
 }
 

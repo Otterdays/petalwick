@@ -1,9 +1,10 @@
 // All GLSL lives here. Budget rules (see docs/PERFORMANCE.md):
 //  * light in the vertex shader for the world, per pixel only for dolls and friends
-//  * at most 2 texture fetches in the world fragment shader
+//  * land and props are drawn by two programs. Props read one texture (the Bloom Map), land reads three small ones and does no maths for its pattern
 //  * no loops, no dependent reads; the only discard is the world keyhole, and only chunks it touches pay for it (worldHoleFS)
-import { SIZE, N } from '../world/terrain.js';
+import { SIZE, N } from '../world/terrain.js'; import { TILE } from './detail.js'; import { KERB } from '../world/ground.js'; import { PLAYERS_MAX, ATLAS_X, ATLAS_Y } from './layout.js';
 const WIDE = SIZE.toFixed(1), HUV = `uv * (${(N - 1).toFixed(1)} / ${N.toFixed(1)}) + 0.5 / ${N.toFixed(1)}`; // the map in metres; where a point is in the height picture
+const CELL = (k) => `(vec2(mod(${k}, ${ATLAS_X}.0), floor(${k} / ${ATLAS_X}.0)) + vec2(q.x + 0.5, 0.5 - q.y)) / vec2(${ATLAS_X}.0, ${ATLAS_Y}.0)`; // picture k of the atlas
 const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 layout(std140) uniform Frame {
@@ -12,7 +13,7 @@ layout(std140) uniform Frame {
   vec4 uSunCol; vec4 uAmbSky; vec4 uAmbGnd;
   vec4 uTop; vec4 uMid; vec4 uLow;        // sky gradient; uLow.w = fog density
   vec4 uSeaA; vec4 uSeaB;
-  vec4 uWho[4];  // player positions, w = radius of flower push
+  vec4 uWho[${PLAYERS_MAX}];  // player positions, w = radius of flower push
 };
 layout(std140) uniform View {
   mat4 uVP; vec4 uEye; vec4 uFwd; vec4 uRight; vec4 uUp;
@@ -33,54 +34,81 @@ const FOG = `
 vec4 fogOf(vec3 w) { vec3 d = w - uEye.xyz; float l = length(d); float f = l * uLow.w / (1.0 + max(uEye.y - 40.0, 0.0) * 0.007); f = 1.0 - exp(-f * f); return vec4(sky(vec3(d.x, max(d.y, 0.0) * 0.5 + l * 0.02, d.z) / l), min(f, 0.93)); }
 `;
 
-// ------------------------------------------------------------------ the island
+// Two states of the land. Asleep: moon-pearl porcelain. Awake: full colour, kissed with the painter's own.
+const WAKE = `
+vec3 wake(vec3 alb, vec3 who, float aw, float kiss) {
+  float lum = dot(alb, vec3(0.3, 0.55, 0.15));
+  return mix(mix(vec3(lum), alb, 0.24) * vec3(0.72, 0.67, 0.80) + vec3(0.19, 0.16, 0.23), mix(alb, who * (0.55 + lum * 0.6), kiss), aw);
+}
+`;
+// Wind: broad waves that roll over the whole meadow. 0..1; the land and the tufts ask the same question, so the shine runs on where the tufts end.
+const WIND = `
+float gust(vec2 w) { float g = sin(dot(w, vec2(0.155, 0.095)) - uTime.x * 1.35 + 1.6 * sin(w.y * 0.055 + uTime.x * 0.21) + sin(w.x * 0.043)) * 0.5 + 0.5; return g * g; }
+`;
+// ------------------------------------------------------------------ the land: corners carry what it is made of (World.meshTerrain)
+export const groundVS = HEAD + FOG + WIND + `
+layout(location=0) in vec3 aPos; layout(location=1) in vec4 aNrm; layout(location=2) in vec4 aCol; layout(location=3) in vec4 aMat;
+out vec4 vFog; out vec3 vAmb; out vec3 vSunL; out vec4 vUV; out vec4 vMat;
+void main() {
+  vec3 n = aNrm.xyz; float nl = dot(n, uSun.xyz);
+  vSunL = uSunCol.rgb * (max(nl, 0.0) * 0.78 + max(nl * 0.5 + 0.5, 0.0) * 0.22);
+  vAmb = mix(uAmbGnd.rgb, uAmbSky.rgb, n.y * 0.5 + 0.5) + vec3(1.0, 0.72, 0.42) * max(aNrm.w, 0.0) * uTime.y * 0.95;
+  vec3 v = uEye.xyz - aPos; float l = length(v);
+  vSunL *= 1.0 + gust(aPos.xz) * aMat.y * 0.13;                                 // the wind's shine
+  vAmb += uSunCol.rgb * aMat.z * (0.10 + 1.1 * pow(max(dot(n, normalize(v / l + uSun.xyz)), 0.0), 40.0)); // wet sand
+  vFog = fogOf(aPos); vMat = vec4((aCol.r - 0.5) * 12.0 - ${KERB}, aCol.g, aCol.b, aMat.w);
+  vUV = vec4(aPos.xz / ${WIDE} + 0.5, aPos.xz / ${TILE.toFixed(1)});
+  gl_Position = uVP * vec4(aPos, 1.0);
+}`;
+export const groundFS = HEAD + WAKE + `
+uniform sampler2D uGround; uniform sampler2D uPaint; uniform sampler2D uDetail;
+in vec4 vFog; in vec3 vAmb; in vec3 vSunL; in vec4 vUV; in vec4 vMat; out vec4 o;
+void main() {
+  vec4 g = texture(uGround, vUV.xy), p = texture(uPaint, vUV.xy), d = texture(uDetail, vUV.zw) - 0.5; // d: tufts, stones, ripples, rock
+  float pv = vMat.x, e = fwidth(pv) + 0.02, on = smoothstep(e, -e, pv); // pv: metres from the middle of the kerb, negative on the paving
+  float turf = max(1.0 - vMat.y - vMat.z - vMat.w, 0.0);
+  // every pattern tints as well as shades: joints lean to rose, the feet of the grass to teal, never to grey
+  vec3 k = mix(d.r * turf * vec3(0.78, 0.50, 0.66) + d.b * (vMat.y + vMat.w * 0.30) * vec3(0.24, 0.30, 0.34) + d.a * vMat.z * vec3(0.72, 0.80, 0.62), d.g * vec3(0.36, 0.52, 0.42), on);
+  float q = pv / 0.27, kerb = smoothstep(1.0 + e * 2.6, 1.0 - e * 2.6, abs(q)) * 0.94;                     // a line of pink icing round everything paved
+  vec3 alb = mix(g.rgb * (1.0 + k), vec3(1.0, 0.66, 0.80) * (1.06 - 0.30 * min(q * q, 1.0)), kerb);
+  float aw = smoothstep(0.16, 0.50, p.a + (d.r + d.g) * 0.16), edge = aw * (1.0 - aw) * 4.0;
+  vec3 c = wake(alb, p.rgb, aw, 0.15) * (vAmb + vSunL * mix(1.0, g.a, uSun.w));
+  c += p.rgb * edge * edge * (0.36 + 0.14 * sin(uTime.x * 3.0 + vUV.z * 9.0));
+  o = vec4(mix(c, vFog.rgb, vFog.a), 1.0);
+}`;
+// ------------------------------------------------------------------ everything that stands on it
 export const worldVS = HEAD + FOG + `
 layout(location=0) in vec3 aPos; layout(location=1) in vec4 aNrm; layout(location=2) in vec4 aCol; layout(location=3) in vec4 aMat;
-out vec4 vCol; out vec4 vFog; out vec3 vAmb; out vec3 vSunL; out vec2 vUV; out vec4 vMat; out vec2 vW; out float vKeep;
+out vec4 vCol; out vec4 vFog; out vec4 vLit; out vec2 vUV; out vec2 vW; out float vKeep;
 void main() {
   vec3 p = aPos;
   // keyhole: anything standing between the camera and the doll melts away in a cone
   vec3 ab = uCut.xyz - uEye.xyz, ap = p - uEye.xyz; float cl = max(length(ab), 0.01), ct = dot(ap, ab) / cl;
-  vKeep = aMat.x * 99.0 + max((length(ap - ab * (ct / cl)) - mix(0.9, uCut.w, clamp(ct / cl, 0.0, 1.0))) * 1.4, (ct - cl + 1.6) * 1.2);
+  vKeep = max((length(ap - ab * (ct / cl)) - mix(0.9, uCut.w, clamp(ct / cl, 0.0, 1.0))) * 1.4, (ct - cl + 1.6) * 1.2);
   float sw = aMat.y; float ph = uTime.x * 1.3 + p.x * 0.23 + p.z * 0.19;
   p.x += sin(ph) * sw * 0.16; p.z += cos(ph * 0.8) * sw * 0.12;
   vec3 n = aNrm.xyz;
   float nl = dot(n, uSun.xyz);
-  vSunL = uSunCol.rgb * (max(nl, 0.0) * 0.78 + max(nl * 0.5 + 0.5, 0.0) * 0.22);
-  vAmb = mix(uAmbGnd.rgb, uAmbSky.rgb, n.y * 0.5 + 0.5) + vec3(1.0, 0.72, 0.42) * max(aNrm.w, 0.0) * uTime.y * 0.95;
+  vec3 lit = uSunCol.rgb * (max(nl, 0.0) * 0.78 + max(nl * 0.5 + 0.5, 0.0) * 0.22);
+  lit += mix(uAmbGnd.rgb, uAmbSky.rgb, n.y * 0.5 + 0.5) + vec3(1.0, 0.72, 0.42) * max(aNrm.w, 0.0) * uTime.y * 0.95;
   vec3 v = normalize(uEye.xyz - p);
-  float sp = pow(max(dot(n, normalize(v + uSun.xyz)), 0.0), 24.0) * aMat.z;
-  vAmb += vec3(sp * 0.7) * uSunCol.rgb;
-  vFog = fogOf(p); vCol = aCol; vMat = vec4(aMat.x, aMat.w, sp, aMat.z);
+  lit += pow(max(dot(n, normalize(v + uSun.xyz)), 0.0), 24.0) * aMat.z * 0.7 * uSunCol.rgb;
+  vFog = fogOf(p); vCol = aCol; vLit = vec4(lit, aMat.w);
   vUV = p.xz / ${WIDE} + 0.5; vW = p.xz + p.y * 0.35;
   gl_Position = uVP * vec4(p, 1.0);
 }`;
-const worldPixel = (hole) => HEAD + `
-uniform sampler2D uGround; uniform sampler2D uPaint;
-in vec4 vCol; in vec4 vFog; in vec3 vAmb; in vec3 vSunL; in vec2 vUV; in vec4 vMat; in vec2 vW; in float vKeep; out vec4 o;
+const worldPixel = (hole) => HEAD + WAKE + `
+uniform sampler2D uPaint;
+in vec4 vCol; in vec4 vFog; in vec4 vLit; in vec2 vUV; in vec2 vW; in float vKeep; out vec4 o;
 void main() {
-${hole}  vec4 g = texture(uGround, vUV), p = texture(uPaint, vUV);
-  vec3 alb = mix(vCol.rgb, g.rgb, vMat.x);
-  float sh = mix(1.0, mix(1.0, g.a, uSun.w), vMat.x);
+${hole}  vec4 p = texture(uPaint, vUV);
   float n = sin(vW.x * 1.9 + sin(vW.y * 1.3)) * sin(vW.y * 1.7 + sin(vW.x * 0.9));
-  float aw = max(smoothstep(0.16, 0.50, p.a + n * 0.07), min(1.0, vCol.a * 1.7)); // things that glow never look asleep
-  float lum = dot(alb, vec3(0.3, 0.55, 0.15));
-  // asleep: moon-pearl porcelain. awake: full colour, kissed with the painter's own colour
-  vec3 asleep = mix(vec3(lum), alb, 0.24) * vec3(0.72, 0.67, 0.80) + vec3(0.19, 0.16, 0.23);
-  vec3 awake = mix(alb, p.rgb * (0.55 + lum * 0.6), 0.15 * vMat.x) * (1.0 + n * 0.045 * vMat.x);
-  vec3 c = mix(asleep, awake, aw);
-  // close-up grain: little rounded pebbles and petals in the ground, gone before they could shimmer
-  vec2 q = (vUV - 0.5) * ${WIDE} * 2.9; float fine = vMat.x * (1.0 - smoothstep(0.10, 0.45, length(fwidth(q))));
-  q.x += mod(floor(q.y), 2.0) * 0.5;
-  vec2 id = floor(q); float h = fract(sin(dot(id, vec2(41.3, 289.1))) * 43758.5);
-  float stone = smoothstep(0.50, 0.24, length(fract(q) - 0.5 - (vec2(h, fract(h * 17.0)) - 0.5) * 0.45));
-  c *= 1.0 + (stone * (fract(h * 7.0) - 0.45) * 0.11 + (h - 0.5) * 0.035) * fine;
-  c *= vAmb + vSunL * sh;
-  float edge = aw * (1.0 - aw) * 4.0;
-  c += p.rgb * edge * edge * (0.34 + 0.16 * sin(uTime.x * 3.0 + n * 6.0)) * mix(0.35, 1.0, vMat.x);
+  float aw = max(smoothstep(0.16, 0.50, p.a + n * 0.07), min(1.0, vCol.a * 1.7)), edge = aw * (1.0 - aw) * 4.0; // things that glow never look asleep
+  vec3 c = wake(vCol.rgb, p.rgb, aw, 0.0) * vLit.rgb;
+  c += p.rgb * edge * edge * (0.34 + 0.16 * sin(uTime.x * 3.0 + n * 6.0)) * 0.35;
   c = mix(c, vCol.rgb * (0.82 + uTime.y * 0.55), vCol.a * (0.25 + 0.75 * uTime.y));
   float tw = fract(sin(dot(floor(vW * 7.0), vec2(12.99, 78.23))) * 43758.5);
-  c += vMat.y * smoothstep(0.965, 1.0, sin(tw * 6.28 + uTime.x * (1.0 + tw * 2.0)) * 0.5 + 0.5) * step(0.72, tw) * 0.8;
+  c += vLit.a * smoothstep(0.965, 1.0, sin(tw * 6.28 + uTime.x * (1.0 + tw * 2.0)) * 0.5 + 0.5) * step(0.72, tw) * 0.8;
   o = vec4(mix(c, vFog.rgb, vFog.a), 1.0);
 }`;
 // A shader that may discard cannot write depth early, so the whole island paid 1.3 ms for a hole a few metres wide.
@@ -88,50 +116,82 @@ export const worldFS = worldPixel('');
 export const worldHoleFS = worldPixel('  if (vKeep < fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584))))) discard;\n');
 
 // ------------------------------------------------------------------ infinite meadow: no instance buffers at all
-export const meadowVS = HEAD + FOG + `
-uniform sampler2D uHeight; uniform sampler2D uPaint; uniform int uGrid;
-layout(location=0) in vec4 aPos; // xyz + kind: 0 blade, 1 stem, 2 petal, 3 heart
-out vec3 vCol; out vec4 vFog;
+// Every plant works out where it stands from its number. uRect: the squares of the field this view can see (first x, first z, how many across), so nothing behind the camera is even asked.
+const FIELD = HEAD + FOG + WAKE + WIND + `
+uniform sampler2D uHeight; uniform sampler2D uPaint; uniform sampler2D uGround; uniform ivec4 uRect; uniform float uSpace;
+layout(location=0) in vec4 aPos; out vec3 vCol;
 vec4 h4(vec2 p) { vec4 q = fract(vec4(p.xyx, p.y + 0.37) * vec4(.1031, .1030, .0973, .1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
-void main() {
-  float sp = uFocus.w, G = float(uGrid);
-  vec2 ij = vec2(float(gl_InstanceID % uGrid), float(gl_InstanceID / uGrid));
-  vec2 cell = floor(uFocus.xy / sp) + ij - G * 0.5;
-  vec4 h = h4(cell + 512.0);
-  vec2 w = (cell + h.xy) * sp;
-  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); vFog = vec4(0.0);
-  if (distance(w, uFocus.xy) > uFocus.z) return;          // the corners of the square never show
-  vec2 uv = w / ${WIDE} + 0.5;
-  vec2 hm = textureLod(uHeight, ${HUV}, 0.0).rg;
-  vec4 pt = textureLod(uPaint, uv, 0.0);
-  float aw = smoothstep(0.18, 0.62, pt.a + (h.w - 0.5) * 0.12);
-  float both = smoothstep(0.76, 0.95, pt.a);              // two friends bloomed here
-  float d = distance(w, uFocus.xy) / uFocus.z;
-  vec3 root = vec3(w.x, hm.x, w.y);
-  float facing = dot(root - uEye.xyz, uFwd.xyz);
-  float fl = step(0.52, h.z), k = aPos.w;                 // flower or grass?
-  float keep = k < 0.5 ? 1.0 : fl;
-  float size = smoothstep(0.25, 0.7, hm.y) * (1.0 - smoothstep(0.72, 1.0, d)) * step(0.0, facing + 1.0) * keep;
-  float pop = aw * (1.0 + 0.35 * sin(min(aw, 1.0) * 3.14159));
-  size *= k < 0.5 ? mix(0.42, 0.95 + h.w * 0.35, aw) * (1.0 - 0.35 * fl) : pop * (0.72 + h.w * 0.5 + both * 0.55);
-  vec3 e = root - uEye.xyz; float ez = dot(e, uFwd.xyz), ex = dot(e, uRight.xyz);
-  if (size < 0.02 || ex < ez * uFr.x - 1.5 || ex > ez * uFr.y + 1.5) return; // off the side of this view
-  float a = h.w * 40.0, ca = cos(a), sa = sin(a);
-  vec3 q = aPos.xyz * size; q.xz = vec2(q.x * ca + q.z * sa, -q.x * sa + q.z * ca);
-  float bend = q.y * q.y * 0.55;
-  q.x += bend * sin(uTime.x * 1.7 + w.x * 0.35 + w.y * 0.2); q.z += bend * cos(uTime.x * 1.3 + w.y * 0.4);
-  q.y *= 1.0 + 0.10 * uTime.z * both;
-  for (int i = 0; i < 4; i++) { vec2 dv = w - uWho[i].xz; float r = uWho[i].w, l = length(dv); float f = max(0.0, 1.0 - l / max(r, 0.01)) * step(abs(root.y - uWho[i].y), 1.5) * step(0.05, r); q.xz += dv / max(l, 0.05) * f * q.y * 1.1; q.y *= 1.0 - 0.55 * f; }
-  vec3 p = root + q;
-  vec3 leaf = mix(vec3(0.70, 0.70, 0.83), mix(vec3(0.33, 0.78, 0.60), vec3(0.62, 0.88, 0.52), h.z), aw) * (0.72 + 0.42 * min(aPos.y * 1.8, 1.0));
-  vec3 petal = mix(mix(pt.rgb, vec3(1.0), h.x * 0.55), vec3(1.0, 0.86, 0.50), step(0.86, h.x)) * (0.90 + 0.16 * h.y); petal *= 0.80 + 0.8 * length(aPos.xz);
-  vCol = k < 1.5 ? leaf : k < 2.5 ? petal : vec3(1.0, 0.88, 0.45);
-  float lit = 1.0; vec3 L = uAmbSky.rgb + uSunCol.rgb * 0.72;
-  vCol *= mix(L, max(L, vec3(1.0)), (k > 1.5 ? 1.0 : 0.0) * both * 0.9);
-  vCol += (k > 1.5 ? 1.0 : 0.0) * both * uTime.y * pt.rgb * (0.35 + 0.3 * uTime.z);
-  vFog = fogOf(p);
-  gl_Position = uVP * vec4(p, 1.0);
+vec3 L; vec4 h, pt, gd; vec3 root; float lush, fade, aw, away;
+/** where plant gl_InstanceID stands and what the land is like there. false: nobody would see it */
+bool plant() {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0);
+  vec2 cell = vec2(float(uRect.x + gl_InstanceID % uRect.z), float(uRect.y + gl_InstanceID / uRect.z));
+  h = h4(cell + 4096.0); vec2 w = (cell + h.xy) * uSpace;
+  float d = distance(w, uFocus.xy) / uFocus.z; if (d > 1.0) return false;
+  vec2 uv = w / ${WIDE} + 0.5; vec4 hm = textureLod(uHeight, ${HUV}, 0.0); lush = hm.y; if (lush < 0.08 + 0.55 * h.z) return false;   // thin where the land is bare
+  root = vec3(w.x, hm.x, w.y); vec3 e = root - uEye.xyz; away = dot(e, uFwd.xyz); float ex = dot(e, uRight.xyz);
+  if (away < -1.0 || ex < away * uFr.x - 1.2 || ex > away * uFr.y + 1.2) return false;                                                // off the side of this view
+  pt = textureLod(uPaint, uv, 0.0); gd = textureLod(uGround, uv, 0.0); aw = smoothstep(0.16, 0.50, pt.a + (h.w - 0.5) * 0.10); fade = 1.0 - smoothstep(0.55, 1.0, d);
+  vec3 n = vec3(hm.z, sqrt(max(1.0 - dot(hm.zw, hm.zw), 0.0)), hm.w); float nl = dot(n, uSun.xyz);                                    // lit exactly as the land under it
+  L = mix(uAmbGnd.rgb, uAmbSky.rgb, n.y * 0.5 + 0.5) + uSunCol.rgb * (max(nl, 0.0) * 0.78 + max(nl * 0.5 + 0.5, 0.0) * 0.22) * mix(1.0, gd.a, uSun.w);
+  return true;
+}
+/** lean q (y = height over the root) with the wind, and away from whoever wades through */
+void sway(inout vec3 q, float g) {
+  float b = q.y * q.y * (0.22 + 1.5 * g) + sin(uTime.x * 3.1 + h.w * 30.0) * 0.05 * q.y; q.xz += vec2(0.85, 0.52) * b; q.y -= b * b * 0.6;
+  for (int i = 0; i < ${PLAYERS_MAX}; i++) { vec2 dv = root.xz - uWho[i].xz; float r = uWho[i].w, l = length(dv); float f = max(0.0, 1.0 - l / max(r, 0.01)) * step(abs(root.y - uWho[i].y), 1.5) * step(0.05, r); q.xz += dv / max(l, 0.05) * f * q.y * 1.1; q.y *= 1.0 - 0.55 * f; }
+}
+void place(vec3 q) { vec3 p = root + q; vec4 f = fogOf(p); vCol = mix(vCol, f.rgb, f.a); gl_Position = uVP * vec4(p, 1.0); }
+`;
+/** a tuft of soft round-tipped blades, rooted in the colour of the land itself */
+export const tuftVS = FIELD + `
+void main() {                                                    // aPos: side -1 0 1, how far up 0..1, which blade, how wide here
+  if (!plant()) return; float up = aPos.y, k = aPos.z, r = fract(h.x * 7.0 + k * 0.37), g = gust(root.xz);
+  gd.rgb = mix(gd.rgb, vec3(0.50, 0.83, 0.55), (1.0 - min(lush * 1.35, 1.0)) * 0.55 * up);   // the last tufts before the sand stay green
+  float drift = sin(root.x * 0.21 + 2.0 * sin(root.z * 0.13)) * sin(root.z * 0.17 + 1.0);
+  float H = (0.13 + 0.23 * lush + 0.11 * h.w) * (1.0 + 0.32 * drift) * mix(0.62, 1.0, aw) * (0.72 + 0.42 * r) * fade, a = h.w * 40.0 + k * 1.75 + r;
+  if (H < 0.02) return;
+  vec2 dir = vec2(cos(a), sin(a)), side = normalize(vec2(-dir.y, dir.x) + uRight.xz * sign(dot(vec2(-dir.y, dir.x), uRight.xz) + 0.001) * 0.9);
+  vec3 q = vec3(0.0, H * (up - 0.14 * up * up), 0.0); q.xz = dir * (0.05 + H * (0.12 + 0.62 * r) * up * up) + side * aPos.x * aPos.w * (0.030 + 0.0011 * away) * (0.6 + 1.3 * H);
+  sway(q, g);
+  vec3 base = wake(gd.rgb, pt.rgb, aw, 0.15);
+  vCol = base * (0.74 + 0.40 * up + 0.12 * (h.z - 0.5)) + vec3(0.09, 0.085, 0.015) * up * up * aw + base * g * up * 0.20;
+  vCol = mix(base, vCol, min(fade * 1.6, 1.0)) * L; place(q);
 }`;
+/** flowers: one mesh of six petals, a stem and a heart, bent into a daisy, a tulip, a clover ball or a bell. Each kind grows in drifts of its own */
+export const flowerVS = FIELD + `
+void main() {                                                    // aPos.w: 0 stem, 1 petal (across, along, which), 2 heart (round, up, -)
+  if (!plant()) return; vec2 w = root.xz; float g = gust(w);
+  float drift = 0.5 + 0.5 * sin(w.x * 0.16 + 2.2 * sin(w.y * 0.09)) * sin(w.y * 0.14 + 2.0 * sin(w.x * 0.07));
+  if (h.z > lush * (0.16 + 0.95 * drift) || aw < 0.05) return;
+  int kind = int(4.0 * fract(0.5 * sin(w.x * 0.047 + 1.3 * sin(w.y * 0.039)) + 0.5 * sin(w.y * 0.051) + 0.22 * h.x + 1.0));
+  float both = smoothstep(0.76, 0.95, pt.a);                      // two friends bloomed here
+  float pop = aw * (1.0 + 0.35 * sin(aw * 3.14159)) * fade, s = pop * (0.82 + h.w * 0.5 + both * 0.5) * (1.0 + 0.012 * away), H = pop * (0.30 + 0.16 * h.y + 0.10 * lush + (kind == 1 ? 0.04 : 0.0)); if (s < 0.05) return;
+  float a = h.w * 40.0; vec2 dir = vec2(cos(a), sin(a)); vec3 top = vec3(dir.x * H * 0.22, H, dir.y * H * 0.22), q; vec3 col;
+  if (kind == 3) top.xz += dir * 0.07 * s;
+  if (aPos.w < 0.5) {                                            // the stem, always turned to the camera
+    float t = aPos.y; q = vec3(top.x * t * t, H * (kind == 3 ? t * (1.32 - 0.32 * t * t) : t), top.z * t * t) + uRight.xyz * aPos.x * 0.014 * (1.0 + 0.05 * away);
+    col = wake(gd.rgb, pt.rgb, aw, 0.0) * (0.62 + 0.30 * t);
+  } else {
+    float v = aPos.y, A = aPos.z * 1.0472 + a, r, y, wd; vec2 o = vec2(cos(A), sin(A)), t = vec2(-o.y, o.x);
+    if (aPos.w > 1.5) { r = 0.052; y = 0.030 + 0.030 * v; q = vec3(aPos.x * r, y, aPos.z * r) * (kind == 0 ? 1.0 : 0.0); col = vec3(1.0, 0.83, 0.36) * (0.86 + 0.22 * v); }
+    else {
+      bool end = v > 0.9;
+      if (kind == 0) { r = 0.028 + 0.150 * v; y = 0.024 + 0.05 * v * (1.0 - v) * 2.0; wd = end ? 0.036 : 0.064; col = mix(vec3(1.0, 0.965, 0.985), pt.rgb, 0.12 + 0.62 * step(0.55, h.x)); }
+      else if (kind == 1) { r = 0.018 + 0.080 * sin(v * 2.45); y = 0.195 * v; wd = end ? 0.026 : 0.068; col = mix(pt.rgb, vec3(1.0, 0.80, 0.52), step(0.7, h.x) * 0.75); }
+      else if (kind == 2) { float u = 0.12 + 0.80 * v; r = 0.098 * sin(3.14159 * u); y = 0.088 * (1.0 - cos(3.14159 * u)); wd = r * 0.60; col = mix(pt.rgb, vec3(0.86, 0.72, 1.0), 0.30 + 0.4 * h.x); }
+      else { r = 0.014 + 0.105 * sin(min(v * 1.75, 1.25)) + 0.030 * v * v; y = 0.045 - 0.150 * v; wd = r * 0.60; col = mix(h.x < 0.5 ? vec3(0.72, 0.70, 1.0) : vec3(1.0, 0.74, 0.88), pt.rgb, 0.16); }
+      q = vec3(o.x * r + t.x * wd * aPos.x, y, o.y * r + t.y * wd * aPos.x); col *= kind == 2 ? 0.74 + 0.36 * v : 0.80 + 0.26 * v; col *= 0.97 + 0.05 * float(int(aPos.z) & 1);
+      if (kind == 0) q.y += (q.x * dir.x + q.z * dir.y) * -0.35;   // a daisy looks to one side
+    }
+    q = q * s + top; q.y *= 1.0 + 0.10 * uTime.z * both;
+  }
+  sway(q, g * 0.6);
+  vCol = col * mix(L, max(L, vec3(1.0)), aPos.w > 0.5 ? both * 0.9 : 0.0) + (aPos.w > 0.5 ? both * uTime.y * (0.35 + 0.3 * uTime.z) : 0.0) * pt.rgb;
+  place(q);
+}`;
+export const flatFS = `#version 300 es
+precision mediump float; in vec3 vCol; out vec4 o; void main() { o = vec4(vCol, 1.0); }`;
 export const plainFS = HEAD + `in vec3 vCol; in vec4 vFog; out vec4 o; void main() { o = vec4(mix(vCol, vFog.rgb, vFog.a), 1.0); }`;
 
 // ------------------------------------------------------------------ dolls, ponies, cars, puffkins...
@@ -324,25 +384,27 @@ void main() {
   vFog = vec4(0.0); gl_Position = uVP * vec4(uEye.xyz + vec3(cos(az), tan(el), sin(az)) * 900.0, 1.0);
 }`;
 export const seaVS = HEAD + FOG + `layout(location=0) in vec2 aPos; out vec3 vP; void main() { vec3 p = vec3(aPos.x, 0.0, aPos.y); vP = p; gl_Position = uVP * vec4(p, 1.0); }`;
+// Two copies of one small wave picture, different in size and turned, drift through each other: they never line up, and far away the mipmaps calm them.
 export const seaFS = HEAD + FOG + `
-uniform sampler2D uHeight; in vec3 vP; out vec4 o;
+uniform sampler2D uHeight; uniform sampler2D uWater; in vec3 vP; out vec4 o;
 void main() {
-  vec2 uv = vP.xz / ${WIDE} + 0.5; float w = -texture(uHeight, ${HUV}).r;
-  float t = uTime.x; vec2 q = vP.xz;
-  float a = sin(q.x * 0.42 + t * 0.9 + sin(q.y * 0.31 + t * 0.6) * 1.4), b = sin(q.y * 0.53 - t * 0.7 + sin(q.x * 0.37 - t * 0.5) * 1.6);
-  vec3 d = uEye.xyz - vP; float l = length(d); d /= l;
-  vec3 n = normalize(vec3(a * 0.05, 1.0, b * 0.05));
+  vec2 q = vP.xz, uv = q / ${WIDE} + 0.5; float w = -texture(uHeight, ${HUV}).r, t = uTime.x;
+  vec4 a = texture(uWater, q * 0.047 + vec2(t * 0.011, t * 0.007)) - 0.5, b = texture(uWater, vec2(q.x * 0.0151 + q.y * 0.0113, q.y * 0.0151 - q.x * 0.0113) + vec2(-t * 0.0035, t * 0.0045)) - 0.5;
+  vec3 d = uEye.xyz - vP; float l = length(d); d /= l; float calm = 1.0 / (1.0 + l * 0.006); vec2 s = (a.xy + b.xy) * calm;
+  vec3 n = normalize(vec3(s.x * 0.30, 1.0, s.y * 0.30));
   float fr = 1.0 - max(dot(n, d), 0.0); fr = fr * fr * fr;
-  vec3 c = mix(uSeaA.rgb, uSeaB.rgb, smoothstep(0.2, 5.5, w));
-  c += (a * b) * 0.035;
-  c = mix(c, sky(reflect(-d, n)), 0.16 + fr * 0.55);
-  float net = abs(sin(q.x * 0.9 + b * 1.2 + t * 0.4) + sin(q.y * 1.1 + a * 1.2 - t * 0.3));
-  c += smoothstep(0.16, 0.0, net) * 0.16 * exp(-l * 0.02) * uSunCol.rgb;                      // lazy caustic lace
-  float gl = pow(max(dot(normalize(d + uSun.xyz), normalize(vec3(a * 0.16 + sin(q.x * 3.1 + t * 2.0) * 0.09, 1.0, b * 0.16 + sin(q.y * 3.7 - t * 2.3) * 0.09))), 0.0), 180.0);
-  c += uSunCol.rgb * gl * 1.1;
-  float foam = smoothstep(0.50, 0.0, w) + smoothstep(0.80, 0.98, sin(w * 4.2 - t * 1.1 + a * 0.5)) * smoothstep(2.6, 0.3, w) * 0.65;
-  c = mix(c, vec3(1.0, 0.985, 1.0) * (uAmbSky.rgb + uSunCol.rgb * 0.6), min(foam, 1.0) * 0.85);
-  float al = smoothstep(-0.05, 0.12, w) * mix(0.62, 1.0, smoothstep(0.1, 2.6, w));
+  float broad = b.a + 0.5 * sin(q.x * 0.0105 + 2.0 * sin(q.y * 0.0083)) * sin(q.y * 0.0127 + 1.7 * sin(q.x * 0.0061)); // slow patches of light and dark, as wide as an island
+  vec3 c = mix(uSeaA.rgb, uSeaB.rgb, smoothstep(0.1, 5.2, w + b.a * 1.2)) * (1.0 + broad * 0.10 + (s.x + s.y) * 0.16);
+  c = mix(c, sky(reflect(-d, n)), 0.12 + fr * 0.58);
+  float shoal = smoothstep(4.2, 0.2, w) * exp(-l * 0.012), lace = (a.z + 0.5) * (b.z + 0.62);
+  c += lace * (0.10 + 0.55 * shoal) * exp(-l * 0.009) * uSunCol.rgb;                         // sunlight dancing on the bottom
+  float gl = max(dot(normalize(d + uSun.xyz), n), 0.0); gl *= gl; gl *= gl; gl *= gl; gl *= gl; gl *= gl; gl *= gl;
+  c += uSunCol.rgb * gl * gl * 0.9 * (0.4 + a.a);
+  // foam: a thick lacy hem, and two thin lines that keep coming in
+  float in1 = fract(w * 0.62 + t * 0.13 + b.a * 0.55), roll = smoothstep(0.80, 0.97, in1) * smoothstep(1.0, 0.985, in1) * smoothstep(2.5, 0.5, w);
+  float foam = smoothstep(0.10, -0.12, w - 0.16 - a.a * 0.42 - 0.05 * sin(t * 0.9 + b.x * 9.0)) + roll * smoothstep(-0.12, 0.26, a.a) * 0.75;
+  c = mix(c, vec3(1.0, 0.985, 1.0) * (uAmbSky.rgb + uSunCol.rgb * 0.6), min(foam, 1.0) * 0.88);
+  float al = smoothstep(-0.05, 0.10, w) * max(mix(0.50, 1.0, smoothstep(0.1, 2.8, w)), min(foam, 1.0) * 0.9);
   vec4 f = fogOf(vP);
   o = vec4(mix(c, f.rgb, f.a), al);
 }`;
@@ -402,7 +464,7 @@ void main() {
   } else { al = uTime.y * (0.9 + 0.1 * sin(uTime.x * 1.5 + p.x)); if (uTime.y < 0.03) size = 0.0; }
   float c = cos(rot), s = sin(rot); vec2 r = vec2(q.x * c - q.y * s, q.x * s + q.y * c) * size;
   float dist = dot(p - uEye.xyz, uFwd.xyz); al *= smoothstep(0.4, 1.4, dist) * (life < 0.0 ? smoothstep(95.0, 60.0, dist) : 1.0);
-  vUV = (vec2(mod(aEtc.y, 4.0), floor(aEtc.y / 4.0)) + vec2(q.x + 0.5, 0.5 - q.y)) * 0.25;
+  vUV = ${CELL('aEtc.y')};
   vCol = vec4(aCol.rgb * al, al * (1.0 - aCol.a));
   gl_Position = size <= 0.0 || al <= 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : uVP * vec4(p + uRight.xyz * r.x + uUp.xyz * r.y, 1.0);
 }`;
@@ -415,7 +477,7 @@ export const fxFS = HEAD + `in vec4 vCol; out vec4 o; uniform float uAdd; void m
 export const uiVS = HEAD + `layout(location=0) in vec4 aRect; layout(location=1) in vec4 aCol; layout(location=2) in vec2 aShape; out vec2 vUV; out vec4 vCol;
 void main() { vec2 q = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) - 0.5; float c = cos(aShape.y), s = sin(aShape.y);
   vec2 r = vec2(q.x * c - q.y * s, q.x * s + q.y * c) * aRect.zw; vec2 p = (aRect.xy + r) / uPix.xy * 2.0 - 1.0;
-  vUV = (vec2(mod(aShape.x, 4.0), floor(aShape.x / 4.0)) + vec2(q.x + 0.5, 0.5 - q.y)) * 0.25; vCol = vec4(aCol.rgb * aCol.a, aCol.a); gl_Position = vec4(p, 0.0, 1.0); }`;
+  vUV = ${CELL('aShape.x')}; vCol = vec4(aCol.rgb * aCol.a, aCol.a); gl_Position = vec4(p, 0.0, 1.0); }`;
 
 // ------------------------------------------------------------------ post: dream glow + upscale + grade, 3 tiny passes and 1 full
 const FS_TRI = `#version 300 es

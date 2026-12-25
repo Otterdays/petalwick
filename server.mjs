@@ -8,10 +8,19 @@ const body = (req) => new Promise((ok, no) => { const c = []; let n = 0; req.on(
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 const parseSave = (text) => { try { const o = JSON.parse(text); return isObj(o) ? o : null; } catch { return null; } };
 
-/** The save the game may open: the island, else its backup. state 'none' = never saved; 'damaged' = files exist but none can be read. */
+const DAYS = 7, daysOf = (saveFile) => path.join(path.dirname(saveFile), 'days');
+const days = async (saveFile) => (await fs.readdir(daysOf(saveFile)).catch(() => [])).filter((n) => /^island-\d{4}-\d\d-\d\d\.json$/.test(n)).sort().reverse().map((n) => path.join(daysOf(saveFile), n));
+/** Once a day the island as it was is laid aside, for a whole week: a second net under the backup, and a way back for a grown-up. Never a reason for a save to fail. */
+async function keepDay(saveFile, text) {
+  try {
+    const d = new Date(), name = `island-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`, have = await days(saveFile); if (have.some((f) => path.basename(f) === name)) return;
+    await writeAtomic(path.join(daysOf(saveFile), name), text); for (const f of have.slice(DAYS - 1)) await fs.rm(f, { force: true });
+  } catch { }
+}
+/** The save the game may open: the island, else its backup, else the newest day that can be read. state 'none' = never saved; 'damaged' = files exist but none can be read. */
 export async function readSave(saveFile) {
   let found = false, islandBad = false;
-  for (const f of [saveFile, saveFile + '.bak']) {
+  for (const f of [saveFile, saveFile + '.bak', ...await days(saveFile)]) {
     let text; try { text = await fs.readFile(f, 'utf8'); } catch (e) { if (e.code === 'ENOENT') continue; throw e; }
     found = true; const obj = parseSave(text); if (obj) return { state: 'ok', fromIsland: f === saveFile, islandBad, text, obj };
     if (f === saveFile) islandBad = true;
@@ -49,7 +58,7 @@ export function serve(port = 5317, { quiet = false, saveFile = SAVE, photoDir = 
           const base = req.headers['x-save-base']; if (base === undefined) return send(400, 'text/plain', 'say which save you are changing');
           // the window must have the newest save; an older window is refused rather than overwriting newer progress
           const have = cur.state === 'ok' ? cur.obj.rev ?? null : null, want = base === 'none' ? null : base; if (want !== have) return send(409, 'text/plain', 'conflict');
-          if (cur.fromIsland) await writeAtomic(saveFile + '.bak', cur.text); // only a readable island becomes the backup
+          if (cur.fromIsland) { await writeAtomic(saveFile + '.bak', cur.text); await keepDay(saveFile, cur.text); } // only a readable island becomes the backup
           else if (cur.islandBad) await fs.rename(saveFile, `${saveFile}.damaged-${Date.now()}`); // keep the unreadable island beside the backup
           obj.rev = randomUUID(); await writeAtomic(saveFile, JSON.stringify(obj)); return send(200, 'application/json', JSON.stringify({ rev: obj.rev }));
         });
