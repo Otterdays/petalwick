@@ -60,21 +60,6 @@ export const scallops = (m, r, y, n, size, col, col2, d) => {
   if (d > 1) return;
   for (let k = 0; k < n; k++) { const a = (k / n) * TAU; m.color(k & 1 ? col : col2).ball(Math.sin(a) * r, y, Math.cos(a) * r, size, size * 0.8, size, S(d, 7, 5, 4), S(d, 5, 3, 3)); }
 };
-const tower = (m, x, z, r, h, col, roof, d, win = 2) => {
-  const g = S(d, 14, 9, 6);
-  m.push(x, 0, z);
-  m.ao = null;
-  m.color(col).lathe(0, 0, 0, [[0, r * 1.14], [h * 0.08, r * 1.02], [h * 0.8, r * 0.94], [h * 0.86, r * 1.2], [h * 0.97, r * 1.24], [h, r * 1.1]], g);
-  if (d < 2) scallops(m, r * 1.2, h * 0.86, Math.round(r * 4), r * 0.24, CREAM, C.blush, d);
-  m.color(roof).lathe(0, h, 0, [[0, r * 1.34], [r * 0.25, r * 1.22], [r * 1.1, r * 0.66], [r * 2.1, r * 0.24], [r * 3, 0.03]], g, { capB: false });
-  m.set({ gloss: 1 }).color(GOLD, 0.2).ball(0, h + r * 3.05, 0, r * 0.16, r * 0.16, r * 0.16, S(d, 8, 5, 4), S(d, 6, 4, 3)).set({ gloss: 0 });
-  for (let k = 0; k < win && d < 2; k++) for (const ry of [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5]) {
-    m.push(0, 0, 0, ry); windowPane(m, 0, h * (0.34 + k * 0.28), r * 0.95, r * 0.42, r * 0.8, d); m.pop();
-  }
-  m.pop();
-};
-
-
 const BLOSSOMS = ['#FFA2C8', '#FFB9D8', '#FFC3A3', '#C9A8FF', '#FFE08F', '#FF8DB7'].map(hex);
 const HOUSE = [['#FFD0E0', '#FF7FAE'], ['#CDEBFF', '#5FB4F5'], ['#FFF0C4', '#FFAE5E'], ['#D8F6E6', '#49C9A6'], ['#E6D9FF', '#9A7BF0'], ['#FFE0D2', '#FF8E72']].map((p) => p.map(hex));
 const BARK = hex('#A9727E'), LEAF = hex('#6FD6A8'), PINK = hex('#FF9CC6');
@@ -602,7 +587,7 @@ export const PROPS = {
       if (d < 2) { m.color(hi); rbox(m, 0, 0.62, 0, 2.15, 0.45, 2.15, { seg: S(d, 16, 8), bevel: 0.14, foot: 1.04 }); }
       for (const [x, z, h, k] of [[-1, -1, 1.75, 0], [1, -1, 1.75, 1], [-1, 1, 1.5, 2], [1, 1, 1.5, 3], [0, 0, 2.4, 4]]) {
         const mid = k === 4, R = mid ? 0.52 : 0.4, seg = S(d, 14, 8, 5);
-        if (d === 2) { turned(m, x, 0, z, [[R, 0, dk], [R * 0.9, h, c], [R * 1.15, h, roof], [0, h + 0.75, mix(roof, W, 0.2)]], seg); continue; }
+        if (d === 2) { turned(m, x, 0, z, [[R, 0, dk], [R * 0.95, h, c], [R * 0.95, h, roof], [0, h + 0.75, mix(roof, W, 0.2)]], seg); continue; }
         turned(m, x, 0, z, [[R * 1.18, 0, dk], [R, 0.3, c], [R * 0.88, h - 0.16, c], [R * 1.14, h - 0.08, hi]], seg);
         // a crown of little battlements
         if (d === 0) revolve(m, x, 0, z, 4, seg, (i, th, s) => {
