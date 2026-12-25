@@ -115,7 +115,7 @@ export class Gameroom {
     this.wake(dt);
     const b = Math.floor(this.g.sound.beat()); this.newBeat = b !== this.beat; this.beat = b;
     const night = this.g.env?.night || 0, B = this.g.gfx.bones;
-    for (const [row, glow] of [[ROWS_USED.dance, 1], [ROWS_USED.bowl, 0.35 + night * 0.4], [ROWS_USED.paint, 0.5 + night * 0.3], [ROWS_USED.garden, 1]]) {
+    for (const [row, glow] of [[ROWS_USED.dance, 1], [ROWS_USED.bowl, 0.3 + night * 0.4], [ROWS_USED.paint, 0.4 + night * 0.45], [ROWS_USED.garden, 1]]) {
       const o = row * ROW_W * 4; B[o] = B[o + 1] = B[o + 2] = 1; B[o + 3] = glow; B[o + 4] = 0;
     }
     for (const a of this.all) a.update(dt);
@@ -599,7 +599,7 @@ export class FrogToss {
     const cp = Math.cos(pitch), sp = Math.sin(pitch), c = Math.cos(yaw), s = Math.sin(yaw);
     for (const side of [-1, 1]) {
       const ex = side * LID_AT[0], ey = LID_AT[1] * cp - LID_AT[2] * sp, ez = LID_AT[1] * sp + LID_AT[2] * cp;
-      r.bone(row, B.lid + (side + 1) / 2, hinge[0] + ex * c + ez * s, hy + ey, hinge[2] - ex * s + ez * c, yaw, pitch + (-0.85 + this.lid * 2.2), 0, 1);
+      r.bone(row, B.lid + (side + 1) / 2, hinge[0] + ex * c + ez * s, hy + ey, hinge[2] - ex * s + ez * c, yaw, pitch + (-1.1 + this.lid * 2.45), 0, 1);
     }
     // a bud lights for every beanbag, in the colour of whoever sent it
     for (let k = 0; k < this.lit.length; k++) if (Math.random() < dt * 9) {

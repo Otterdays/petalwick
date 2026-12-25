@@ -64,6 +64,10 @@ export const RUN = {
 };
 
 const CUP = [[0, 0.06], [0.05, 0.13], [0.3, 0.15], [0.33, 0.13]];
+// Whatever stands between a camera and its child melts away. Rugs, lanes and pads must not: a touch of
+// the `ground` flag keeps them solid (it takes under a tenth of its colour from the land far below).
+const UNDERFOOT = 0.08;
+const underfoot = (build) => (m, d, v) => { const was = m.ground; m.ground = UNDERFOOT; build(m, d, v); m.ground = was; };
 
 // ---------------------------------------------------------------- the stand-in floor (lab and tests only)
 PROPS.gamefloor = {
@@ -120,6 +124,7 @@ PROPS.gamedance = {
       }
     }
     // the mirror ball: a rosette in the ceiling, a chain, and a ball that winks as you walk round it
+    m.ground = 0; // (up there the camera may see through it)
     m.color(GOLD, 0.15).lathe(0, 4.93, 0, [[0, 0.06], [0.03, 0.2], [0.07, 0.22]], S(d, 16, 10, 7));
     m.color(mix(GOLD, C.plum, 0.25)).cyl(0, 4.28, 0, 0.022, 0.68, S(d, 6, 4, 4));
     const seg = S(d, 22, 14, 8), rows = S(d, 14, 9, 6);
@@ -180,6 +185,7 @@ PROPS.gamelane = {
     m.color(GOLD, 0.15);
     for (const x of [-1.355, -1.005]) m.tube([[x, 0.035, 0.95], [x, 0.035, 8.88]], 0.022, S(d, 6, 4, 3));
     // a rainbow over the pins, standing in two clouds
+    m.ground = 0; // (the arch stands up, so the camera may see through it)
     for (let k = 0; k < 5; k++) {
       m.color(RAINBOW[k], 0.28).torus(0, 0.42, 0.14, 1.0 - k * 0.105, 0.056, S(d, 26, 16, 10), S(d, 8, 5, 4), 0, Math.PI);
     }
@@ -464,6 +470,8 @@ PROPS.gamepuff = { // two heart cushions to flop on
     }
   },
 };
+
+for (const name of ['gamefloor', 'gamedance', 'gamelane', 'gamefrogpad', 'gamepetal']) PROPS[name].build = underfoot(PROPS[name].build);
 
 // ---------------------------------------------------------------- layout
 /** put the whole set into the world. star(x, z, up, y) as World.layout has it, or leave it out */

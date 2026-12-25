@@ -152,16 +152,16 @@ export function marbleMesh(m, use) {
   const R = RUN.r;
   for (let c = 0; c < 5; c++) for (let i = 0; i < 2; i++) {
     const b = BONES.marble + c * 2 + i, col = SEAT_COL[c];
-    use(M.gloss, b, col).ball(0, 0, 0, R, R, R, 16, 11);
+    use(M.glow, b, col).ball(0, 0, 0, R, R, R, 16, 11);
     use(M.glow, b, mix(col, W, 0.9));
     flat(m, emblemParts(SEAT_EMBLEM[c], 0.052, 14), 0, 0, R + 0.004, 'xy', 0.001);
     use(M.gloss, b, mix(col, W, 0.55)).torus(0, 0, 0, R * 0.98, 0.012, 20, 4, 0, TAU, 'z');
   }
-  for (let k = 0; k < 2; k++) { // a gate: a little paddle that leans to one side; its foot is the origin
+  for (let k = 0; k < 2; k++) { // a gate: an arrow that leans the way it will send the next marble; its foot is the origin
     const b = BONES.flap + k;
-    use(M.gloss, b, GOLD).tube([[0, 0, 0], [0, 0.2, 0]], 0.036, 8, 0.024);
-    use(M.gloss, b, C.rose).ball(0, 0.22, 0, 0.055, 0.055, 0.05, 12, 8);
-    use(M.gloss, b, W).ball(0, 0, 0.02, 0.05, 0.05, 0.05, 10, 7);
+    use(M.gloss, b, W).tube([[0, 0, 0], [0, 0.19, 0]], 0.034, 8, 0.03);
+    use(M.glow, b, C.gold).extrude([[-0.105, 0.17], [0.105, 0.17], [0, 0.34]], 0.05, 0, 0, 0);
+    use(M.gloss, b, C.rose).ball(0, 0, 0.02, 0.058, 0.058, 0.05, 12, 8);
   }
   for (let k = 0; k < 6; k++) { // the spinning flower
     const a = (k / 6) * TAU, x = Math.cos(a) * 0.12, y = Math.sin(a) * 0.12;
@@ -186,16 +186,16 @@ const puddle = (seed, r, n) => Array.from({ length: n }, (_, k) => {
 export function paintMesh(m, use) {
   for (let c = 0; c < 5; c++) for (let i = 0; i < BONES.splatsPerColour; i++) {
     const b = BONES.splat + c * BONES.splatsPerColour + i, col = SEAT_COL[c], seed = c * 7 + i * 3 + 1, n = m.q === 1 ? 36 : 20;
-    use(M.cloth, b, mix(col, W, 0.34));
+    use(M.glow, b, mix(col, W, 0.34));
     flat(m, [{ pts: puddle(seed, 0.3, n), c: [0, 0] }], 0, 0, 0);
-    use(M.cloth, b, mix(col, W, 0.12));
+    use(M.glow, b, mix(col, W, 0.12));
     flat(m, [{ pts: puddle(seed + 2, 0.23, n), c: [0, 0] }], 0, 0, 0.002);
-    use(M.cloth, b, col);
+    use(M.glow, b, col);
     flat(m, emblemParts(SEAT_EMBLEM[c], 0.165, m.q === 1 ? 20 : 10), 0, 0, 0.005, 'xy', 0.0006);
     // flung drops round the edge, each on a little tail
     for (let k = 0; k < 6; k++) {
       const a = seed * 1.7 + k * (TAU / 6) + Math.sin(seed + k * 3) * 0.3, d = 0.38 + 0.07 * Math.sin(seed * 3 + k * 2), r = 0.022 + 0.02 * ((k + seed) % 3) / 2;
-      use(M.cloth, b, mix(col, W, k & 1 ? 0.12 : 0.34));
+      use(M.glow, b, mix(col, W, k & 1 ? 0.12 : 0.34));
       flat(m, [{ pts: ring(Math.cos(a) * d, Math.sin(a) * d, r, 8), c: [Math.cos(a) * d, Math.sin(a) * d] }], 0, 0, 0.001 + k * 0.0001);
       if (k & 1) flat(m, [{ pts: [[Math.cos(a) * d - Math.sin(a) * r * 0.6, Math.sin(a) * d + Math.cos(a) * r * 0.6], [Math.cos(a) * 0.24 - Math.sin(a) * 0.008, Math.sin(a) * 0.24 + Math.cos(a) * 0.008], [Math.cos(a) * 0.24 + Math.sin(a) * 0.008, Math.sin(a) * 0.24 - Math.cos(a) * 0.008], [Math.cos(a) * d + Math.sin(a) * r * 0.6, Math.sin(a) * d - Math.cos(a) * r * 0.6]], c: [Math.cos(a) * (d + 0.24) / 2, Math.sin(a) * (d + 0.24) / 2] }], 0, 0, 0.0014);
     }
@@ -249,16 +249,16 @@ export function frogMesh(m, use) {
     use(M.gloss, h, INK).ball(x - s * 0.015, y - 0.005, z + 0.122, 0.082, 0.092, 0.045, 16, 11);
     use(M.glow, h, W).ball(x - s * 0.015 + 0.028, y + 0.035, z + 0.162, 0.027, 0.028, 0.016, 8, 6);
     use(M.glow, h, W).ball(x - s * 0.015 - 0.028, y - 0.032, z + 0.163, 0.011, 0.012, 0.008, 6, 4);
-    use(M.skin, h, hex('#FF9FBC')).ball(...at(s * 0.385, 1.2, 0.43), 0.085, 0.055, 0.05, 12, 8);
+    use(M.skin, h, hex('#FF9FBC')).ball(...at(s * 0.37, 1.19, 0.44), 0.085, 0.055, 0.035, 12, 8);
     use(M.gloss, h, FROG_D).ball(...at(s * 0.075, 1.32, 0.56), 0.022, 0.018, 0.016, 7, 5);
     // eyelids: a cap that rolls down over the eye
     const l = BONES.lid + (s + 1) / 2;
     use(M.skin, l, FROG).lathe(0, 0, 0, [[0.025, LID_R * 0.99], [LID_R * 0.55, LID_R * 0.85], [LID_R * 0.86, LID_R * 0.54], [LID_R + 0.006, 0.01]], 22, { capB: false });
-    use(M.gloss, l, FROG_D).torus(0, 0.025, 0, LID_R * 0.99, 0.014, 22, 5, 0, TAU, 'y');
+    use(M.skin, l, FROG).torus(0, 0.025, 0, LID_R * 0.99, 0.012, 22, 5, 0, TAU, 'y');
     const on = (x, z) => [x, Math.sqrt(Math.max(0, (LID_R + 0.008) ** 2 - x * x - z * z)) * 0.99, z]; // a happy closed-eye line: it faces front when the lid is down
     use(M.gloss, l, INK).tube([on(-0.08, 0.045), on(-0.04, 0), on(0, -0.018), on(0.04, 0), on(0.08, 0.045)], 0.012, 5);
   }
-  { const [x, y, z] = at(-0.02, 1.455, -0.14); // a little golden crown, set back between the eyes
+  { const [x, y, z] = at(-0.02, 1.48, 0.04); // a little golden crown, between the eyes
     use(M.gloss, h, GOLD).lathe(x + 0.02, y, z, [[0, 0.13], [0.07, 0.14]], 18, { capB: false });
     for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU; use(M.gloss, h, GOLD).cone(x + 0.02 + Math.sin(a) * 0.125, y + 0.06, z + Math.cos(a) * 0.125, 0.045, 0.11, 8); use(M.glow, h, [C.rose, C.sky, C.lilac, C.rose, C.mint][k]).ball(x + 0.02 + Math.sin(a) * 0.142, y + 0.035, z + Math.cos(a) * 0.142, 0.02, 0.02, 0.02, 7, 5); }
   }
