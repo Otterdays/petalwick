@@ -25,10 +25,10 @@ export const SPOTS = [
 ];
 
 /** bent palms: [bearing, distance, v] */
-export const PALMS = [[20, 65, 0.2], [43, 68, 0.7], [81, 66, 0.45], [126, 61, 0.9], [138, 67, 0.3], [170, 65, 0.6], [277, 64, 0.15], [291, 67, 0.8], [331, 64, 0.35], [344, 69, 0.95], [236, 69, 0.55]];
+export const PALMS = [[20, 65, 0.2], [81, 66, 0.45], [131, 63, 0.9], [170, 65, 0.6], [277, 64, 0.15], [291, 67, 0.8], [331, 64, 0.35], [344, 69, 0.95]];
 /** the reef garden: on the sand by the welcome side, and standing in the shallows all round */
-export const REEF_LAND = [[111, 38, 0.02], [117, 34, 0.3], [123, 38.5, 0.77], [130, 34.5, 0.53], [137, 38, 0.11], [119, 52, 0.83], [127, 54, 0.36], [142, 33.5, 0.62]];
-export const REEF_WET = [[22, 27.5, 0.05], [52, 28.5, 0.8], [88, 27.5, 0.31], [132, 27.5, 0.58], [176, 28, 0.86], [252, 27.5, 0.09], [296, 28, 0.56], [334, 28.5, 0.81]];
+export const REEF_LAND = [[111, 38, 0.02], [117, 34, 0.3], [123, 38.5, 0.77], [130, 34.5, 0.53], [137, 38, 0.11], [121, 53, 0.83]];
+export const REEF_WET = [[22, 27.5, 0.05], [52, 28.5, 0.8], [176, 28, 0.86], [296, 28, 0.56], [334, 28.5, 0.81]];
 
 /** put(type, x, z, options) and star(x, z, up, y) take local coordinates; world is the whole World */
 export function layout(world, put, star, isle) {
@@ -42,7 +42,7 @@ export function layout(world, put, star, isle) {
   for (const [x, z] of [[-6, 7], [6, 7], [-9, -3], [9, -3]]) lamp(...P.palaceAt(x, z), P.DECK.y + 1.2);
   for (const x of [-2.55, 2.55]) lamp(...P.palaceAt(x, P.BRIDGE.foot + 0.2), GROUND + 3);
   put('coralgate', ...P.at(P.ENTRY, 50), { ry: (P.ENTRY * Math.PI) / 180 });
-  lamp(...P.at(P.ENTRY, 50), GROUND + 7.5);
+  lamp(...P.at(P.ENTRY, 50), GROUND + 9);
 
   // the water park
   flat('coralslide', P.TOWER);

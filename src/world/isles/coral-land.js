@@ -51,7 +51,7 @@ export default {
   land(x, z, q) {
     let h = profile(q);
     if (q > 34) {
-      let open = smooth(34, 40, q);
+      let open = smooth(34, 40, q) * smooth(4, 9, Math.abs(q - 45)); // the ring walk stays level
       for (const [fx, fz, r] of FLAT) open *= smooth(r, r + 5, Math.hypot(x - fx, z - fz));
       h += Math.max(-0.15, (fbm(x * 0.065 + 11, z * 0.065 + 3, 3) - 0.42) * 7) * open;
     }

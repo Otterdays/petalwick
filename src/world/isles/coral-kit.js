@@ -2,6 +2,7 @@
 // Everything here only feeds a MeshBuilder, so it runs in node too.
 import { TAU, rng } from '../../core/math.js';
 import { hex, mix, C } from '../../brand.js';
+import { windowPane } from '../props.js';
 
 export const W = C.white, GOLD = C.gold;
 export const CORAL = hex('#FF7F9D'), APRICOT = hex('#FFA77E'), TURQ = hex('#5FD6D0'), AQUA = hex('#A5EFE2'),
@@ -36,7 +37,7 @@ export const stem = (m, pts, r, seg, r2 = r) => m.loft(pts.map((p, k) => ({ p, r
 
 /** a scallop shell standing in the x-y plane, hinge at the origin, fanning up, ribbed, both sides */
 export function shell(m, d, { R, half = 1.35, ribs = 9, depth = R * 0.22, col, col2 = W, back = null, rim = GOLD, xf = (p) => p, nv = null }) {
-  const nu = S(d, ribs * 4, ribs * 2, ribs), n = nv ?? S(d, 7, 4, 2);
+  const nu = S(d, ribs * 3, ribs * 2, ribs), n = nv ?? S(d, 6, 3, 2);
   const P = (u, v) => {
     const a = (u * 2 - 1) * half, wave = Math.abs(Math.sin(u * ribs * Math.PI)), r = R * v * (1 - 0.07 * (1 - wave));
     const z = depth * Math.sin(v * Math.PI * 0.55) - depth * 0.25 * v * (1 - wave) - depth * 0.5 * v * v * (u * 2 - 1) ** 2;
@@ -55,19 +56,26 @@ export function shell(m, d, { R, half = 1.35, ribs = 9, depth = R * 0.22, col, c
 
 /** a spiral sea-shell roof: ridges wind up to the point */
 export function conch(m, d, { x = 0, y = 0, z = 0, r, h, turns = 1.6, ribs = 4, col, col2, tip = true }) {
-  const seg = S(d, 28, 14, 8), rings = S(d, 17, 8, 4);
+  const seg = S(d, 24, 14, 8), rings = S(d, 14, 8, 4);
   const ridge = (u, v) => Math.cos(u * TAU * ribs - v * turns * TAU);
   grid(m, seg, rings, (u, v) => {
     const th = u * TAU, t = Math.min(1, Math.max(0, v)), R = r * Math.pow(1 - t, 0.85) * (1 + 0.13 * ridge(u, t) * (d === 2 ? 0.4 : 1)) + 0.012;
     return [x + Math.sin(th) * R, y + h * t, z + Math.cos(th) * R];
   }, (u, v) => mix(mix(col, col2, Math.max(0, ridge(u, v)) * 0.85), W, v * 0.22));
-  if (tip && d < 2) { m.set({ gloss: 1, sparkle: 0.8 }).color(PEARL, 0.35).ball(x, y + h + r * 0.14, z, r * 0.2, r * 0.2, r * 0.2, S(d, 8, 5, 5), S(d, 5, 4, 4)); m.set({ gloss: 0, sparkle: 0 }); }
+  if (tip && d < 2) { m.set({ gloss: 1, sparkle: 0.8 }).color(PEARL, 0.35).ball(x, y + h + r * 0.08, z, r * 0.13, r * 0.13, r * 0.13, S(d, 8, 5, 5), S(d, 5, 4, 4)); m.set({ gloss: 0, sparkle: 0 }); }
 }
 
 export const pearl = (m, d, x, y, z, r, col = PEARL, glow = 0.3) => {
   m.set({ gloss: 1, sparkle: 0.7 }).color(col, glow).ball(x, y, z, r, r, r, S(d, r > 0.6 ? 18 : r > 0.25 ? 8 : 6, r > 0.6 ? 10 : 5, 5), S(d, r > 0.6 ? 12 : r > 0.25 ? 6 : 4, r > 0.6 ? 7 : 3, 3), (cp) => mix(col, C.blush, Math.max(0, -cp) * 0.45));
   m.set({ gloss: 0, sparkle: 0 });
 };
+
+/** an arched window that glows at night, facing +z. Near: a frame and a pane; further off just the light */
+export function window_(m, d, x, y, z, w, h) {
+  if (d > 1) return;
+  if (d === 0) { windowPane(m, x, y, z, w, h, 1); return; }
+  m.color(hex('#FFE7A6'), 0.95).quad([x - w / 2, y - h / 2, z + 0.08], [x + w / 2, y - h / 2, z + 0.08], [x + w / 2, y + h * 0.4, z + 0.08], [x - w / 2, y + h * 0.4, z + 0.08]);
+}
 
 /** a soft branching coral, about h tall */
 export function branch(m, d, x, y, z, h, col, seed = 1) {
@@ -90,24 +98,25 @@ export function branch(m, d, x, y, z, h, col, seed = 1) {
   m.set({ gloss: 0 });
 }
 
-/** a flat sea fan facing +z */
+/** a flat sea fan facing +z: a scalloped web with veins fanning across it */
 export function fan(m, d, x, y, z, h, col, seed = 1) {
   if (d > 1) { m.color(col).ball(x, y + h * 0.55, z, h * 0.45, h * 0.45, h * 0.08, 6, 3); return; }
-  const r = rng(seed * 631 + 7), tips = [];
-  m.color(mix(col, C.plum, 0.12)); stem(m, [[x, y - 0.2, z], [x, y + h * 0.22, z]], h * 0.07, S(d, 5, 3, 3), h * 0.05);
-  const n = S(d, 8, 5, 4);
-  for (let k = 0; k < n; k++) {
-    const a = -1.15 + (k / (n - 1)) * 2.3 + (r() - 0.5) * 0.14, L = h * (0.72 + 0.26 * Math.cos(a * 0.9) + r() * 0.08);
-    const P = (t, b = 0) => [x + Math.sin(a * t + b) * L * t, y + h * 0.16 + Math.cos(a * t * 0.85 + b) * L * t * 0.86, z + Math.sin(k + t * 3) * h * 0.03];
-    m.color(col); stem(m, d ? [P(0.05), P(0.55), P(1)] : [P(0.05), P(0.45), P(0.75), P(1)], h * 0.04, 3, h * 0.02);
-    tips.push(P(1));
-    if (d === 0) stem(m, [P(0.55), P(0.82, k & 1 ? 0.22 : -0.22)], h * 0.022, 3, h * 0.012);
+  const lean = (rng(seed * 631 + 7)() - 0.5) * 0.25, veins = S(d, 7, 5, 4);
+  m.color(mix(col, C.plum, 0.12)); stem(m, [[x, y - 0.2, z], [x, y + h * 0.24, z]], h * 0.075, S(d, 5, 3, 3), h * 0.05);
+  const P = (u, v) => {
+    const a = (u * 2 - 1) * 1.28 + lean * v, wave = Math.abs(Math.sin(u * veins * Math.PI)), L = h * (0.66 + 0.22 * Math.cos(a * 1.1)) * (0.9 + 0.1 * wave);
+    return [x + Math.sin(a) * L * v * 1.08, y + h * 0.18 + Math.cos(a) * L * v * 0.95, z + Math.sin(u * 9 + seed) * h * 0.05 * v];
+  };
+  const tone = (u, v) => mix(mix(col, C.plum, 0.16 * (1 - v)), W, Math.max(0, v - 0.55) * 0.9 + (Math.floor(v * 4.99) & 1) * 0.14);
+  const nu = S(d, veins * 3, veins * 2, veins), nv = S(d, 4, 2, 2);
+  m.set({ sway: 0.08 });
+  grid(m, nu, nv, P, tone, true); grid(m, nu, nv, (u, v) => { const [a, b, c] = P(u, v); return [a, b, c - h * 0.012]; }, tone);
+  if (d === 0) for (let k = 0; k < veins; k++) {
+    const u = (k + 0.5) / veins, up = (v) => { const [a, b, c] = P(u, v); return [a, b, c + h * 0.022]; };
+    m.color(mix(col, W, 0.5), 0.1); stem(m, [up(0.05), up(0.5), up(0.97)], h * 0.024, 3, h * 0.012);
+    m.ball(...up(0.99), h * 0.035, h * 0.035, h * 0.035, 4, 3);
   }
-  if (d < 2) {
-    m.color(mix(col, W, 0.4)); stem(m, tips, h * 0.02, 3);
-    stem(m, tips.map(([a, b, c]) => [x + (a - x) * 0.68, y + h * 0.16 + (b - y - h * 0.16) * 0.68, c]), h * 0.016, 3);
-    if (d === 0) for (const [a, b, c] of tips) m.color(mix(col, W, 0.55), 0.15).ball(a, b, c, h * 0.04, h * 0.04, h * 0.04, 4, 3);
-  }
+  m.set({ sway: 0 });
 }
 
 export function anemone(m, d, x, y, z, s, col, seed = 1) {

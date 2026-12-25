@@ -3,7 +3,7 @@
 import { TAU } from '../../core/math.js';
 import { mix, C, hex } from '../../brand.js';
 import { heartOutline, starOutline } from '../../gfx/meshbuilder.js';
-import { rbox, windowPane } from '../props.js';
+import { rbox } from '../props.js';
 import * as K from './coral-kit.js';
 import { GROUND, TOWER, TWIN, LONG_SLIDE, TWIN_LANES, PORT_SLIDE, TWIN_TOP, TWIN_RY, TOWER_TOP, TOWER_A, RAMP_A0, HUT_DECK, PADS, FOUNT } from './coral-plan.js';
 
@@ -12,7 +12,7 @@ const LIL = C.lilac, ROSE = C.rose, BUTTER = C.butter, WALL = hex('#FFE6F0'), WA
 
 /** a water chute along local points [x, y, z], w wide: rainbow sides, a stream down the middle, gold lips */
 export function chute(m, d, pts, w, { lip = CORAL } = {}) {
-  const line = K.curve(pts, S(d, 1.0, 2.6, 4.5)), n = line.length - 1, len = [0];
+  const line = K.curve(pts, S(d, 1.2, 2.8, 4.5)), n = line.length - 1, len = [0];
   for (let k = 1; k <= n; k++) len.push(len[k - 1] + Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1], line[k][2] - line[k - 1][2]));
   const frame = (v) => {
     const f = Math.min(n, Math.max(0, v * n)), i = Math.min(n - 1, Math.floor(f)), t = f - i, a = line[i], b = line[i + 1];
@@ -34,21 +34,21 @@ export function chute(m, d, pts, w, { lip = CORAL } = {}) {
   m.set({ gloss: 0.8, sparkle: d < 2 ? 0.35 : 0 });
   K.grid(m, nu, n, (u, v) => cross(u, v, 0), tone);
   m.set({ sparkle: 0 });
-  K.grid(m, nu, n, (u, v) => cross(u, v, 0.22), (u, v) => mix(RAINBOW[(Math.floor(frame(v).s / 2.2) % 6 + 6) % 6], C.plum, 0.12), true);
+  K.grid(m, nu, n, (u, v) => cross(u, v, 0.22), (u, v) => mix(RAINBOW[(Math.floor(frame(v).s / 2.2) % 6 + 6) % 6], W, 0.3), true);
   for (const u of [0, 1]) {
     const rim = []; for (let k = 0; k <= n; k++) rim.push(cross(u, k / n, -0.02, 1.02));
     m.color(lip, 0.08); K.stem(m, rim, 0.17, S(d, 5, 3, 3));
     if (d < 2) for (const k of [0, n]) m.color(GOLD, 0.2).ball(...cross(u, k / n, -0.05, 1.02), 0.27, 0.27, 0.27, S(d, 7, 5, 4), S(d, 5, 3, 3));
   }
-  if (d === 0) { const end = frame(1); m.color(W, 0.2); for (let k = -2; k <= 2; k++) m.ball(end.p[0] + end.side[0] * k * w * 0.2, end.p[1] - 0.05, end.p[2] + end.side[1] * k * w * 0.2, 0.23, 0.16, 0.23, 5, 3); }
+  if (d === 0) { const end = frame(1); m.color(W, 0.2); for (let k = -1; k <= 1; k++) m.ball(end.p[0] + end.side[0] * k * w * 0.3, end.p[1] - 0.05, end.p[2] + end.side[1] * k * w * 0.3, 0.3, 0.18, 0.3, 5, 3); }
   m.set({ gloss: 0 });
 }
 /** a coral trunk with two arms, holding up a chute from below */
 function cradle(m, d, x, y0, y1, z, col) {
   const g = S(d, 8, 5, 4);
   m.color(col).tube([[x, y0, z], [x + 0.18, (y0 + y1) / 2, z - 0.1], [x, y1 - 0.9, z]], 0.42, g, 0.3);
-  for (const s of [-1, 1]) K.stem(m, [[x, y1 - 1.2, z], [x + s * 0.55, y1 - 0.75, z], [x + s * 0.75, y1 - 0.25, z]], 0.22, S(d, 6, 4, 3), 0.14);
-  if (d === 0) { for (const s of [-1, 1]) m.color(mix(col, W, 0.5), 0.15).ball(x + s * 0.75, y1 - 0.25, z, 0.18, 0.18, 0.18, 5, 4); m.color(mix(col, W, 0.3)).tube([[x, y0 + (y1 - y0) * 0.45, z], [x + 0.6, y0 + (y1 - y0) * 0.55, z + 0.35], [x + 0.7, y0 + (y1 - y0) * 0.68, z + 0.4]], 0.17, 7, 0.09); }
+  if (d < 2) for (const s of [-1, 1]) K.stem(m, [[x, y1 - 1.2, z], [x + s * 0.55, y1 - 0.75, z], [x + s * 0.75, y1 - 0.25, z]], 0.22, S(d, 6, 4, 3), 0.14);
+  if (d === 0) { m.color(mix(col, W, 0.3)); K.stem(m, [[x, y0 + (y1 - y0) * 0.45, z], [x + 0.6, y0 + (y1 - y0) * 0.55, z + 0.35], [x + 0.7, y0 + (y1 - y0) * 0.68, z + 0.4]], 0.18, 5, 0.09); m.color(mix(col, W, 0.55), 0.15).ball(x + 0.7, y0 + (y1 - y0) * 0.68, z + 0.4, 0.14, 0.14, 0.14, 5, 4); }
 }
 /** an arch over a slide's mouth, with a heart */
 function mouth(m, d, x, y, z, ry, w, col) {
@@ -63,7 +63,7 @@ function parasol(m, d, x, y, z, r, h, col, col2) {
   m.color(W); K.stem(m, [[x, y, z], [x, y + h, z]], 0.2, S(d, 7, 5, 4));
   m.color(mix(col, W, 0.55)).lathe(x, y + h - 0.5, z, [[0, 0.2], [0.5, r * 0.98]], S(d, 20, 11, 7), { capB: false, open: true });
   K.conch(m, d, { x, y: y + h, z, r, h: r * 1.25, col, col2, turns: 1.4, ribs: 6 });
-  if (d === 0) for (let k = 0; k < 12; k++) { const a = (k / 12) * TAU; m.color(k & 1 ? W : col).ball(x + Math.sin(a) * r, y + h - 0.08, z + Math.cos(a) * r, r * 0.18, r * 0.16, r * 0.18, 5, 4); }
+  if (d === 0) for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; m.color(k & 1 ? W : col).ball(x + Math.sin(a) * r, y + h - 0.08, z + Math.cos(a) * r, r * 0.2, r * 0.18, r * 0.2, 5, 4); }
 }
 
 // ---------------------------------------------------------------- the great spiral slide
@@ -87,10 +87,10 @@ function tower(m, d) {
   m.set({ gloss: 0.3 }).color(PEARL).lathe(0, 0, 0, [[top - 0.02, 4.85, PINK], [top, 4.2, PINK], [top, 4.2, PEARL], [top + 0.005, 0.02, PEARL]], g); m.set({ gloss: 0 });
   if (d < 2) {
     for (const [y, r] of [[4.6, 4.45], [8.2, 4.12], [top - 0.9, 4.25]]) m.color(y > 8 ? TURQ : ROSE, 0.1).torus(0, y, 0, r, 0.2, S(d, 28, 16, 12), S(d, 4, 3, 3), 0, TAU, 'y');
-    for (let k = 0; k < 7; k++) { m.push(0, 0, 0, TOWER_A + 0.4 + k * 0.7); windowPane(m, 0, 4 + k * 1.2, 4.42 - k * 0.05, 1.0, 1.5, 1); m.pop(); }
+    for (let k = 0; k < 7; k++) { m.push(0, 0, 0, TOWER_A + 0.4 + k * 0.7); K.window_(m, d, 0, 4 + k * 1.2, 4.42 - k * 0.05, 1.0, 1.5); m.pop(); }
     for (let k = 0; k < S(d, 16, 10, 0); k++) { const a = (k / S(d, 16, 10, 1)) * TAU; m.color(k & 1 ? W : APRICOT).ball(Math.sin(a) * 4.72, top - 0.4, Math.cos(a) * 4.72, 0.58, 0.48, 0.58, S(d, 6, 5, 4), S(d, 4, 3, 3)); }
   }
-  K.drawSteps(m, d, SPIRAL_DRAW, { cols: [PEARL, mix(TURQ, W, 0.45)], thick: 0.34 });
+  K.drawSteps(m, d, SPIRAL_DRAW, { cols: [PEARL, mix(TURQ, W, 0.45)], thick: 0.56 });
   K.drawRails(m, d, SPIRAL.slice(2), { sides: [1], every: 3, post: W, rope: CORAL });
   // a giant conch for a roof, high over the deck
   parasol(m, d, -Math.sin(TOWER_A) * 0.6, top, -Math.cos(TOWER_A) * 0.6, 4.3, 4.6, ROSE, BUTTER);
@@ -158,11 +158,11 @@ function hut(m, d, v) {
   m.color(pale).lathe(0, y, -1.5, [[0, 2.75, col], [0.3, 2.55, pale], [2.4, 2.45, W], [2.75, 2.7, col], [2.8, 2.2]], g, { capB: false });
   K.conch(m, d, { x: 0, y: y + 2.75, z: -1.5, tip: d === 0, r: 3.5, h: 4.2, col, col2: kind === 1 ? W : BUTTER, turns: 1.3, ribs: 7 });
   if (d < 2) {
-    for (let k = 0; k < S(d, 14, 8, 0); k++) { const a = (k / S(d, 14, 8, 1)) * TAU; m.color(k & 1 ? W : col).ball(Math.sin(a) * 3.4, y + 2.72, -1.5 + Math.cos(a) * 3.4, 0.46, 0.35, 0.46, S(d, 5, 4, 4), S(d, 4, 3, 3)); }
+    for (let k = 0; k < S(d, 12, 8, 0); k++) { const a = (k / S(d, 12, 8, 1)) * TAU; m.color(k & 1 ? W : col).ball(Math.sin(a) * 3.4, y + 2.72, -1.5 + Math.cos(a) * 3.4, 0.46, 0.35, 0.46, S(d, 5, 4, 4), S(d, 4, 3, 3)); }
     // the door: a shell in a frame, and round windows either side
     m.color(W).extrude(arch(0.82, 1.95, S(d, 8, 4, 2)), 0.12, 0, y, 0.98); m.color(col).extrude(arch(0.64, 1.72, S(d, 8, 4, 2)), 0.12, 0, y, 1.04);
     m.push(0, y + 1.05, 1.13); K.shell(m, S(d, 1, 2, 2), { R: 0.55, ribs: 5, half: 1.3, col: pale, depth: 0.1, nv: 3 }); m.pop();
-    for (const s of [-1, 1]) { m.push(0, 0, -1.5, s * 0.95); windowPane(m, 0, y + 1.45, 2.5, 0.85, 1.05, 1); m.pop(); m.push(0, 0, -1.5, s * 2.2); windowPane(m, 0, y + 1.45, 2.5, 0.85, 1.05, 1); m.pop(); }
+    for (const s of [-1, 1]) { m.push(0, 0, -1.5, s * 0.95); K.window_(m, d, 0, y + 1.45, 2.5, 0.85, 1.05); m.pop(); m.push(0, 0, -1.5, s * 2.2); K.window_(m, d, 0, y + 1.45, 2.5, 0.85, 1.05); m.pop(); }
     // porch posts with lanterns, and a star on top
     for (const s of [-1, 1]) { m.color(W); K.stem(m, [[s * 4.3, y, 3.8], [s * 4.3, y + 1.5, 3.8]], 0.13, S(d, 6, 4, 3)); K.pearl(m, 1, s * 4.3, y + 1.65, 3.8, 0.28, BUTTER, 0.85); }
     for (const s of [-1, 1]) { m.color(W); K.stem(m, [[s * 4.3, y, -3.8], [s * 4.3, y + 1.1, -3.8]], 0.13, S(d, 6, 4, 3)); m.color(col).ball(s * 4.3, y + 1.2, -3.8, 0.23, 0.23, 0.23, S(d, 6, 4, 3), S(d, 4, 3, 3)); }
@@ -206,14 +206,14 @@ function splash(m, d) {
   m.color(WALL).lathe(0, y - 0.25, 0, [[0, 7.4], [0.3, 7.3], [0.37, 7.05, PINK], [0.29, 6.8], [0.27, 0.05, mix(AQUA, W, 0.5)]], g);
   if (d < 2) {
     for (const [r, col] of [[2.45, TURQ], [6.45, LIL]]) m.color(col, 0.1).torus(0, y + 0.03, 0, r, 0.09, S(d, 36, 20, 0), 3, 0, TAU, 'y');
-    for (let k = 0; k < S(d, 14, 8, 0); k++) { const a = (k / S(d, 14, 8, 1)) * TAU + 0.1; m.push(Math.sin(a) * 6.95, y - 0.05, Math.cos(a) * 6.95, a); K.shell(m, S(d, 1, 2, 2), { R: 0.72, ribs: 4, half: 1.3, col: k & 1 ? PINK : AQUA, depth: 0.2, rim: null, nv: 3, xf: ([x, Y, z]) => [x, Y * 0.82 - z * 0.57, Y * 0.57 + z * 0.82] }); m.pop(); }
+    for (let k = 0; k < S(d, 12, 8, 0); k++) { const a = (k / S(d, 12, 8, 1)) * TAU + 0.1; m.push(Math.sin(a) * 6.95, y - 0.05, Math.cos(a) * 6.95, a); K.shell(m, S(d, 1, 2, 2), { R: 0.85, ribs: 4, half: 1.3, col: k & 1 ? mix(ROSE, W, 0.35) : mix(TURQ, W, 0.25), depth: 0.2, rim: null, nv: 3, xf: ([x, Y, z]) => [-x, 0.08 - z + Y * 0.16, Y] }); m.pop(); }
   }
   // five starfish pads
   for (const [k, [px, pz]] of PADS.entries()) {
     const x = px - FOUNT[0], z = pz - FOUNT[1], col = [ROSE, BUTTER, LIL, TURQ, APRICOT][k];
     m.color(col, 0.2).lathe(x, y, z, [[0, 1.25], [0.07, 1.2], [0.09, 1.0, W], [0.095, 0.02, mix(col, W, 0.45)]], S(d, 22, 11, 8));
     m.set({ gloss: 0.3 }).color(col, 0.25); m.push(x, y + 0.1, z);
-    if (d < 2) K.starfish(m, d, 0, -0.04, 0, 0.82, col, k); else m.lathe(0, 0, 0, [[0, 0.6], [0.05, 0.02]], 6);
+    if (d === 0) K.starfish(m, d, 0, -0.04, 0, 0.82, col, k); else if (d === 1) { m.color(col, 0.25).extrude(starOutline(0.75, 0.32).map(([a, b]) => [a, b]), 0.02); } else m.lathe(0, 0, 0, [[0, 0.6], [0.05, 0.02]], 5);
     m.pop(); m.set({ gloss: 0 });
   }
   // the centre: three shell bowls, one on another, and a pearl
@@ -230,11 +230,11 @@ function splash(m, d) {
 // ---------------------------------------------------------------- the sandcastle ring
 function sandpit(m, d) {
   const y = GROUND;
-  const n = S(d, 30, 18, 10);
+  const n = S(d, 20, 14, 10);
   for (let k = 0; k < n; k++) {
     const a = (k / n) * TAU, r = 8.3;
     if (Math.abs(Math.sin(a / 2)) < 0.08) continue;
-    m.color([PINK, SAND2, W, mix(TURQ, W, 0.4)][k % 4]).ball(Math.sin(a) * r, y + 0.05, Math.cos(a) * r, S(d, 0.62, 1.0, 1.8), 0.28, 0.45, S(d, 6, 5, 4), S(d, 4, 3, 3));
+    m.color([PINK, SAND2, W, mix(TURQ, W, 0.4)][k % 4]).ball(Math.sin(a) * r, y + 0.05, Math.cos(a) * r, S(d, 0.55, 1.0, 1.8), 0.32, 0.42, S(d, 8, 5, 4), S(d, 5, 3, 3));
   }
   const bucket = (x, z, col, lean) => {
     m.color(col).lathe(x, y - 0.05, z, [[0, 0.42], [0.85, 0.6], [0.95, 0.66, W], [0.9, 0.52], [0.72, 0.48, SAND2]], S(d, 14, 9, 7));
@@ -248,7 +248,7 @@ function sandpit(m, d) {
       m.torus(x + Math.sin(a) * 0.4, y + 1.2, z + Math.cos(a) * 0.4, 0.17, 0.055, 10, 4, 0, TAU, 'z');
     }
     K.starfish(m, d, 6.9, y, -2.8, 0.7, APRICOT, 1); K.starfish(m, d, -2.6, y, -7, 0.55, ROSE, 2);
-    for (const [x, z, col, a] of [[3.6, -6.8, PINK, 0.4], [-7.2, 2.2, AQUA, 2.4], [1.8, 7.3, mix(LIL, W, 0.3), -2]]) { m.push(x, y, z, a); K.shell(m, S(d, 1, 2, 2), { R: 0.75, ribs: 5, half: 1.3, col, depth: 0.2, nv: 3, xf: ([X, Y, Z]) => [X, Y * 0.5 - Z * 0.86, Y * 0.86 + Z * 0.5] }); m.pop(); }
+    for (const [x, z, col, a] of [[3.6, -6.8, PINK, 0.4], [-7.2, 2.2, AQUA, 2.4]]) { m.push(x, y, z, a); K.shell(m, S(d, 1, 2, 2), { R: 0.75, ribs: 5, half: 1.3, col, depth: 0.2, nv: 3, xf: ([X, Y, Z]) => [X, Y * 0.5 - Z * 0.86, Y * 0.86 + Z * 0.5] }); m.pop(); }
     // a beach ball
     m.set({ gloss: 0.7 });
     m.ball(7.4, y + 0.55, 0.6, 0.58, 0.58, 0.58, S(d, 14, 9, 7), S(d, 9, 6, 5), (cp, nx, nz) => RAINBOW[((Math.floor((Math.atan2(nx, nz) / TAU + 0.5) * 6)) % 6 + 6) % 6]);

@@ -39,7 +39,7 @@ export const TWIN_LANES = [-1, 1].map((s) => [[1.5, TWIN_TOP, 2.2], [1.5, 7.6, 5
 export const SHIP_RY = inward(SHIP);
 export const shipAt = (lx, lz) => turned(SHIP[0], SHIP[1], SHIP_RY, lx, lz);
 export const SHIP_DECK = GROUND + 3;
-export const PORT_SLIDE = [[-4, SHIP_DECK, 2.8], [-4.1, 4.9, 4.4], [-5.2, 3.9, 6.4], [-7.4, 3.2, 8], [-9.8, 2.85, 8.4]].map(([x, y, z]) => P(shipAt(x, z), y));
+export const PORT_SLIDE = [[-4, SHIP_DECK, 2.8], [-4.1, 4.9, 4.4], [-5.2, 3.9, 6.4], [-6.9, 3.2, 7.8], [-8.8, 2.85, 7.9]].map(([x, y, z]) => P(shipAt(x, z), y));
 
 /** every slide: its path, half the width children spread over, and how it looks */
 export const SLIDES = [
