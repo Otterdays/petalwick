@@ -67,7 +67,7 @@ export class Game {
     for (const [k, p] of this.players.entries()) p.cam.update(p, this.world, dt, this.aspects ? this.aspects[k] : 1.7);
     this.buddies.update(dt); this.updateNPCs(dt); this.folk.update(dt); this.wild.update(dt); this.updatePuffs(dt); this.updateStars(); this.updateLanterns(dt); this.paint.step(dt); this.updateParty(dt); this.updatePhoto(dt);
     for (let k = this.fireworks.length - 1; k >= 0; k--) { const f = this.fireworks[k]; if ((f.t -= dt) <= 0) { this.boom(f); this.fireworks.splice(k, 1); } }
-    this.ambient(dt); this.flash = damp(this.flash, 0, 5, dt); this.sound.update();
+    this.ambient(dt); this.flash = damp(this.flash, 0, 5, dt); this.sound.place?.(this.players, (x, z) => REGIONS.find((g) => Math.hypot(x - g.x, z - g.z) < g.r)?.id); this.sound.update();
   }
 
   /** buttons -> verbs, and the one hint shown to each child */
@@ -187,8 +187,8 @@ export class Game {
   unlocked(kind, id) { const k = GIFTS.findIndex((g) => g[0] === kind && g[1] === id); return k < 0 || k < this.gifts; }
 
   updateParty(dt) {
-    const n = this.players.filter((p) => p.dance >= 0).length; this.party = damp(this.party, n >= 2 ? 1 : n ? 0.55 : this.festivalT > 0 ? 0.5 : 0, 2.5, dt); this.sound.party = this.party; const L = [0, 0, 0, 0];
-    for (const p of this.players) { let near = 0; for (const q of this.players) if (q !== p) near = Math.max(near, 1 - clamp(Math.hypot(p.x - q.x, p.z - q.z) / 40, 0, 1)); L[p.slot] = 0.55 + 0.45 * near; } if (!this.players.length) { L[0] = 0.8; L[1] = 0.5; } for (let k = 0; k < 4; k++) this.sound.level[k] = damp(this.sound.level[k], L[k], 1.5, dt);
+    const n = this.players.filter((p) => p.dance >= 0).length; this.party = damp(this.party, n >= 2 ? 1 : n ? 0.55 : this.festivalT > 0 ? 0.5 : 0, 2.5, dt); this.sound.party = this.party; const L = [0, 0, 0, 0, 0];
+    for (const p of this.players) { let near = 0; for (const q of this.players) if (q !== p) near = Math.max(near, 1 - clamp(Math.hypot(p.x - q.x, p.z - q.z) / 40, 0, 1)); L[p.slot] = 0.55 + 0.45 * near; } if (!this.players.length) { L[0] = 0.8; L[1] = 0.5; } for (let k = 0; k < 5; k++) this.sound.level[k] = damp(this.sound.level[k], L[k], 1.5, dt);
     const st = this.world.stage; if (this.party > 0.4 && this.players.some((p) => p.dance >= 0 && Math.hypot(p.x - st.x, p.z - st.z) < 7) && Math.random() < dt * 9) { const a = Math.random() * TAU; this.gfx.spawn(st.x + Math.cos(a) * 5, 2.4, st.z + Math.sin(a) * 5, 0, 3 + Math.random() * 3, 0, { size: 0.5, col: TINTS[Math.floor(Math.random() * 6)], life: 1.8, shape: Math.random() < 0.5 ? 6 : 1, add: 0.4 }); }
   }
   ambient(dt) { // fireflies at night, drifting petals by day, only around awake land and only a handful
