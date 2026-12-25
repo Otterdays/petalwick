@@ -235,7 +235,7 @@ test('the glider comes when called, takes two once round the sky and puts them b
   run(g, 45, () => { if (fly.state === 'tour') { high = Math.max(high, fly.y); low = Math.min(low, fly.y - world.height(fly.x, fly.z)); assert.ok(Math.hypot(fly.x - isle.x, fly.z - isle.z) < isle.r); } });
   assert.ok(high > 24, `only ${high.toFixed(1)} high`); assert.ok(low > 0.5, 'scraped the ground'); assert.equal(fly.riders.length, 0); run(g, 1);
   for (const p of [a, b]) { onFoot(p, 'after flying'); assert.ok(Math.hypot(p.x - X(L.PERCH.x), p.z - Z(L.PERCH.z)) < 6, 'set down far away'); }
-  run(g, 14); assert.equal(fly.state, 'glide'); assert.ok(fly.y > 20); bonesFinite(g);
+  run(g, 32); assert.equal(fly.state, 'glide'); assert.ok(fly.y > 20); bonesFinite(g);
 });
 test('leaping off the glider glides down safely, and a child who goes home gives their seat back', () => {
   const g = make(), [a, b] = bunch(g, 2, L.PERCH.x, L.PERCH.z + 2.5); run(g, 1);

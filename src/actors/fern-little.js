@@ -146,9 +146,10 @@ export function buildEggs(q = 1, base = 8) {
     const k0 = base + k * EGG_BONES.length;
     const on = (b, mat, c, glow = 0) => { m.set({ mat, bone: k0 + b, bone2: k0 + b, weight: 0, tint: 0 }); m.color(c, glow); return m; };
     on(0, GLOSS, shell).lathe(0, 0, 0, [[0.03, 0.2], [0.11, 0.39], [0.3, 0.52], [0.52, 0.56], [SEAM, 0.49]], seg, { capB: false, wave: seamAt(4) });
-    on(0, GLOSS, mix(shell, INK, 0.08)).lathe(0, 0, 0, [[SEAM, 0.485], [0.55, 0.53]], seg, { capB: false, wave: seamAt(0), open: true }); // the inside of the cup
+    on(0, GLOSS, mix(shell, INK, 0.08)).lathe(0, 0, 0, [[SEAM, 0.485], [0.55, 0.53]], seg, { capB: false, wave: seamAt(0) }); // the inside of the cup (rings run downward, so it faces in)
     on(0, GLOW, C.butter).lathe(0, 0, 0, [[0.6, 0.52], [0.66, 0.3], [0.68, 0.03]], seg);
     on(1, GLOSS, shell).lathe(0, 0, 0, [[SEAM, 0.49], [1.0, 0.39], [1.17, 0.27], [1.27, 0.15], [1.32, 0.02]], seg, { capB: true, wave: seamAt(0) });
+    on(1, GLOSS, mix(shell, INK, 0.08)).lathe(0, 0, 0, [[1.25, 0.14], [1.0, 0.38], [SEAM, 0.485]].map((q) => q), seg, { capB: false, wave: seamAt(2) }); // and inside the lid
     const prof = (y) => { const P = [[0.03, 0.2], [0.11, 0.39], [0.3, 0.52], [0.52, 0.56], [SEAM, 0.49], [1.0, 0.39], [1.17, 0.27], [1.32, 0.02]]; for (let i = 1; i < P.length; i++) if (y <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (y - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return 0.02; };
     for (const [y, a, r, b] of [[0.28, 0.2, 0.12, 0], [0.5, 1.7, 0.1, 0], [0.33, 3.1, 0.085, 0], [0.55, 4.3, 0.13, 0], [0.25, 5.3, 0.1, 0], [0.98, 0.9, 0.095, 1], [1.08, 2.9, 0.075, 1], [0.93, 4.9, 0.11, 1]]) {
       const R = prof(y) - 0.012; m.push(Math.sin(a) * R, y, Math.cos(a) * R, a); on(b, GLOSS, spot).ball(0, 0, 0, r, r, 0.035, fine ? 12 : 7, fine ? 8 : 5); m.pop();

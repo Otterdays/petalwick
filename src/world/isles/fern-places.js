@@ -221,7 +221,7 @@ export const CANOPY_AT = [CX, CZ, BASE];
 // ================================================================ the waterfall and the cave behind it
 const CAVE_ROCKS = [
   ...[108, 138, 168, 196, 226, 254].map((deg, k) => { const a = (deg * Math.PI) / 180; return { x: Math.sin(a) * 4.5, z: Math.cos(a) * 4.5 - 0.5, r: 1.55, h: 7.6 + (k % 3) * 1.1 + (deg > 130 && deg < 230 ? 1.6 : 0) }; }),
-  { x: -3.55, z: 1.5, r: 1.35, h: 6.4 }, { x: 3.55, z: 1.5, r: 1.35, h: 6.9 }, { x: -5.1, z: -0.4, r: 1.5, h: 4.4 }, { x: 5.0, z: -0.8, r: 1.6, h: 5.2 },
+  { x: -3.55, z: 1.5, r: 1.35, h: 6.4 }, { x: -3.6, z: -0.2, r: 0.85, h: 6.4 }, { x: 3.55, z: 1.5, r: 1.35, h: 6.9 }, { x: -5.1, z: -0.4, r: 1.5, h: 4.4 }, { x: 5.0, z: -0.8, r: 1.6, h: 5.2 },
 ];
 export const CAVE_ROOF = 4.3, LIP_Y = 7.0, CURTAIN_Z = 2.55;
 
