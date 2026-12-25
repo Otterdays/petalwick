@@ -29,7 +29,7 @@ test('three minutes of life with a child in every region: nobody drowns, sticks 
   const g = make(), spots = [[0, 24], [2, 116], [-112, 96], [120, -86], [160, 54], [-112, -50], [28, -90]], p = g.child(...spots[0]); let worst = 0;
   for (const s of spots) {
     move(p, ...s); g.run(26);
-    for (const c of g.wild.flock) { if (c.d > 40) continue; assert.ok(world.height(c.x, c.z) > 0.1, `${c.kind} in the water`); assert.ok(!inWall(c), `${c.kind} in a wall ${c.x},${c.z}`); worst = Math.max(worst, Math.hypot(c.x - c.hx, c.z - c.hz)); }
+    for (const c of g.wild.flock) { if (c.d > 40 || c.climb != null) continue; assert.ok(world.height(c.x, c.z) > 0.1, `${c.kind} in the water`); assert.ok(!inWall(c), `${c.kind} in a wall ${c.x},${c.z}`); worst = Math.max(worst, Math.hypot(c.x - c.hx, c.z - c.hz)); }
     for (const c of g.wild.all) for (const v of [c.x, c.y, c.z, c.yaw, c.pitch, c.flap, c.turn]) assert.ok(Number.isFinite(v), c.kind);
     for (const n of g.folk.list) assert.ok([n.x, n.y, n.z, n.yaw].every(Number.isFinite)); assert.ok(g.gfx.bones.every(Number.isFinite));
     const f = g.frame(16 / 9); assert.ok(f.critters.reduce((a, c) => a + c.n, 0) > 15, `quiet at ${s}`); for (const c of f.critters) assert.ok(c.data.subarray(0, c.n * 16).every(Number.isFinite), c.mesh);

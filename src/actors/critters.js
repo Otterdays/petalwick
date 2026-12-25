@@ -1,30 +1,15 @@
 // The wild little animals of the island. Geometry only: seven joints at most, turned by the critter shader
 // (0 body, 1 and 2 wings or claws, 3 head, 4 tail, 5 and 6 legs). What they do is in src/game/wild.js.
 // White parts marked "tint" take the animal's own colour. +z is forward, feet stand at y = 0.
-import { MeshBuilder, heartOutline } from '../gfx/meshbuilder.js';
-import { skin, ball, limb, patch } from '../gfx/skin.js';
-import { C, CRITTER as K, mix } from '../brand.js';
+import { heartOutline } from '../gfx/meshbuilder.js';
+import { kit, W, FUR, GLOSS, GLOW, SMOOTH, O, T, both, skin, ball, limb, patch, C, K } from './critters-kit.js';
+import { WOODS } from './critters-woods.js';
+import { SHORE } from './critters-shore.js';
+import { MEADOW } from './critters-meadow.js';
+import { PARTS } from './critters-parts.js';
+import { mix } from '../brand.js';
 
-const W = C.white, FUR = 1, GLOSS = 5, GLOW = 6, SMOOTH = 0;
-const O = [0, 0, 0], T = { tint: 1 };
-const both = (f) => [1, -1].flatMap((s) => f(s)); // the same thing left and right
-
-/** a small modelling kit: on(joint, colour, tint, material) for single pieces, coat() for one seamless body */
-const kit = (q) => {
-  const m = new MeshBuilder(q), fine = q >= 1;
-  const on = (bone, col, tint = 0, mat = FUR) => { m.set({ bone, bone2: bone, weight: 0, tint, mat }); m.color(col); return m; };
-  const coat = (shapes, o, mat = FUR) => { on(0, W, 1, mat); return skin(m, shapes, o); };
-  /** big shining eyes: a dark drop, a coloured glow low down, two lights */
-  const eyes = (bone, x, y, z, r, col = K.iris, out = 0.35) => { for (const s of [1, -1]) {
-    on(bone, K.ink, 0, GLOSS).ball(s * x, y, z, r * 0.78, r, r * 0.55, 10, 7); if (!fine) continue;
-    on(bone, col, 0, GLOW).ball(s * (x + r * out * 0.25), y - r * 0.42, z + r * 0.34, r * 0.42, r * 0.34, r * 0.2, 6, 4);
-    on(bone, W, 0, GLOW).ball(s * x + r * 0.22, y + r * 0.4, z + r * 0.42, r * 0.3, r * 0.32, r * 0.18, 6, 4); on(bone, W, 0, GLOW).ball(s * x - r * 0.26, y - r * 0.12, z + r * 0.5, r * 0.13, r * 0.13, r * 0.1, 5, 4);
-  } };
-  const smile = (bone, y, z, w) => { if (fine) { on(bone, K.ink); m.tube([[-w, y + w * 0.45, z - w * 0.25], [-w * 0.5, y - w * 0.15, z], [0, y + w * 0.3, z + w * 0.05], [w * 0.5, y - w * 0.15, z], [w, y + w * 0.45, z - w * 0.25]], w * 0.13, 4); } };
-  /** a flat, two-sided shape lying in the x-z plane, for wings */
-  const sheet = (outline, y = 0) => { for (const f of [1, -1]) { const c = m.v(...outline.mid.slice(0, 1), y + f * 0.002, outline.mid[1], 0, f, 0), a = m.count, n = outline.pts.length; for (const [x, z] of outline.pts) m.v(x, y + f * 0.002, z, 0, f, 0); for (let k = 0; k < n; k++) { const u = a + k, v = a + (k + 1) % n; (f > 0) === outline.ccw ? m.tri(c, u, v) : m.tri(c, v, u); } } };
-  return { m, on, coat, eyes, smile, sheet, fine };
-};
+export { PARTS };
 /** one wing's outline: a teardrop from the root at angle a, `len` long, scalloped along the edge */
 const petal = (s, a, len, wide, scallop = 0) => {
   const n = 12, pts = Array.from({ length: n }, (_, k) => { const t = k / n * Math.PI * 2, u = (1 - Math.cos(t)) / 2, w = Math.sin(t) * wide * Math.pow(Math.max(0.0001, u), 0.55) * (1 + scallop * Math.cos(t * 6)), l = u * len; return [s * (Math.cos(a) * l - Math.sin(a) * w), Math.sin(a) * l + Math.cos(a) * w]; });
@@ -32,14 +17,14 @@ const petal = (s, a, len, wide, scallop = 0) => {
 };
 
 export const CRITTERS = {
-  bunny: { r: 0.5, pivots: [O, O, O, [0, 0.27, 0.08], [0, 0.18, -0.2], [0, 0.12, 0.1], [0, 0.12, -0.08]],
+  bunny: { r: 0.5, eyes: [0.066, 0.392, 0.208, 0.031], pivots: [O, O, O, [0, 0.27, 0.08], [0, 0.18, -0.2], [0, 0.12, 0.1], [0, 0.12, -0.08]],
     build({ on, coat, eyes, smile }) {
       coat([ball(0, 0.17, -0.05, 0.135, 0.145, 0.165, T), ball(0, 0.19, 0.07, 0.095, 0.115, 0.09, T), ball(0, 0.375, 0.11, 0.135, 0.118, 0.12, { ...T, bone: 3 }), ball(0, 0.335, 0.185, 0.062, 0.045, 0.05, { ...T, bone: 3 }),
         ...both((s) => [limb([s * 0.055, 0.45, 0.07], [s * 0.085, 0.7, 0.03], 0.038, 0.03, { ...T, bone: 3, melt: 0.03 }), ball(s * 0.095, 0.115, -0.085, 0.06, 0.09, 0.095, { ...T, bone: 6 }), ball(s * 0.08, 0.035, 0.0, 0.042, 0.035, 0.1, { ...T, bone: 6, melt: 0.03 }), limb([s * 0.06, 0.13, 0.12], [s * 0.06, 0.035, 0.15], 0.038, 0.034, { ...T, bone: 5, melt: 0.03 })]),
         ball(0, 0.2, -0.225, 0.07, 0.07, 0.062, { col: W, bone: 4, melt: 0.015 }), patch(0, 0.17, 0.15, 0.075, 0.1, 0.07, K.belly), patch(0, 0.33, 0.235, 0.055, 0.04, 0.05, K.belly), ...both((s) => [patch(s * 0.074, 0.6, 0.085, 0.021, 0.1, 0.05, C.blush), patch(s * 0.105, 0.335, 0.19, 0.032, 0.022, 0.04, C.blush)])], { cell: 0.024, melt: 0.055 });
       eyes(3, 0.066, 0.392, 0.208, 0.031); on(3, K.nose, 0, GLOSS).ball(0, 0.357, 0.238, 0.017, 0.012, 0.01, 6, 4); smile(3, 0.325, 0.232, 0.024);
     } },
-  cat: { r: 0.55, pivots: [O, O, O, [0, 0.36, 0.16], [0, 0.3, -0.24], [0, 0.24, 0.14], [0, 0.24, -0.16]],
+  cat: { r: 0.55, eyes: [0.068, 0.492, 0.33, 0.035], pivots: [O, O, O, [0, 0.36, 0.16], [0, 0.3, -0.24], [0, 0.24, 0.14], [0, 0.24, -0.16]],
     build({ on, coat, eyes, smile, m }) {
       const TAIL = { ...T, bone: 4, melt: 0.03 };
       coat([ball(0, 0.27, 0.06, 0.115, 0.115, 0.15, T), ball(0, 0.265, -0.14, 0.12, 0.12, 0.145, T), ball(0, 0.475, 0.23, 0.15, 0.128, 0.122, { ...T, bone: 3 }), ...both((s) => [ball(s * 0.035, 0.43, 0.325, 0.045, 0.036, 0.036, { ...T, bone: 3, melt: 0.025 }), limb([s * 0.088, 0.55, 0.22], [s * 0.115, 0.655, 0.21], 0.05, 0.012, { ...T, bone: 3, melt: 0.025 }),
@@ -49,16 +34,16 @@ export const CRITTERS = {
       eyes(3, 0.068, 0.492, 0.33, 0.035, C.mint); on(3, K.nose, 0, GLOSS).ball(0, 0.45, 0.364, 0.016, 0.011, 0.01, 6, 4); smile(3, 0.42, 0.366, 0.026);
       on(0, C.rose).torus(0, 0.365, 0.17, 0.098, 0.017, 14, 5, 0, Math.PI * 2, 'y'); on(0, C.gold, 0, GLOSS); m.ball(0, 0.335, 0.27, 0.026, 0.026, 0.026, 7, 5);
     } },
-  hedgehog: { r: 0.35, pivots: [O, O, O, [0, 0.13, 0.12], O, [0, 0.06, 0.08], [0, 0.06, -0.08]],
+  hedgehog: { r: 0.35, eyes: [0.048, 0.162, 0.2, 0.023, 'face'], pivots: [O, O, O, [0, 0.13, 0.12], O, [0, 0.06, 0.08], [0, 0.06, -0.08]],
     build({ on, coat, eyes, smile, m, fine }) {
-      coat([ball(0, 0.135, -0.03, 0.145, 0.125, 0.17, { col: K.spine }), ball(0, 0.13, 0.13, 0.105, 0.095, 0.09, { col: K.face, bone: 3, melt: 0.03 }), limb([0, 0.115, 0.19], [0, 0.125, 0.25], 0.045, 0.02, { col: K.face, bone: 3 }), ...both((s) => [ball(s * 0.085, 0.205, 0.115, 0.034, 0.034, 0.018, { col: K.face, bone: 3, melt: 0.015 }), ball(s * 0.075, 0.03, 0.09, 0.034, 0.032, 0.05, { col: K.face, bone: 5, melt: 0.02 }), ball(s * 0.08, 0.03, -0.09, 0.034, 0.032, 0.05, { col: K.face, bone: 6, melt: 0.02 })]), ...both((s) => [patch(s * 0.078, 0.115, 0.2, 0.026, 0.018, 0.03, C.blush)])], { cell: 0.022, melt: 0.04 });
-      const N = fine ? 46 : 22; for (let k = 0; k < N; k++) { // soft rounded prickles, combed backwards
-        const y = 1 - (k + 0.5) / N * 1.25, r = Math.sqrt(Math.max(0, 1 - y * y)), a = k * 2.4, x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > 0.62) continue; const L = fine ? 0.05 : 0.065, X = x * 0.135, Y = 0.14 + y * 0.115, Z = z * 0.16 - 0.03;
-        on(0, k % 3 ? K.spine2 : K.spine); m.tube([[X, Y, Z], [X + x * L, Y + y * L * 0.8 + 0.01, Z + z * L - 0.03]], 0.034, 6, 0.014);
+      coat([ball(0, 0.135, -0.03, 0.145, 0.125, 0.17, { col: K.spine }), ball(0, 0.13, 0.13, 0.105, 0.095, 0.09, { col: K.face, bone: 3, melt: 0.03 }), limb([0, 0.115, 0.19], [0, 0.125, 0.25], 0.045, 0.02, { col: K.face, bone: 3 }), ...both((s) => [ball(s * 0.085, 0.205, 0.115, 0.034, 0.034, 0.018, { col: K.face, bone: 3, melt: 0.015 }), ball(s * 0.075, 0.03, 0.09, 0.034, 0.032, 0.05, { col: K.face, bone: 5, melt: 0.02 }), ball(s * 0.08, 0.03, -0.09, 0.034, 0.032, 0.05, { col: K.face, bone: 6, melt: 0.02 })]), ...both((s) => [patch(s * 0.078, 0.115, 0.2, 0.026, 0.018, 0.03, C.blush)])], { cell: 0.0252, melt: 0.04 });
+      const N = fine ? 50 : 24; for (let k = 0; k < N; k++) { // soft rounded quills in two tones, combed backwards
+        const y = 1 - (k + 0.5) / N * 1.2, r = Math.sqrt(Math.max(0, 1 - y * y)), a = k * 2.4, x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > 0.6) continue; const L = fine ? 0.058 : 0.072, X = x * 0.125, Y = 0.14 + y * 0.108, Z = z * 0.15 - 0.03;
+        on(0, [K.spine, K.spine2, mix(K.spine2, K.face, 0.55)][k % 3]); m.tube([[X, Y, Z], [X + x * L * 0.65, Y + y * L * 0.55 + 0.008, Z + z * L * 0.6 - 0.02], [X + x * L * 0.95, Y + y * L * 0.75 + 0.006, Z + z * L * 0.9 - 0.052]], fine ? 0.029 : 0.036, fine ? 6 : 4, 0.004);
       }
       on(3, K.ink, 0, GLOSS).ball(0, 0.13, 0.268, 0.021, 0.018, 0.016, 7, 5); eyes(3, 0.048, 0.162, 0.2, 0.023); smile(3, 0.093, 0.228, 0.017);
     } },
-  deer: { r: 1.1, pivots: [O, O, O, [0, 0.9, 0.3], [0, 0.82, -0.36], [0, 0.64, 0.24], [0, 0.64, -0.26]],
+  deer: { r: 1.1, eyes: [0.098, 1.265, 0.548, 0.042], pivots: [O, O, O, [0, 0.9, 0.3], [0, 0.82, -0.36], [0, 0.64, 0.24], [0, 0.64, -0.26]],
     build({ on, coat, eyes, smile, m, fine }) {
       const H = { ...T, bone: 3 };
       coat([ball(0, 0.74, 0.14, 0.175, 0.19, 0.24, T), ball(0, 0.74, -0.18, 0.18, 0.18, 0.23, T), limb([0, 0.82, 0.26], [0, 1.1, 0.4], 0.12, 0.078, H), ball(0, 1.24, 0.45, 0.138, 0.13, 0.145, H), ball(0, 1.185, 0.585, 0.066, 0.056, 0.085, H),
@@ -68,7 +53,7 @@ export const CRITTERS = {
       on(3, K.nose, 0, GLOSS).ball(0, 1.215, 0.665, 0.027, 0.02, 0.018, 7, 5); eyes(3, 0.098, 1.265, 0.548, 0.042, C.lilac); smile(3, 1.165, 0.668, 0.026);
       for (const s of [1, -1]) { on(3, C.gold, 0, GLOSS); m.tube([[s * 0.05, 1.34, 0.42], [s * 0.1, 1.46, 0.39], [s * 0.09, 1.57, 0.42]], 0.02, 6, 0.014); m.tube([[s * 0.1, 1.46, 0.39], [s * 0.17, 1.52, 0.4]], 0.015, 5, 0.01); if (fine) for (let k = 0; k < 5; k++) { const a = k / 5 * 6.283; on(3, s > 0 ? C.rose : C.lilac).ball(s * 0.09 + Math.cos(a) * 0.026, 1.58, 0.42 + Math.sin(a) * 0.026, 0.022, 0.013, 0.022, 6, 4); } on(3, C.butter).ball(s * 0.09, 1.587, 0.42, 0.018, 0.015, 0.018, 6, 4); }
     } },
-  penguin: { r: 0.5, pivots: [O, [0.13, 0.42, 0], [-0.13, 0.42, 0], [0, 0.48, 0], O, [0.07, 0.05, 0], [-0.07, 0.05, 0]],
+  penguin: { r: 0.5, eyes: [0.062, 0.605, 0.127, 0.029, 'belly'], pivots: [O, [0.13, 0.42, 0], [-0.13, 0.42, 0], [0, 0.48, 0], O, [0.07, 0.05, 0], [-0.07, 0.05, 0]],
     build({ on, coat, eyes, m }) {
       const N = { col: K.coat };
       coat([ball(0, 0.27, -0.01, 0.18, 0.235, 0.165, N), ball(0, 0.58, 0, 0.155, 0.14, 0.14, { ...N, bone: 3 }), limb([0, 0.7, 0], [0, 0.755, -0.03], 0.026, 0.01, { ...N, bone: 3, melt: 0.03 }), limb([0, 0.12, -0.13], [0, 0.07, -0.22], 0.05, 0.02, N), ...both((s) => [limb([s * 0.14, 0.41, 0], [s * 0.3, 0.38, 0.01], 0.042, 0.026, { ...N, bone: s > 0 ? 1 : 2, melt: 0.03 })]),
@@ -81,25 +66,34 @@ export const CRITTERS = {
     build({ m, on, coat, eyes, smile, fine }) {
       coat([ball(0, 0.125, 0, 0.17, 0.09, 0.125, T), ...both((s) => [limb([s * 0.06, 0.18, 0.06], [s * 0.062, 0.25, 0.075], 0.02, 0.018, T), limb([s * 0.13, 0.13, 0.08], [s * 0.225, 0.16, 0.14], 0.026, 0.024, { ...T, bone: s > 0 ? 1 : 2 }), ball(s * 0.265, 0.2, 0.155, 0.066, 0.058, 0.04, { ...T, bone: s > 0 ? 1 : 2 }), limb([s * 0.29, 0.22, 0.155], [s * 0.285, 0.3, 0.16], 0.03, 0.01, { ...T, bone: s > 0 ? 1 : 2, melt: 0.012 }), limb([s * 0.235, 0.22, 0.155], [s * 0.225, 0.285, 0.16], 0.026, 0.01, { ...T, bone: s > 0 ? 1 : 2, melt: 0.012 })]),
         patch(0, 0.075, 0.07, 0.14, 0.05, 0.09, K.belly), ...both((s) => [patch(s * 0.105, 0.12, 0.09, 0.03, 0.02, 0.04, C.blush), patch(s * 0.05, 0.215, -0.03, 0.026, 0.02, 0.026, K.belly)])], { cell: 0.021, melt: 0.035 }, SMOOTH);
-      for (const s of [1, -1]) { on(0, W).ball(s * 0.062, 0.272, 0.08, 0.043, 0.045, 0.04, 9, 7); for (let k = 0; k < 3; k++) { on(k & 1 ? 5 : 6, W, 1, SMOOTH); m.tube([[s * 0.12, 0.11, 0.03 - k * 0.055], [s * 0.215, 0.115, 0.03 - k * 0.075], [s * 0.25, 0.004, 0.03 - k * 0.09]], 0.02, fine ? 5 : 4, 0.009); } }
+      for (const s of [1, -1]) { on(0, W).ball(s * 0.062, 0.272, 0.08, 0.043, 0.045, 0.04, 9, 7); for (let k = 0; k < 3; k++) {
+        const b = k & 1 ? 5 : 6, hip = [s * 0.12, 0.11, 0.03 - k * 0.056], knee = [s * (0.222 - k * 0.004), 0.138 - k * 0.006, 0.032 - k * 0.082], toe = [s * (0.262 - k * 0.006), 0.018, 0.034 - k * 0.1];
+        on(b, W, 1, SMOOTH); if (!fine) { m.tube([hip, knee, toe], 0.027, 4, 0.014); continue; }
+        m.tube([hip, knee], 0.027, 7, 0.025); m.tube([knee, toe], 0.025, 7, 0.013); m.ball(...knee, 0.027, 0.027, 0.027, 7, 5); on(b, mix(W, C.plum, 0.18), 1, SMOOTH).ball(...toe, 0.015, 0.018, 0.015, 6, 5);
+      } }
       eyes(0, 0.062, 0.276, 0.11, 0.026); smile(0, 0.13, 0.125, 0.03);
     } },
-  duck: { r: 0.4, pivots: [O, [0.12, 0.17, 0], [-0.12, 0.17, 0], [0, 0.22, 0.12], [0, 0.16, -0.2], O, O],
+  duck: { r: 0.4, eyes: [0.062, 0.37, 0.218, 0.025], pivots: [O, [0.12, 0.17, 0], [-0.12, 0.17, 0], [0, 0.22, 0.12], [0, 0.16, -0.2], O, O],
     build({ on, coat, eyes }) {
       coat([ball(0, 0.11, -0.03, 0.15, 0.115, 0.19, T), ball(0, 0.12, 0.09, 0.11, 0.1, 0.09, T), limb([0, 0.16, 0.11], [0, 0.3, 0.13], 0.075, 0.07, { ...T, bone: 3 }), ball(0, 0.35, 0.14, 0.108, 0.1, 0.105, { ...T, bone: 3 }), limb([0, 0.14, -0.17], [0, 0.23, -0.28], 0.07, 0.022, { ...T, bone: 4 }), limb([0, 0.44, 0.13], [0, 0.485, 0.1], 0.02, 0.008, { ...T, bone: 3, melt: 0.03 }), ...both((s) => [ball(s * 0.14, 0.15, -0.04, 0.04, 0.06, 0.125, { ...T, bone: s > 0 ? 1 : 2, melt: 0.02 }), patch(s * 0.088, 0.325, 0.205, 0.03, 0.022, 0.04, C.blush)])], { cell: 0.026, melt: 0.055 });
       on(3, K.beak, 0, GLOSS).ball(0, 0.325, 0.255, 0.052, 0.018, 0.055, 9, 5); on(3, K.beak, 0, GLOSS).ball(0, 0.342, 0.245, 0.034, 0.018, 0.04, 8, 5); eyes(3, 0.062, 0.37, 0.218, 0.025); for (const s of [1, -1]) on(3, C.rose).ball(s * 0.035 + 0.05, 0.445, 0.14, 0.032, 0.024, 0.018, 7, 5); on(3, C.gold, 0, GLOSS).ball(0.05, 0.445, 0.15, 0.014, 0.014, 0.014, 6, 4);
     } },
-  frog: { r: 0.32, pivots: [O, O, O, [0, 0.1, 0.02], O, [0, 0.07, 0.08], [0, 0.07, -0.06]],
+  frog: { r: 0.32, eyes: [0.074, 0.248, 0.086, 0.029], pivots: [O, O, O, [0, 0.1, 0.02], O, [0, 0.07, 0.08], [0, 0.07, -0.06]],
     build({ coat, eyes, m, on, fine }) {
       coat([ball(0, 0.09, -0.03, 0.13, 0.085, 0.13, T), ball(0, 0.165, 0.05, 0.135, 0.082, 0.105, { ...T, bone: 3 }), ...both((s) => [ball(s * 0.072, 0.24, 0.05, 0.046, 0.046, 0.044, { ...T, bone: 3, melt: 0.025 }), limb([s * 0.085, 0.09, 0.07], [s * 0.105, 0.025, 0.115], 0.03, 0.022, { ...T, bone: 5 }), ball(s * 0.115, 0.03, 0.135, 0.036, 0.016, 0.03, { ...T, bone: 5, melt: 0.015 }), ball(s * 0.13, 0.065, -0.07, 0.05, 0.055, 0.085, { ...T, bone: 6, melt: 0.025 }), ball(s * 0.15, 0.022, 0.0, 0.034, 0.02, 0.07, { ...T, bone: 6, melt: 0.02 })]),
         patch(0, 0.08, 0.09, 0.1, 0.06, 0.07, K.belly), patch(0, 0.125, 0.14, 0.1, 0.03, 0.05, K.belly), ...both((s) => [patch(s * 0.1, 0.165, 0.125, 0.026, 0.018, 0.03, C.blush), patch(s * 0.05, 0.165, -0.09, 0.024, 0.024, 0.03, K.belly)])], { cell: 0.023, melt: 0.045 }, SMOOTH);
       eyes(3, 0.074, 0.248, 0.086, 0.029, C.butter); if (fine) { on(3, K.ink); m.tube([[-0.055, 0.165, 0.135], [-0.028, 0.152, 0.152], [0, 0.148, 0.157], [0.028, 0.152, 0.152], [0.055, 0.165, 0.135]], 0.0045, 4); }
     } },
   bird: { r: 0.4, pivots: [O, [0.055, 0.14, 0], [-0.055, 0.14, 0], [0, 0.17, 0.05], [0, 0.13, -0.09], O, O],
-    build({ on, coat, eyes, sheet, fine }) {
+    build({ on, coat, eyes, m, fine }) {
       coat([ball(0, 0.12, 0, 0.082, 0.08, 0.105, T), ball(0, 0.215, 0.065, 0.074, 0.069, 0.07, { ...T, bone: 3 }), limb([0, 0.125, -0.08], [0, 0.145, -0.2], 0.04, 0.018, { ...T, bone: 4 }), limb([0, 0.275, 0.06], [0, 0.31, 0.03], 0.013, 0.005, { ...T, bone: 3, melt: 0.025 }), patch(0, 0.1, 0.075, 0.062, 0.06, 0.055, K.belly), ...both((s) => [patch(s * 0.056, 0.195, 0.115, 0.02, 0.015, 0.025, C.blush)])], { cell: 0.02, melt: 0.035 });
       on(3, K.beak, 0, GLOSS); limbCone(on(3, K.beak, 0, GLOSS)); eyes(3, 0.042, 0.228, 0.118, 0.017);
-      for (const s of [1, -1]) { const b = s > 0 ? 1 : 2; [[0.12, 0.3, 0.075, 1], [-0.12, 0.27, 0.06, 0.6], [-0.36, 0.21, 0.05, 0]].forEach(([a, len, w, k], i) => { on(b, mix(W, C.white, k), 1); const P = petal(s, a, len, w); P.pts = P.pts.map(([x, z]) => [x + s * 0.045, z]); P.mid[0] += s * 0.045; sheet(P, 0.142 - i * 0.004); }); if (fine) { on(b, W); const P = petal(s, 0.1, 0.13, 0.05); P.pts = P.pts.map(([x, z]) => [x + s * 0.045, z]); P.mid[0] += s * 0.045; sheet(P, 0.147); } on(0, K.beak).ball(s * 0.032, 0.02, 0.012, 0.011, 0.026, 0.02, 5, 4); }
+      for (const s of [1, -1]) { // spread as modelled; the shader folds them against the body at rest
+        const A = { col: mix(W, C.plum, 0.06), tint: 1, bone: s > 0 ? 1 : 2, melt: 0.022 }, tip = mix(W, C.plum, 0.32);
+        coat([ball(s * 0.092, 0.142, -0.004, 0.056, 0.02, 0.05, A), ball(s * 0.148, 0.141, -0.016, 0.054, 0.014, 0.042, A), ball(s * 0.198, 0.14, -0.034, 0.042, 0.012, 0.03, A), limb([s * 0.12, 0.14, -0.035], [s * 0.165, 0.138, -0.076], 0.022, 0.006, A), limb([s * 0.085, 0.14, -0.03], [s * 0.105, 0.138, -0.08], 0.022, 0.006, A),
+          ...[[0.228, -0.045], [0.165, -0.076], [0.105, -0.08]].map(([x, z]) => patch(s * x, 0.14, z, 0.04, 0.04, 0.03, tip, T)), patch(s * 0.11, 0.155, 0.015, 0.07, 0.03, 0.022, mix(W, C.white, 1), { tint: 0 })], { cell: 0.017, melt: 0.02, shade: 0.12 });
+        on(0, K.beak); m.tube([[s * 0.03, 0.06, 0.01], [s * 0.033, 0.016, 0.014]], 0.008, 5); if (fine) for (const [dx, dz] of [[0, 0.032], [0.018, 0.022], [-0.018, 0.022]]) m.tube([[s * 0.033, 0.012, 0.012], [s * 0.033 + dx, 0.006, 0.012 + dz]], 0.007, 4, 0.004); else on(0, K.beak).ball(s * 0.033, 0.012, 0.022, 0.014, 0.01, 0.022, 4, 3);
+      }
     } },
   butterfly: { r: 0.25, pivots: [O, O, O, O, O, O, O],
     build({ m, on, sheet, fine }) {
@@ -113,9 +107,14 @@ export const CRITTERS = {
       for (const s of [1, -1]) on(s > 0 ? 1 : 2, W).ball(s * 0.055, 0.02, 0, 0.055, 0.005, 0.028, 5, 4);
     } },
   fish: { r: 0.35, pivots: [O, O, O, O, [0, 0, -0.12], O, O],
-    build({ coat, eyes, on }) {
-      coat([ball(0, 0, 0.02, 0.062, 0.088, 0.13, T), limb([0, 0, -0.08], [0, 0, -0.16], 0.036, 0.016, { ...T, bone: 4 }), ...both((s) => [limb([0, s * 0.01, -0.16], [0, s * 0.085, -0.235], 0.02, 0.022, { ...T, bone: 4, melt: 0.02 }), limb([s * 0.05, -0.02, 0.03], [s * 0.115, -0.045, -0.01], 0.017, 0.012, { ...T, melt: 0.02 }), patch(s * 0.05, -0.015, 0.105, 0.025, 0.018, 0.03, C.blush)]), limb([0, 0.075, 0.02], [0, 0.125, -0.05], 0.022, 0.01, { ...T, melt: 0.03 }), patch(0, -0.055, 0.04, 0.06, 0.045, 0.11, K.belly)], { cell: 0.022, melt: 0.04 }, SMOOTH);
-      eyes(0, 0.045, 0.028, 0.105, 0.024); on(0, C.blush).ball(0, -0.015, 0.152, 0.018, 0.012, 0.01, 6, 4);
+    build({ coat, eyes, on, m, card, fine }) {
+      coat([ball(0, 0, 0.02, 0.068, 0.092, 0.135, T), limb([0, 0, -0.08], [0, 0, -0.16], 0.04, 0.02, { ...T, bone: 4 }), ...both((s) => [ball(s * 0.075, -0.038, 0.012, 0.038, 0.012, 0.03, { ...T, melt: 0.018 }), patch(s * 0.055, -0.018, 0.105, 0.026, 0.019, 0.032, C.blush)]), patch(0, -0.06, 0.045, 0.065, 0.05, 0.115, K.belly),
+        ...[[0.02, -0.02], [-0.03, 0.0], [-0.025, -0.045]].flatMap(([z, y]) => [patch(0.066, y, z, 0.02, 0.017, 0.02, mix(K.belly, C.butter, 0.5)), patch(-0.066, y, z, 0.02, 0.017, 0.02, mix(K.belly, C.butter, 0.5))])], { cell: 0.02, melt: 0.035 }, SMOOTH);
+      const fan = (bone, col, pts, cz, cy) => { on(bone, col, 1, SMOOTH); m.push(0, 0, 0, Math.PI / 2); card(-cz, cy, pts.map(([z, y]) => [-z, y]).reverse(), 0.003); m.pop(); }; // drawn in the fish's own side view: z forward, y up
+      const n = fine ? 1 : 2, tail = [[-0.14, 0.012], [-0.19, 0.075], [-0.245, 0.105], [-0.27, 0.085], [-0.248, 0.042], [-0.228, 0], [-0.248, -0.042], [-0.27, -0.085], [-0.245, -0.105], [-0.19, -0.075], [-0.14, -0.012]].filter((_, k) => k % n === 0);
+      fan(4, mix(W, C.white, 0.55), tail, -0.195, 0); fan(0, mix(W, C.white, 0.55), [[0.06, 0.075], [0.015, 0.145], [-0.045, 0.158], [-0.072, 0.135], [-0.055, 0.105], [-0.075, 0.055], [0, 0.07]], -0.01, 0.1);
+      if (fine) for (const y of [-0.06, 0, 0.06]) { on(4, mix(W, C.plum, 0.16), 1); for (const s of [1, -1]) m.tube([[s * 0.005, y * 0.15, -0.165], [s * 0.005, y, -0.232]], 0.0032, 3); }
+      eyes(0, 0.05, 0.028, 0.11, 0.028); on(0, C.blush).ball(0, -0.016, 0.158, 0.019, 0.013, 0.011, 6, 4);
     } },
   dolphin: { r: 1.6, pivots: [O, O, O, O, [0, 0, -0.75], O, O],
     build({ coat, eyes, m, on, fine }) {
@@ -131,7 +130,8 @@ export const CRITTERS = {
       on(0, W, 0, SMOOTH); skin(m, [[0, 2.7, 0.6, 1.3], [1.15, 2.5, -0.2, 0.9], [-1.15, 2.5, 0, 0.95], [0.3, 2.6, 1.9, 0.9], [-0.4, 2.35, -1.4, 0.8]].map(([x, y, z, r]) => ball(x, y, z, r, r * 0.75, r)), { cell: 0.34, melt: 0.5, shade: 0.25 }); // a cloud asleep on its back
       on(0, C.rose, 0, GLOW).extrude(heartOutline(0.55, 18), 0.22, 0, 4.1, 0.5);
     } },
+  ...WOODS, ...SHORE, ...MEADOW,
 };
 const limbCone = (m) => m.tube([[0, 0.212, 0.125], [0, 0.205, 0.178]], 0.018, 6, 0.003);
 /** {data, index, count} ready for Renderer.setCritter; q as everywhere: 1 near, about half far away */
-export const buildCritter = (kind, q = 1) => { const k = kit(q); CRITTERS[kind].build(k); return k.m.packRigged(); };
+export const buildCritter = (kind, q = 1) => { const k = kit(q); (CRITTERS[kind] || PARTS[kind]).build(k); return k.m.packRigged(); };
