@@ -62,7 +62,7 @@ test('children mashing every button for a long time can never lose an action or 
 });
 test('settings survive a restart, take over the old comfort page, and shrug off nonsense', () => {
   const st = box(), s = T.defaultSettings(); s.music = 0; s.far[3] = 5; s.flash = false; T.bindKey(s, 'kb1', 'jump', 'KeyG'); T.bindButton(s, 2, 'jump', 5); T.saveSettings(st, s); assert.deepEqual(T.loadSettings(st), { ...s, rev: 0 });
-  const old = T.loadSettings(box({ 'petalwick.comfort': '{"music":1,"sound":3,"rumble":[true,false,true,true],"calm":[false,true,false,false]}' })); assert.equal(old.music, 1); assert.equal(old.sound, 3); assert.deepEqual(old.rumble, [2, 0, 2, 2]); assert.deepEqual(old.calm, [false, true, false, false]);
+  const old = T.loadSettings(box({ 'petalwick.comfort': '{"music":1,"sound":3,"rumble":[true,false,true,true],"calm":[false,true,false,false]}' })); assert.equal(old.music, 1); assert.equal(old.sound, 3); assert.deepEqual(old.rumble, [2, 0, 2, 2, 2]); assert.deepEqual(old.calm, [false, true, false, false, false]);
   const same = [...Object.values(KEYS.kb1)][0]; for (const bad of ['{', 'null', '7', '[]', '{"music":99,"rumble":"no","pads":[{"jump":9}],"keys":{"kb1":{"jump":"F5"}},"mouse":{"Mouse0":"fly"},"calm":[1,2]}', JSON.stringify({ pads: [Object.fromEntries(Object.keys(T.defaultBind()).map((k) => [k, 0]))], keys: { kb1: Object.fromEntries(Object.keys(T.defaultSettings().keys.kb1).map((k) => [k, same])) } })]) assert.deepEqual(T.loadSettings(box({ [T.SETTINGS_KEY]: bad })), T.defaultSettings(), bad.slice(0, 40));
   assert.deepEqual(T.loadSettings(null), T.defaultSettings()); T.saveSettings(null, s); assert.equal(T.clean({ music: 0, sound: 'x' }).music, 0, 'one bad piece does not lose the rest');
 });

@@ -12,7 +12,7 @@ export class Governor {
   fit(c) { c.s = clamp(c.s, this.min, this.max); c.d = Math.min(c.d, this.flowers); return c; }
   update(dt, key) {
     const g = this.g; this.frame += (dt * 1000 - this.frame) * 0.05; if (this.locked) return;
-    if (key !== this.key) { this.mem[this.key] = this.cur; this.key = key; this.cur = this.fit(this.mem[key] || { s: { 1: 1, 2: 1, 3: 1, 4: 0.95 }[key[0]] || 0.9, d: 1, l: 1 }); g.gpuMs = 0; this.wait = 0.9; this.apply(); }
+    if (key !== this.key) { this.mem[this.key] = this.cur; this.key = key; this.cur = this.fit(this.mem[key] || { s: { 1: 1, 2: 1, 3: 1, 4: 0.95, 5: 0.9 }[key[0]] || 0.9, d: 1, l: 1 }); g.gpuMs = 0; this.wait = 0.9; this.apply(); }
     if ((this.wait -= dt) > 0) return; const c = this.cur, t = g.gpuMs || (this.frame > 18.5 ? 20 : 12.5); this.wait = 0.45;
     if (t > HI) { const over = t / HI; if (c.s > this.min) c.s = Math.max(this.min, c.s * clamp(1 / Math.sqrt(over), 0.86, 0.97)); else if (c.d > 0.4) c.d -= 0.15; else c.l = Math.min(1.8, c.l + 0.1); this.apply(); }
     else if (t < LO) { if (c.l > 1) c.l = Math.max(1, c.l - 0.1); else if (c.d < this.flowers) c.d = Math.min(this.flowers, c.d + 0.1); else if (c.s < this.max) c.s = Math.min(this.max, c.s * clamp(Math.sqrt(LO / t), 1.01, 1.05)); else return; this.apply(); this.wait = 0.8; }
