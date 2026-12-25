@@ -148,6 +148,7 @@ export const PLACES = {
   petalspire: 'Petal Spire', cloudgarden: 'Cloud Garden', treehouses: 'Nestling Treehouses', fairyspire: 'Fairy Spires',
   falls: 'Rainbow Falls', turtle: 'Dozy Turtle Isle', teaparty: 'Tea Picnic', wishwell: 'Wishing Well',
   fairyring: 'Fairy Ring', balloons: 'Balloon Post', farm: 'Clover Farm',
+  moonobservatory: 'Moon Observatory', moonflowers: 'Moonflower Garden', mooncave: 'Crystal Cave', moonpool: 'Moon Pool',
 };
 
 // Gifts, in the order they are unwrapped. Everything else is available from the first minute.
