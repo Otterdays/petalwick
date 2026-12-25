@@ -2,7 +2,7 @@
 // Screens live beside this file: title.js, menu.js, panel.js (settings), dress.js, map.js. Decisions that need no DOM are in logic.js and settings.js.
 import { PLAYERS, OUTFITS, EXTRAS, WINGS, FABRIC, css } from '../brand.js';
 import { REGIONS } from '../world/terrain.js';
-import { LAYOUT, SPARE } from '../game/camera.js';
+import { LAYOUT, SPARES } from '../game/camera.js';
 import { randomLook } from '../actors/doll.js';
 import { STARS_PER_GIFT } from '../game/game.js';
 import { el, set } from './dom.js';
@@ -31,7 +31,7 @@ export class UI {
     this.joinEl = el('div', 'joinhint'); this.joinT = 0; this.spare = el('div', 'tile spare'); this.spareMap = this.maps.make(); this.spare.append(this.spareMap.box);
     this.toastEl = this.makeToast('toast screen off');
     this.topEl = el('div', 'topbar'); this.topEl.append(this.stars, this.joinEl); // side by side, so neither can cover the other
-    root.append(this.v, this.h, this.spare, this.topEl, this.toastEl); this.place(this.spare, SPARE); this.topEl.hidden = this.joinEl.hidden = this.spare.hidden = true;
+    root.append(this.v, this.h, this.spare, this.topEl, this.toastEl); this.place(this.spare, SPARES[3]); this.topEl.hidden = this.joinEl.hidden = this.spare.hidden = true;
     this.mapT = 0; this.size(); addEventListener('resize', () => this.size());
     // how strong is a child's own choice, so it is honoured here, where the choice lives
     const input = game.input, buzz = input.rumble;
@@ -71,9 +71,9 @@ export class UI {
     this.title.update(dt, g, !n, !!this.desk);
     set(this.root, 'cls', (V.merged ? 'merged' : '') + (this.noteEl ? ' noted' : '') + (P.some((p) => p.ui) ? ' busy' : ''));
     this.jar(dt, n, V);
-    const split = V.t < 0.92; set(this.v, 'cls', n > 1 && split ? 'bar v' : 'bar v off'); set(this.h, 'cls', n > 2 && split ? 'bar h' : 'bar h off'); const op = String(Math.round((1 - (V.e || 0)) * 10) / 10); set(this.v, 'opacity', split && n > 1 ? op : '0'); set(this.h, 'opacity', split && n > 2 ? op : '0');
+    const split = V.t < 0.92; set(this.v, 'cls', `bar v${n > 4 ? ' two' : ''}${n > 1 && split ? '' : ' off'}`); set(this.h, 'cls', n > 2 && split ? 'bar h' : 'bar h off'); const op = String(Math.round((1 - (V.e || 0)) * 10) / 10); set(this.v, 'opacity', split && n > 1 ? op : '0'); set(this.h, 'opacity', split && n > 2 ? op : '0');
     this.joinHint(dt, n);
-    set(this.spare, 'hidden', n !== 3); if (n === 3) set(this.spare, 'opacity', V.t > 0.02 ? '0' : '1');
+    set(this.spare, 'hidden', !SPARES[n]); if (SPARES[n]) this.place(this.spare, SPARES[n]), set(this.spare, 'opacity', V.t > 0.02 ? '0' : '1');
     for (const [slot, t] of this.tiles) if (!P.some((p) => p.slot === slot)) { t.box.remove(); this.tiles.delete(slot); }
 
     // one celebration at a time: shared across the screen when the views are one, else in each child's own tile
@@ -90,7 +90,7 @@ export class UI {
       this.panel(p, t, dt); this.napping(t, p);
     }
     if ((this.mapT -= dt) < 0) {
-      this.mapT = 0.5; const open = []; for (const t of this.tiles.values()) if (t.map) open.push(t.map); if (n === 3 && !V.merged) open.push(this.spareMap);
+      this.mapT = 0.5; const open = []; for (const t of this.tiles.values()) if (t.map) open.push(t.map); if (SPARES[n] && !V.merged) open.push(this.spareMap);
       if (open.length) { this.maps.paint(); for (const m of open) this.maps.draw(m); }
     }
   }
@@ -105,9 +105,9 @@ export class UI {
   }
   joinHint(dt, n) {
     const g = this.g; let waiting = null;
-    if (n && n < 4) for (const q of g.input.all()) if (q.kind === 'pad' && q.alive && !g.players.some((p) => p.pad === q)) { waiting = q; break; }
+    if (n && n < PLAYERS.length) for (const q of g.input.all()) if (q.kind === 'pad' && q.alive && !g.players.some((p) => p.pad === q)) { waiting = q; break; }
     set(this.joinEl, 'hidden', !waiting); if (!waiting) { this.joinT = 0; return; }
-    const slot = [0, 1, 2, 3].find((k) => !g.players.some((p) => p.slot === k)), key = waiting.id + waiting.family + slot;
+    const slot = PLAYERS.map((q) => q.id).find((k) => !g.players.some((p) => p.slot === k)), key = waiting.id + waiting.family + slot;
     if (this.joinK !== key) { this.joinK = key; this.joinT = 0; set(this.joinEl, 'html', `${keyHTML(waiting, 'ok')}<i>➕</i>${badge(PLAYERS[slot])}`); }
     this.joinT += dt; set(this.joinEl, 'cls', this.joinT > 12 ? 'joinhint idle' : 'joinhint');
   }
