@@ -1,6 +1,7 @@
 // Settings: what can be chosen, how it is kept, and what every press in the panel does. No DOM, so tests can walk it.
 // Kept in this browser on this PC only, never in the island's save, so nothing here can harm a child's island.
 import { BTN, KEYS, MOUSE } from '../core/input.js';
+import { PLAYERS } from '../brand.js';
 import { Hold, gridMove } from './logic.js';
 
 export const TABS = [{ id: 'visuals', icon: '🎨', text: 'Visuals' }, { id: 'audio', icon: '🔊', text: 'Audio' }, { id: 'game', icon: '🧸', text: 'Game' }, { id: 'controls', icon: '🎮', text: 'Controls' }];
@@ -64,8 +65,8 @@ function bindMouse(s, act, code) {
 // ---------------------------------------------------------------- keeping them
 export const SETTINGS_KEY = 'petalwick.settings', OLD_KEY = 'petalwick.comfort'; // 0.2 and 0.3.0 kept music, sound, rumble and calm there
 export function defaultSettings() {
-  const s = { v: 1, rev: 0, pads: [0, 1, 2, 3].map(defaultBind), keys: defaultKeys(), mouse: { ...MOUSE } };
-  for (const [id, d] of Object.entries(SETTINGS)) if (!d.live) s[id] = d.own ? [d.def, d.def, d.def, d.def] : d.def; return s;
+  const s = { v: 1, rev: 0, pads: PLAYERS.map(defaultBind), keys: defaultKeys(), mouse: { ...MOUSE } };
+  for (const [id, d] of Object.entries(SETTINGS)) if (!d.live) s[id] = d.own ? PLAYERS.map(() => d.def) : d.def; return s;
 }
 const fits = (d, v) => (d.kind === 'switch' ? typeof v === 'boolean' : Number.isInteger(v) && v >= d.min && v <= d.max);
 /** anything at all -> settings that work. What cannot be understood falls back to normal, one piece at a time */
