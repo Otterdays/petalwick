@@ -1,6 +1,7 @@
 // Where the townsfolk and the wild animals live. Only places; what they do is in src/game/folk.js and src/game/wild.js.
 // Nothing here is solid or drawn into the island, and it uses its own dice, so the old layout stays where it was.
 import { rng, TAU, clamp } from '../core/math.js';
+import { PROPS } from './props.js';
 import { REGIONS } from './terrain.js';
 import { ISLE_HERDS } from './isles/index.js';
 import { ISLES } from './isles/land.js';
@@ -62,6 +63,10 @@ const PERCHES = [
   [[131, -300], [112, -318], [152, -322], [128, -346], [150, -344]], // Fernwild
 ];
 
+/** every tree a squirrel could climb, whoever planted it: {x, y, z, r, p} with r the width of its trunk */
+export function climbable(world) {
+  return world.props.flatMap((p) => { if (!/blossom|tree|linden|oak|willow|maple|birch/i.test(p.type) || /house|seed|stump/i.test(p.type)) return []; const q = PROPS[p.type]?.solids?.[0]; return q?.r >= 0.2 && q.r <= 1.3 && q.y1 >= 2.5 ? [{ x: p.x, y: p.y, z: p.z, r: q.r * p.s, p }] : []; });
+}
 /** a ring of water `r` wide near (cx, cz), between `from` and `to` metres out: somewhere to float */
 export function waterRing(world, cx, cz, r, from, to) {
   for (let d = from; d < to; d += 2.5) for (let k = 0; k < 24; k++) {
@@ -96,7 +101,11 @@ function perches(world, x, z, n) {
 export function layoutLife(world) {
   const r = rng(4711), at = (x, z, q = 0.6, low) => openSpot(world, x, z, q, low), life = {};
   const wild = Object.entries(WILD_ISLES).flatMap(([id, list]) => { const i = centre(id); return list.map(([kind, x, z, n]) => [kind, i.x + x, i.z + z, n]); });
-  life.herds = [...HERDS, ...ISLE_HERDS, ...wild].map(([kind, x, z, n]) => ({ kind, spots: Array.from({ length: n }, (_, k) => at(x + Math.cos(k * 2.4) * (1 + k * 0.9), z + Math.sin(k * 2.4) * (1 + k * 0.9), 0.5)) }));
+  const trees = life.trees = climbable(world), byTree = ([kind, x, z, n]) => { // squirrels move in beside the nearest tree there is
+    if (kind !== 'squirrel') return [kind, x, z, n];
+    const d = (t) => Math.hypot(t.x - x, t.z - z), t = trees.reduce((a, b) => (d(b) < (a ? d(a) : 42) ? b : a), null); return [kind, t ? t.x + 1.6 : x, t ? t.z + 1.2 : z, n];
+  };
+  life.herds = [...HERDS, ...ISLE_HERDS, ...wild].map(byTree).map(([kind, x, z, n]) => ({ kind, spots: Array.from({ length: n }, (_, k) => at(x + Math.cos(k * 2.4) * (1 + k * 0.9), z + Math.sin(k * 2.4) * (1 + k * 0.9), 0.5)) }));
   life.flocks = PERCHES.map((list) => list.map(([x, z]) => at(x, z, 2)));
   const spread = (n, list, reach) => Array.from({ length: n }, (_, k) => { const [x, z] = list[k % list.length], a = r() * TAU, d = 2 + r() * reach; return at(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.3, 0.9); });
   const mids = REGIONS.map((g) => [g.x, g.z]);
