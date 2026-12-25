@@ -91,13 +91,15 @@ export function halfAt(h, y) {
 const keys = (h) => (h.r ? [-1, -0.82, -0.45, 0, 0.45, 0.82, 1].map((t) => h.y + t * h.r)
   : [h.base - 1e-4, h.base, ...[0, 0.5, 0.85, 1].map((t) => h.top + t * h.rise)]);
 /** one face of a wall standing on the line o + U * u, seen from side n, with holes left open */
-function sheetFace(m, o, U, n, L, y0, y1, holes, cell, colourAt, cuts) {
+function sheetFace(m, o, U, n, L, y0, y1, holes, cell, colourAt, cuts, soft) {
   let ys = [y0, y1, ...cuts.filter((y) => y > y0 && y < y1)];
   const rows = Math.max(1, Math.ceil((y1 - y0) / (cell * 1.35)));
   for (let k = 1; k < rows; k++) ys.push(y0 + ((y1 - y0) * k) / rows);
   for (const h of holes) for (const y of keys(h)) if (y > y0 && y < y1) ys.push(y);
   ys = ys.sort((a, b) => a - b).filter((y, k, all) => !k || y - all[k - 1] > 5e-5);
   const list = [...holes].sort((a, b) => a.u - b.u), keep = m.col, emit = m.emissive;
+  // lift the normal toward the sky: a wall turned from the sun must not look muddy
+  const l = Math.hypot(1, soft), nx = n[0] / l, ny = soft / l, nz = n[1] / l;
   for (let j = 0; j + 1 < ys.length; j++) {
     const ya = ys[j], yb = ys[j + 1];
     if (yb - ya < 1e-3) continue;
@@ -109,7 +111,7 @@ function sheetFace(m, o, U, n, L, y0, y1, holes, cell, colourAt, cuts) {
       if (wa > 0.02 || wb > 0.02) {
         const nu = Math.max(1, Math.ceil(Math.max(wa, wb) / cell)), at = m.count;
         for (const [y, l, w] of [[ya, la, wa], [yb, lb, wb]]) for (let i = 0; i <= nu; i++) {
-          const u = l + (w * i) / nu; m.v(o[0] + U[0] * u, y, o[1] + U[1] * u, n[0], 0, n[1]);
+          const u = l + (w * i) / nu; m.v(o[0] + U[0] * u, y, o[1] + U[1] * u, nx, ny, nz);
         }
         const flip = -U[1] * n[0] + U[0] * n[1] < 0; // cross(U, up) is the side a plain winding faces
         for (let i = 0; i < nu; i++) {
@@ -135,7 +137,7 @@ export function holeLine(h, y0, n = 24) {
  * A wall from a to b ([x, z]). `front` is the colour seen from its left (the side cross(b - a, up) points to),
  * `back` from the other side; either may be left out. Holes are {u (metres from a), ...}.
  */
-export function wall(m, d, { a, b, y0 = 0, y1, t = 0.3, front, back, holes = [], trim = GOLD, glass = false, cuts = [], cutsBack = cuts }) {
+export function wall(m, d, { a, b, y0 = 0, y1, t = 0.3, front, back, holes = [], trim = GOLD, glass = false, cuts = [], cutsBack = cuts, soft = 0.9, softBack = 0.45 }) {
   const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), U = [dx / L, dz / L], n = [-U[1], U[0]];
   const at = (u, y, off) => [a[0] + U[0] * u + n[0] * off, y, a[1] + U[1] * u + n[1] * off];
   const cell = S(d, 1.25, 2.5, 40), cut = d < 2 ? holes : [];
@@ -144,7 +146,7 @@ export function wall(m, d, { a, b, y0 = 0, y1, t = 0.3, front, back, holes = [],
     const o = [a[0] + n[0] * side * t / 2, a[1] + n[1] * side * t / 2];
     const list = typeof paint === 'function' ? paint : () => [paint.c, paint.e || 0];
     m.color(...list(y0));
-    sheetFace(m, o, U, [n[0] * side, n[1] * side], L, y0, y1, cut, cell, list, d < 2 ? (side > 0 ? cuts : cutsBack) : []);
+    sheetFace(m, o, U, [n[0] * side, n[1] * side], L, y0, y1, cut, cell, list, d < 2 ? (side > 0 ? cuts : cutsBack) : [], side > 0 ? soft : softBack);
     if (d === 2) for (const h of holes) { // far away a window is a warm patch
       if (!h.r && h.base <= y0) continue;
       const Y = h.r ? h.y : (h.base + h.top + h.rise) / 2, rx = h.r || h.w, ry = h.r || (h.top + h.rise - h.base) / 2;

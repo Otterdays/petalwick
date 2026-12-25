@@ -54,7 +54,7 @@ export function balloon(m, d) {
   const nu = S(d, 5, 3, 2), nv = S(d, 36, 22, 12);
   for (let k = 0; k < 12; k++) {
     const base = PANELS[k], under = k === 0 || k === 11;
-    m.color(base, under ? 0.95 : 0.3);
+    m.color(base, under ? 0.45 : 0.22);
     surface(m, (u, v) => envPoint(along(v), ((k + u) * Math.PI) / 6), nu, nv, envOut, (u, v) => {
       const th = ((k + u) * Math.PI) / 6, c = Math.cos(th), mid = Math.sin(u * Math.PI);
       let col = c > 0 ? mix(base, deep(base, 0.28), c * (under ? 0 : 0.45)) : mix(base, W, -c * 0.3);
@@ -160,7 +160,7 @@ const skin = (z, u, s, lift = 0) => {
   const w = deckHalf(z), a = (u * Math.PI) / 2;
   return [s * (w + lift) * Math.max(0, Math.cos(a)) ** 0.6, -0.04 - (keel(z) + lift) * Math.max(0, Math.sin(a)) ** 1.25, z];
 };
-const BANDS = [[0, 0.13, CREAM, 0.24], [0.13, 0.3, ROSE, 0.26], [0.3, 0.64, BLUSH, 0.2], [0.64, 0.92, LILAC, 0.2], [0.92, 1, mix(C.butter, C.white, 0.45), 1]];
+const BANDS = [[0, 0.13, CREAM, 0.24], [0.13, 0.3, ROSE, 0.26], [0.3, 0.64, BLUSH, 0.2], [0.64, 0.92, LILAC, 0.2], [0.92, 1, mix(C.butter, C.white, 0.45), 0.6]];
 
 /** stations along z, closer together at the rounded ends */
 function stations(za, zb, ds) {
@@ -224,7 +224,9 @@ function planks(m, d, za, zb) {
         const a = Math.max(k * PL, lo), b = Math.min((k + 1) * PL, hi); if (b - a < 1e-3) continue;
         const x = (v, w) => clamp(v, -w, w), a0 = x(a, w0), b0 = x(b, w0), a1 = x(a, w1), b1 = x(b, w1);
         if (b0 - a0 < 1e-3 && b1 - a1 < 1e-3) continue;
-        m.color(d === 2 ? mix(WOOD, WOOD2, 0.4) : k & 1 ? WOOD : mix(WOOD, WOOD2, 0.55), 0.14);
+        const cx = (a0 + b0) / 2, cz = (z0 + z1) / 2, near = LAMPS.reduce((q, [x, z]) => Math.min(q, Math.hypot(x - cx, z - cz)), 9);
+        m.glow = Math.max(0, 1 - near / 5) * 0.55;
+        m.color(d === 2 ? mix(WOOD, WOOD2, 0.4) : k & 1 ? WOOD : mix(WOOD, WOOD2, 0.55), 0.12);
         face(m, [a0, 0, z0], [b0, 0, z0], [b1, 0, z1], [a1, 0, z1], [0, 1, 0]);
       }
     }

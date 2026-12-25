@@ -113,8 +113,6 @@ export function layoutAirship(world, star) {
   GROUND.end = ground(...slideEnd()) - SHIP.y; GROUND.pole = ground(SLIDE.x, SLIDE.z) - SHIP.y;
   GROUND.lift = ground(LIFT.x, LIFT.z) - SHIP.y; GROUND.launch = ground(LAUNCH.x, LAUNCH.z) - SHIP.y;
   put('airLiftBed', LIFT.x, LIFT.z); put('airLaunch', LAUNCH.x, LAUNCH.z); put('airSlide', SLIDE.x, SLIDE.z);
-  for (const [x, z] of LAMPS) { const [wx, wz] = shipXZ(x, z); world.lamps.push([wx, SHIP.y + LAMP_H + 0.28, wz]); }
-
   const at = (a, b, h) => { const [x, z] = shipXZ(a, b); star(x, z, h, SHIP.y); };
   for (const [x, z, h] of STARS) at(x, z, h);
   // stars to catch on the way: down the slide, up in the lift and at the top of the launch

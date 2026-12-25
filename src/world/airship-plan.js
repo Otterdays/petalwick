@@ -20,7 +20,7 @@ export const ROOMS = {
   bridge: { x: 7, z0: 18.6, z1: 26, h: 6, name: 'Bridge' },
 };
 /** the doorways, all open: half width, where the straight sides end, how high the arch goes above that */
-export const DOOR = { cross: { w: 2.1, top: 3.2, rise: 0.8 }, side: { w: 2, top: 3.4, rise: 0.9 }, wing: { w: 1.7, top: 3.2, rise: 0.9 } };
+export const DOOR = { cross: { w: 4.2, top: 3.1, rise: 0.9 }, side: { w: 2, top: 3.4, rise: 0.9 }, wing: { w: 1.7, top: 3.2, rise: 0.9 } };
 export const SIDE_DOORS = { hall: 3, bridge: 22 };
 
 /** the game room's clear floor, for whoever puts games in it: centre of the floor, size, turn (local +x is w, +z is d) */

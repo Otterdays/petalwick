@@ -347,7 +347,7 @@ export class Airship {
     // ponies may trot through the cabins, but never up into the ceiling
     for (const o of g.ponies) {
       const [a, h, b] = toShip(o.x, o.y, o.z), room = roomAt(a, b);
-      if (room && h > 2 && h < room[1].h) { o.y = F + 2; o.vy = Math.min(0, o.vy); }
+      if (room && h > 1.9 && h < room[1].h) { o.y = F + 1.9; o.vy = Math.min(0, o.vy); }
     }
   }
 

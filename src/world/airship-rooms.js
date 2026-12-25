@@ -13,15 +13,15 @@ const flat = (c, e = 0.2) => () => [c, e];
 
 // ---------------------------------------------------------------- how each room is painted inside
 const IN = {
-  bed: (y) => (y < 1.0 ? [mix(C.lilac, C.plum, 0.1), 0.4] : y < 1.2 ? [CREAM, 0.45] : [mix(C.lilac, W, 0.4), 0.4]),
-  galley: (y) => (y < 1.1 ? [mix(C.mint, W, 0.3), 0.36] : y < 1.3 ? [CREAM, 0.45] : [mix(C.butter, W, 0.62), 0.38]),
-  hall: (y) => (y < 1.1 ? [mix(C.rose, W, 0.4), 0.36] : y < 1.3 ? [GOLD, 0.5] : y < 5 ? [mix(C.peach, W, 0.68), 0.38] : [mix(C.blush, W, 0.55), 0.38]),
-  game: (y) => (y < 1.2 ? [mix(C.lilac, C.rose, 0.3), 0.42] : y < 1.4 ? [GOLD, 0.6] : y < 3.4 ? [mix(C.lilac, W, 0.34), 0.45] : y < 5 ? [mix(C.blush, W, 0.34), 0.46] : [mix(C.peach, W, 0.42), 0.5]),
-  bridge: (y) => (y < 1.0 ? [mix(C.sky, C.lilac, 0.5), 0.36] : y < 1.2 ? [GOLD, 0.5] : [mix(C.sky, W, 0.5), 0.38]),
+  bed: (y) => (y < 1.0 ? [mix(C.lilac, C.plum, 0.1), 0.22] : y < 1.2 ? [CREAM, 0.25] : [mix(C.lilac, W, 0.4), 0.22]),
+  galley: (y) => (y < 1.1 ? [mix(C.mint, W, 0.3), 0.20] : y < 1.3 ? [CREAM, 0.25] : [mix(C.butter, W, 0.62), 0.21]),
+  hall: (y) => (y < 1.1 ? [mix(C.rose, W, 0.4), 0.20] : y < 1.3 ? [GOLD, 0.28] : y < 5 ? [mix(C.peach, W, 0.68), 0.21] : [mix(C.blush, W, 0.55), 0.21]),
+  game: (y) => (y < 1.2 ? [mix(C.lilac, C.rose, 0.3), 0.23] : y < 1.4 ? [GOLD, 0.33] : y < 3.4 ? [mix(C.lilac, W, 0.34), 0.25] : y < 5 ? [mix(C.blush, W, 0.34), 0.25] : [mix(C.peach, W, 0.42), 0.28]),
+  bridge: (y) => (y < 1.0 ? [mix(C.sky, C.lilac, 0.5), 0.20] : y < 1.2 ? [GOLD, 0.28] : [mix(C.sky, W, 0.5), 0.21]),
 };
 const CUTS = { bed: [1.0, 1.2], galley: [1.1, 1.3], hall: [1.1, 1.3, 5], game: [1.2, 1.4, 3.4, 5], bridge: [1.0, 1.2] };
 const inside = (id, above = 99, out = null) => (y) => (y > above ? [out, 0.2] : IN[id](y));
-const warm = (m, d) => { m.ao = null; m.set({ glow: d === 2 ? 0.25 : 0.55, sway: 0, gloss: 0, sparkle: 0 }); };
+const warm = (m, d) => { m.ao = null; m.set({ glow: d === 2 ? 0.08 : 0.12, sway: 0, gloss: 0, sparkle: 0 }); };
 
 const door = (u, kind) => ({ u, base: -1, ...DOOR[kind] });
 const round = (u, y, r) => ({ u, y, r });
@@ -29,7 +29,7 @@ const round = (u, y, r) => ({ u, y, r });
 // ---------------------------------------------------------------- walls between the rooms and at both ends
 function endAft(m, d) {
   const z = ROOMS.bed.z0 - E, L = 2 * 8.3;
-  wall(m, d, { a: [-8.3, z], b: [8.3, z], y1: ROOMS.bed.h + 0.35, front: inside('bed'), back: skirt('bed'), cuts: CUTS.bed, cutsBack: [1.15, 1.35], holes: [door(L / 2, 'cross'), round(L / 2 - 5.2, 2.8, 1.25), round(L / 2 + 5.2, 2.8, 1.25)] });
+  wall(m, d, { a: [-8.3, z], b: [8.3, z], y1: ROOMS.bed.h + 0.35, front: inside('bed'), back: skirt('bed'), cuts: CUTS.bed, cutsBack: [1.15, 1.35], holes: [door(L / 2, 'side'), round(L / 2 - 5.2, 2.8, 1.25), round(L / 2 + 5.2, 2.8, 1.25)] });
 }
 /** the wall at z between the room behind (a, stern side) and the room ahead (b) */
 function cross(m, d, z, a, b) {
@@ -62,10 +62,10 @@ export const vaultY = (id, x) => { const r = ROOMS[id], X = r.x + WALL + 0.2; re
 /** a striped candy roof arched from eave to eave, closed at both ends */
 function vault(m, d, id) {
   const r = ROOMS[id], X = r.x + WALL + 0.2, za = r.z0 - 2 * E - 0.1, zb = r.z1 + 2 * E + 0.1, y0 = r.h + 0.35, H = ROOF_RISE[id];
-  const stripes = S(d, 9, 9, 5), seg = S(d, 3, 2, 1), col = [mix(OUT[id], C.rose, 0.22), CREAM];
+  const stripes = S(d, 9, 9, 5), seg = S(d, 3, 2, 1), col = [mix(OUT[id], C.rose, 0.26), mix(CREAM, C.blush, 0.12)];
   const P = (t) => [-X * Math.cos(t * Math.PI), y0 + H * Math.sin(t * Math.PI)];
   for (let k = 0; k < stripes; k++) {
-    m.color(col[k & 1], 0.26);
+    m.color(col[k & 1], 0.16);
     for (let i = 0; i < seg; i++) {
       const [ax, ay] = P((k + i / seg) / stripes), [bx, by] = P((k + (i + 1) / seg) / stripes);
       face(m, [ax, ay, za], [bx, by, za], [bx, by, zb], [ax, ay, zb], [-(by - ay), bx - ax, 0].map((v, _, n) => v / Math.hypot(n[0], n[1])));
@@ -120,8 +120,12 @@ function shell(m, d, id, wins, ceil, doorway = null) {
   }
   if (d < 2) { // ceiling, in squares small enough to shade softly
     const nx = S(d, 6, 3), nz = Math.max(2, Math.round((r.z1 - r.z0) / S(d, 2, 4)));
-    m.color(ceil, 0.42);
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) flatQuad(m, -r.x + (2 * r.x * i) / nx, r.z0 + ((r.z1 - r.z0) * j) / nz, -r.x + (2 * r.x * (i + 1)) / nx, r.z0 + ((r.z1 - r.z0) * (j + 1)) / nz, h - 0.001, -1);
+    m.color(ceil, 0.3);
+    const lit = [-0.55, -0.25, 0.8]; // looks down, but is lit as if a window shone up at it
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const x0 = -r.x + (2 * r.x * i) / nx, x1 = -r.x + (2 * r.x * (i + 1)) / nx, z0 = r.z0 + ((r.z1 - r.z0) * j) / nz, z1 = r.z0 + ((r.z1 - r.z0) * (j + 1)) / nz;
+      face(m, [x0, h - 0.001, z0], [x1, h - 0.001, z0], [x1, h - 0.001, z1], [x0, h - 0.001, z1], lit);
+    }
   }
   vault(m, d, id);
   // candy columns at the corners, and a scalloped eave
@@ -181,7 +185,7 @@ export function bedroom(m, d) {
     for (const b of [-1]) m.color(C.rose, 0.2).loft([{ p: [s * 6.15, BUNK.high + 0.85, BUNK.z + b * BUNK.hz], rx: 0.34, rz: 0.12 }, { p: [s * 6.15, BUNK.high + 0.15, BUNK.z + b * BUNK.hz], rx: 0.1, rz: 0.08 }, { p: [s * 6.15, 0.9, BUNK.z + b * BUNK.hz], rx: 0.22, rz: 0.1 }], S(d, 9, 6));
   }
   // night-light toadstools by the doors
-  for (const [x, z] of [[-3.1, -23.3], [3.1, -23.3], [-3.4, -15.7], [3.4, -15.7]]) {
+  for (const [x, z] of [[-3.1, -23.3], [3.1, -23.3], [-5.0, -15.7], [5.0, -15.7]]) {
     m.color(CREAM, 0.3).cyl(x, 0, z, 0.14, 0.45, S(d, 8, 5), 0.1);
     m.color(C.butter, 0.85).lathe(x, 0.4, z, [[0, 0.42], [0.14, 0.38], [0.34, 0.2], [0.4, 0.02]], S(d, 14, 8), { capB: false });
   }
@@ -302,7 +306,7 @@ export const TILE_COL = [LEAF, C.rose, C.mint, C.lilac, C.sky, C.butter, C.peach
 const stairAt = (s, k, radius) => { const a = ((k + 0.5) / STAIR.n) * (Math.PI / 2); return [s * (STAIR.cx + radius * Math.sin(a)), STAIR.cz + radius * Math.cos(a), a]; };
 const stairEdge = (s, q, radius, y) => { const a = q * (Math.PI / 2); return [s * (STAIR.cx + radius * Math.sin(a)), y, STAIR.cz + radius * Math.cos(a)]; };
 export const SOFAS = [
-  { x: -4.55, z: -6.05, face: 1, col: C.sky }, { x: 4.55, z: -6.05, face: 1, col: C.lilac },
+  { x: -6.25, z: -6.05, face: 1, col: C.sky }, { x: 6.25, z: -6.05, face: 1, col: C.lilac },
   { x: -5.6, z: 5.2, face: -1, col: C.peach }, { x: 5.6, z: 5.2, face: -1, col: C.mint },
 ];
 function sofa(m, d, s) {
@@ -393,7 +397,7 @@ export function hall(m, d) {
     }
   }
   SOFAS.forEach((q) => sofa(m, d, q));
-  for (const [x, z, c] of [[-7.35, -5.9, C.mint], [7.35, -5.9, C.butter], [-3.0, 5.4, C.sky], [3.0, 5.4, C.peach]]) planter(m, x, 0, z, 0.95, c, d);
+  for (const [x, z, c] of [[-7.35, -5.9, C.mint], [7.35, -5.9, C.butter], [-7.4, 5.4, C.sky], [7.4, 5.4, C.peach]]) planter(m, x, 0, z, 0.95, c, d);
   // banners with the four friends' signs hang from the balcony
   [[heartOutline(0.3, 16), C.rose], [starOutline(0.36, 0.17), C.gold], [circle(0.3, 18), C.lilac], [starOutline(0.36, 0.24, 4), C.mint]].forEach(([pts, col], k) => {
     const x = [-4.6, -3.45, 3.45, 4.6][k], y = BALCONY.y - 0.38, z = BALCONY.z1 + 0.05;
@@ -445,7 +449,7 @@ export function gameRoom(m, d) {
       pillow(m, s * 7.82, 0.28, z, 0.92, 0.72, 0.3, pale(col[(k + (s > 0 ? 5 : 2)) % 6], 0.2), Math.PI / 2, d);
     }
   }
-  for (const [a, z] of [[1, R.z0 + 0.45], [1, R.z1 - 0.45]]) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) cushion(m, s * (3.0 + k * 1.1), 0, z, 0.42 * a, 0.3, RAINBOW[(k * 2 + (s > 0 ? 1 : 0)) % 6], d);
+  for (const [a, z] of [[1, R.z0 + 0.45], [1, R.z1 - 0.45]]) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) cushion(m, s * (4.9 + k * 1.0), 0, z, 0.42 * a, 0.3, RAINBOW[(k * 2 + (s > 0 ? 1 : 0)) % 6], d);
   // balloon bouquets in the four corners
   for (const [x, z] of [[-7.4, R.z0 + 0.55], [7.4, R.z0 + 0.55], [-7.4, R.z1 - 0.55], [7.4, R.z1 - 0.55]]) {
     m.set({ gloss: 1 }).color(GOLD, 0.35).lathe(x, 0, z, [[0, 0.34], [0.16, 0.26], [0.2, 0.05]], S(d, 12, 7));
@@ -623,7 +627,7 @@ const low = (x, z, hx, hz, y1) => box(x, z, hx, hz, Y0, y1, { platform: 1 });
 
 export const SOLIDS = {
   bed: [
-    ...crossSolids(ROOMS.bed.z0 - E, 8.3, ROOMS.bed.h), ...sideSolids('bed'), roofSolid('bed'),
+    ...crossSolids(ROOMS.bed.z0 - E, 8.3, ROOMS.bed.h, 'side'), ...sideSolids('bed'), roofSolid('bed'),
     ...[-1, 1].flatMap((s) => [
       low(s * BUNK.x, BUNK.z, BUNK.hx, BUNK.hz, BUNK.low),
       box(s * BUNK.x, BUNK.z, BUNK.hx, BUNK.hz, BUNK.high - 0.3, BUNK.high, { platform: 1 }),
