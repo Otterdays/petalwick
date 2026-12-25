@@ -5,7 +5,7 @@ import { TAU, rng, noise } from '../core/math.js';
 import { hex, mix, C } from '../brand.js';
 import { PROPS, rbox, puff, bowShape, windowPane } from './props.js';
 import { SMALL, FLOATS, WATER_THINGS, CONE } from './small-land.js';
-import { W, CREAM, GOLD, S, RAINBOW, blob, face, ribbon, daisy, boulder, cushion, heart3, star3, heartOutline, starOutline, heartR } from './small-shapes.js';
+import { W, CREAM, GOLD, S, RAINBOW, blob, face, ribbon, daisy, boulder, cushion, heart3, star3, heartOutline, starOutline, heartR, thrifty } from './small-shapes.js';
 import { layoutFoliage } from './foliage.js';
 
 const PEARL = hex('#FFF1FA'), SAND = hex('#FFE8C6'), WATER = hex('#8FE0F5'), LEAF = hex('#7FDDB0'), LEAF2 = hex('#5FCFA4'), BARK = hex('#A9727E');
@@ -22,7 +22,7 @@ const shade = (r, h, x = 0, z = 0, k = 0.45) => ({ x, z, r, h, k });
 function posies(m, d, spots, size = 0.3) {
   if (d > 1) return;
   for (const [k, [x, y, z]] of spots.entries()) {
-    if (d === 0) { m.color(LEAF2); blob(m, x, y + size * 0.2, z, size * 0.9, size * 0.45, size * 0.9, LEAF2, 6, 4); }
+    if (d === 0) daisy(m, x, y + size * 0.3, z, size * 1.25, LEAF2, 4, k + 0.8, null);
     daisy(m, x, y + size * 0.62, z, size, RAINBOW[(k * 5) % 6], d ? 4 : 5, k, d ? null : GOLD);
   }
 }
@@ -47,7 +47,7 @@ function fall(m, d, x, y0, z, drop, width, yaw = 0) {
     }
   }
   m.set({ gloss: 0, sparkle: 0 });
-  if (d < 2) for (let k = 0; k < S(d, 7, 4, 0); k++) { m.color(W, 0.35); blob(m, -width * 0.7 + (k / 6) * width * 1.4, y0 - drop + 0.2, 1.5 + (k % 2) * 0.5, 0.55, 0.38, 0.55, W, S(d, 7, 5, 4), S(d, 5, 4, 3)); }
+  if (d < 2) for (let k = 0; k < S(d, 5, 3, 0); k++) { m.color(W, 0.35); blob(m, -width * 0.7 + (k / S(d, 4, 2, 1)) * width * 1.4, y0 - drop + 0.2, 1.5 + (k % 2) * 0.5, 0.55, 0.38, 0.55, W, S(d, 7, 5, 4), S(d, 5, 4, 3)); }
   m.pop();
 }
 
@@ -100,11 +100,12 @@ PROPS.isletheartrose = { // a mound of roses on the ring
   shadows: [shade(1.3, 1.4)], solids: [],
   build(m, d, v) {
     const col = [C.rose, C.blush, C.peach, hex('#FFC3DE'), C.lilac][Math.floor(v * 5) % 5];
+    if (d === 2) return;
     blob(m, 0, 0.35, 0, 1.15, 0.65, 1.0, LEAF2, S(d, 10, 7, 5), S(d, 7, 5, 3));
-    for (let k = 0; k < S(d, 9, 6, 3); k++) {
-      const a = k * 2.4 + v * 6, r = 0.25 + (k % 3) * 0.32, x = Math.cos(a) * r, z = Math.sin(a) * r, y = 0.98 - r * 0.35;
-      blob(m, x, y, z, 0.25, 0.2, 0.25, col, S(d, 8, 6, 4), S(d, 5, 4, 3));
-      if (d === 0) daisy(m, x, y + 0.1, z, 0.2, mix(col, W, 0.4), 5, a, null);
+    for (let k = 0; k < S(d, 8, 5, 0); k++) {
+      const a = k * 2.4 + v * 6, r = 0.25 + (k % 3) * 0.32, x = Math.cos(a) * r, z = Math.sin(a) * r, y = 1.0 - r * 0.35;
+      daisy(m, x, y, z, 0.3, col, 5, a, null);
+      if (d === 0) m.color(mix(col, W, 0.2), 0.05).lathe(x, y + 0.01, z, [[0, 0.16], [0.14, 0.12], [0.2, 0.02]], 6, { capB: false });
     }
   },
 };
@@ -132,7 +133,7 @@ PROPS.isleturchin = {
     if (d === 2) return;
     const col = [C.lilac, C.rose, C.sky][Math.floor(v * 3) % 3];
     blob(m, 0, 0.3, 0, 0.6, 0.45, 0.6, col, S(d, 10, 7, 5), S(d, 7, 5, 3));
-    for (let k = 0; k < S(d, 16, 8, 0); k++) {
+    for (let k = 0; k < S(d, 10, 4, 0); k++) {
       const a = k * 2.4, h = 0.15 + (k % 4) * 0.22, r = Math.sqrt(1 - h * h * 0.6);
       m.color(mix(col, W, 0.55)).tube([[Math.cos(a) * r * 0.4, 0.3 + h * 0.4, Math.sin(a) * r * 0.4], [Math.cos(a) * r * 0.82, 0.3 + h * 0.75, Math.sin(a) * r * 0.82]], 0.06, 4, 0.015);
     }
@@ -144,7 +145,7 @@ const BOINGS = [[5.2, 2.2, 1.1, 1.9, C.rose], [0.4, -4.6, 3.4, 2.2, C.sky], [-5,
 function toadstool(m, d, x, z, h, r, col, seed = 0) {
   const g = S(d, 20, 12, 7);
   m.color(CREAM).tube([[x, -0.4, z], [x + 0.15, h * 0.5, z], [x, h - 0.45, z]], r * 0.34, S(d, 9, 6, 4), r * 0.24);
-  m.color(mix(col, CREAM, 0.6)).lathe(x, 0, z, [[h - 0.45, r * 0.25], [h - 0.6, r * 0.96]], g, { capB: false, open: true });
+  m.color(mix(col, CREAM, 0.6)).lathe(x, 0, z, [[h - 0.45, r * 0.25], [h - 0.6, r * 0.96]], g, { capB: false });
   m.set({ gloss: 0.6 }).color(col).lathe(x, 0, z, [[h - 0.62, r * 0.98], [h - 0.38, r * 1.08], [h - 0.1, r * 0.92], [h + 0.02, r * 0.55], [h + 0.05, 0.05]], g); m.set({ gloss: 0 });
   if (d < 2) for (let k = 0; k < S(d, 6, 4, 0); k++) { const a = k * 2.4 + seed; m.color(W, 0.45).ball(x + Math.cos(a) * r * 0.6, h - 0.02, z + Math.sin(a) * r * 0.6, r * 0.14, 0.08, r * 0.14, S(d, 8, 5, 4), 4); }
 }
@@ -283,7 +284,7 @@ PROPS.isletstones = {
 };
 
 // ------------------------------------------------------------------ 9. Thimblewood: a forest your own size
-const LITTLE = [[-9, -3, 3.4], [-7.6, -7.4, 2.6], [-3.4, -9.6, 3.8], [1.6, -10.4, 2.2], [6, -8.6, 3.1], [9.8, -4.6, 2.5], [10.4, 1, 3.6], [8.4, 6.4, 2.3], [-9.8, 3.4, 2.8], [-6.6, 8, 3.2], [-5, -4.2, 1.7], [5.4, -3.6, 1.5], [6.2, 2.8, 1.9], [-6.4, 2.2, 1.4], [-2.6, -5.8, 1.3], [3, 7.8, 1.6]];
+const LITTLE = [[-9, -3, 3.8], [-6.2, -8.2, 2.9], [-0.6, -10.2, 4.0], [5.8, -8.8, 3.1], [10, -3.4, 2.6], [10, 3.6, 3.9], [-9.4, 4.4, 3.1], [-5.4, 8.6, 3.4], [-5, -4.2, 1.8], [5.4, -3.6, 1.6], [6.4, 4.4, 2.0], [-6.4, 1.6, 1.5]];
 PROPS.isletforest = {
   shadows: [...LITTLE.filter((t) => t[2] > 2).map(([x, z, h]) => shade(h * 0.4, h, x, z)), shade(2.4, 9, 0, -3)],
   solids: [...LITTLE.filter((t) => t[2] > 2).map(([x, z, h]) => post(x, z, 0.2 + h * 0.04, h * 0.6)), post(0, -3, 1.75, 4)],
@@ -305,8 +306,8 @@ PROPS.isletforest = {
     if (d < 2) {
       m.push(0, 0, -3); m.color(CREAM).torus(0, 0.95, 1.76, 0.75, 0.16, S(d, 14, 9, 6), 5, 0, Math.PI, 'z'); m.color(C.lilac); rbox(m, 0, -0.1, 1.72, 1.35, 1.6, 0.22, { seg: S(d, 16, 10, 6), bevel: 0.5 }); m.color(GOLD, 0.4).ball(0.3, 0.8, 1.9, 0.09, 0.09, 0.09, 6, 4);
       for (const a of [-1.05, 1.05]) { m.push(0, 0, 0, a); windowPane(m, 0, 1.75, 1.72, 0.62, 0.8, d); m.pop(); } m.pop();
-      for (let k = 0; k < S(d, 10, 6, 0); k++) toadstool(m, 1, Math.cos(k * 1.9) * (3.4 + (k % 3)), Math.sin(k * 1.9) * 2 + 1.6 + (k % 2) * 2, 0.45 + (k % 3) * 0.12, 0.32, RAINBOW[(k * 5) % 6], k);
-      for (let k = 0; k < S(d, 9, 5, 0); k++) { const z = -0.6 + k * 1.35; m.color(CREAM).lathe(Math.sin(k * 0.9) * 0.9, 0.0, z, [[0.02, 0.62], [0.09, 0.5], [0.1, 0.05]], S(d, 10, 7, 5)); }
+      for (let k = 0; k < S(d, 6, 3, 0); k++) toadstool(m, 1, Math.cos(k * 1.9) * (3.4 + (k % 3)), Math.sin(k * 1.9) * 2 + 1.6 + (k % 2) * 2, 0.45 + (k % 3) * 0.12, 0.32, RAINBOW[(k * 5) % 6], k);
+      for (let k = 0; k < S(d, 6, 4, 0); k++) { const z = -0.6 + k * 2.0; m.color(CREAM).lathe(Math.sin(k * 0.9) * 0.9, 0.0, z, [[0.02, 0.62], [0.09, 0.5], [0.1, 0.05]], S(d, 10, 7, 5)); }
       posies(m, d, [[-3.6, 0, 4.4], [3.4, 0, 4.8], [-3, 0, -7], [3.8, 0, -6.4], [8, 0, -1]], 0.3);
     }
   },
@@ -369,7 +370,7 @@ PROPS.islettwins = {
   shadows: [shade(2.2, 3, 0, 0, 0.35), shade(2.4, 6, -TWIN.gap - 2.4, -2.4), shade(2.4, 6, TWIN.gap + 2.4, -2.4)],
   solids: [...BOW_STEPS, ...[-1, 1].map((s) => post(s * (TWIN.gap + 2.4), -2.4, 0.35, 3))],
   build(m, d) {
-    const n = S(d, 24, 14, 8);
+    const n = S(d, 18, 10, 6);
     for (const [k, col] of RAINBOW.entries()) {
       const z = -1.8 + k * 0.6 + 0.3;
       for (let q = 0; q < n; q++) {
@@ -381,7 +382,7 @@ PROPS.islettwins = {
     for (const s of [-1, 1]) {
       const pts = Array.from({ length: n + 1 }, (_, q) => { const x = -TWIN.end + (q / n) * TWIN.end * 2; return [x, bowY(x) + 0.08, s * 1.9]; });
       m.color(W).tube(pts, 0.24, S(d, 7, 5, 4));
-      if (d < 2) { m.color(GOLD, 0.2).tube(pts.map(([x, y, z]) => [x, y + 1.0, z]).filter((_, q) => q % 2 === 0 || q === n), 0.09, 5); for (let q = 0; q <= n; q += S(d, 4, 7, 9)) { m.color(W).cyl(pts[q][0], pts[q][1], pts[q][2], 0.08, 1.0, 4); m.color(RAINBOW[q % 6]).ball(pts[q][0], pts[q][1] + 1.12, pts[q][2], 0.18, 0.18, 0.18, S(d, 8, 6, 4), 4); } }
+      if (d < 2) { m.color(GOLD, 0.2).tube(pts.map(([x, y, z]) => [x, y + 1.0, z]).filter((_, q) => q % 2 === 0 || q === n), 0.09, 5); for (let q = 0; q <= n; q += S(d, 6, 10, 9)) { m.color(W).cyl(pts[q][0], pts[q][1], pts[q][2], 0.08, 1.0, 4); m.color(RAINBOW[q % 6]).ball(pts[q][0], pts[q][1] + 1.12, pts[q][2], 0.18, 0.18, 0.18, S(d, 8, 6, 4), 4); } }
     }
     for (const s of [-1, 1]) { // a tree and a pot of gold on each side
       puffTree(m, d, s * (TWIN.gap + 2.4), 0, -2.4, s < 0 ? 5.8 : 4.8, s < 0 ? hex('#FFC3A3') : hex('#8FE3C8'));
@@ -516,8 +517,8 @@ PROPS.isletstep = { // one stone, at sea level: swimmers walk straight up onto i
   shadows: [], solids: [{ x: 0, z: 0, r: 1.3, y0: -3, y1: -0.02, platform: 1 }],
   build(m, d, v) {
     const col = RAINBOW[Math.floor(v * 6) % 6];
-    boulder(m, 0, -1.6, 0, [[0, 0.8], [1.2, 1.3], [1.62, 1.45, mix(STONE[0], W, 0.35)], [1.7, 1.28, mix(col, W, 0.55)]], S(d, 24, 12, 8), STONE[Math.floor(v * 3) % 3], v * 9, 0.04);
-    if (d < 2) daisy(m, 0, 0.09, 0, 0.62, col, 5, v * 6, d ? null : GOLD);
+    boulder(m, 0, -1.6, 0, [[0, 0.8], [1.62, 1.45, mix(STONE[0], W, 0.35)], [1.7, 1.28, mix(col, W, 0.55)]], S(d, 20, 10, 8), STONE[Math.floor(v * 3) % 3], v * 9, 0.04);
+    if (d === 0) daisy(m, 0, 0.09, 0, 0.62, col, 5, v * 6, GOLD);
   },
 };
 
@@ -545,9 +546,11 @@ const floatDeck = (R) => ({ x: 0, z: 0, r: R * 0.98, y0: -1.8, y1: 0.02, platfor
 /** flowers round the rim, leaving the front open to land */
 function rim(m, d, R, n = 18, seed = 0) {
   if (d > 1) return;
-  for (let k = 0; k < S(d, n, n >> 1, 0); k++) {
-    const a = (k / S(d, n, n >> 1, 0)) * TAU + seed, x = Math.sin(a) * R * 0.88, z = Math.cos(a) * R * 0.88; if (z > R * 0.6) continue;
-    blob(m, x, 0.18, z, 0.55, 0.38, 0.55, k & 1 ? LEAF : LEAF2, S(d, 8, 6, 4), S(d, 5, 4, 3)); daisy(m, x, 0.56, z, 0.34, RAINBOW[k % 6], d ? 4 : 5, a, d ? null : GOLD);
+  const many = S(d, n - 4, n >> 2, 0);
+  for (let k = 0; k < many; k++) {
+    const a = (k / many) * TAU + seed, x = Math.sin(a) * R * 0.88, z = Math.cos(a) * R * 0.88; if (z > R * 0.6) continue;
+    if (!d && k % 2 === 0) blob(m, x, 0.18, z, 0.65, 0.42, 0.65, k & 2 ? LEAF : LEAF2, 8, 5); else daisy(m, x, 0.2, z, 0.55, LEAF2, 4, a + 0.8, null);
+    daisy(m, x, 0.62, z, 0.4, RAINBOW[k % 6], d ? 4 : 5, a, d ? null : GOLD);
   }
 }
 
@@ -630,7 +633,7 @@ PROPS.isletteapot = {
     m.color(C.rose).lathe(-1.5, 0, -2, [[5.2, 1.9], [5.5, 1.75], [6.1, 0.9], [6.2, 0.05]], g); blob(m, -1.5, 6.55, -2, 0.55, 0.5, 0.55, GOLD, S(d, 12, 8, 6), S(d, 8, 6, 4));
     m.color(china).tube([[1.6, 2.0, -0.4], [3.6, 2.9, 1.3], [4.3, 4.6, 2.1], [5.3, 5.2, 3.0]], 0.85, S(d, 12, 8, 6), 0.45);
     m.torus(-5.2, 2.9, -2, 1.75, 0.42, S(d, 20, 12, 8), S(d, 8, 6, 4), Math.PI * 0.42, Math.PI * 1.58, 'z'); m.set({ gloss: 0 });
-    if (d < 2) for (let k = 0; k < 9; k++) { const a = (k / 9) * TAU; m.push(-1.5, 0, -2, a); m.color(k & 1 ? C.rose : C.butter, 0.1); heart3(m, 0, 2.4, 3.72, 0.55, 0.25, k & 1 ? C.rose : C.butter, S(d, 16, 10, 8)); m.pop(); }
+    if (d < 2) for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU; m.push(-1.5, 0, -2, a); m.color(k & 1 ? C.rose : C.butter, 0.1); heart3(m, 0, 2.4, 3.72, 0.55, 0.25, k & 1 ? C.rose : C.butter, S(d, 16, 10, 8)); m.pop(); }
     // tea pours from the spout into a cup-pool, over the edge and down to the sea
     m.set({ gloss: 1, sparkle: 1 }).color(hex('#FFC9B8'), 0.4).tube([[5.35, 5.15, 3.05], [6.2, 4.3, 3.8], [6.5, 2.4, 4.1], [6.5, 0.2, 4.2]], 0.3, S(d, 8, 6, 4), 0.55);
     m.color(WATER, 0.3).lathe(6.3, 0, 4.2, [[0.1, 2.2], [0.12, 0.05]], S(d, 20, 12, 8)); m.set({ gloss: 0, sparkle: 0 });
@@ -659,7 +662,7 @@ PROPS.isletmoon = {
       if (len) { m.set({ sway: 0.7 }).color(W).tube([[x, y, z], [x, y - len, z]], 0.025, 3); m.color(GOLD, 0.9); star3(m, x, y - len - 0.45, z, 0.55, 0.25, GOLD, S(d, 20, 10, 10)); m.set({ sway: 0 }); }
       else { m.color(W).cyl(x, -0.3, z, 0.1, 2.6 + k * 0.3, S(d, 6, 4, 4)); m.color(k & 1 ? C.lilac : C.sky, 0.9); star3(m, x, 2.7 + k * 0.3, z, 0.6, 0.3, k & 1 ? C.lilac : C.sky, S(d, 20, 10, 10)); }
     }
-    if (d < 2) for (let k = 0; k < S(d, 24, 10, 0); k++) { const a = k * 2.4, r = 3.6 + (k % 5) * 0.95, x = Math.cos(a) * r, z = Math.abs(Math.sin(a)) * r * 0.85; if (z > 6.4 || (Math.abs(x) < 2.5 && z < 2)) continue; ribbon(m, [[x, -0.1, z], [x + 0.05, 0.7, z]], [0.05, 0.04], LEAF2); m.color(C.lilac, 0.25).lathe(x + 0.05, 0.6, z, [[0, 0.06], [0.2, 0.19], [0.55, 0.13], [0.82, 0.02]], S(d, 6, 4, 4), { capB: false }); }
+    if (d < 2) for (let k = 0; k < S(d, 15, 7, 0); k++) { const a = k * 2.4, r = 3.6 + (k % 5) * 0.95, x = Math.cos(a) * r, z = Math.abs(Math.sin(a)) * r * 0.85; if (z > 6.4 || (Math.abs(x) < 2.5 && z < 2)) continue; ribbon(m, [[x, -0.1, z], [x + 0.05, 0.7, z]], [0.05, 0.04], LEAF2); m.color(C.lilac, 0.25).lathe(x + 0.05, 0.6, z, [[0, 0.06], [0.2, 0.19], [0.55, 0.13], [0.82, 0.02]], S(d, 6, 4, 4), { capB: false }); }
     rim(m, d, R, 16, 0.5);
   },
 };
@@ -676,7 +679,7 @@ PROPS.isletgazebo = {
     m.color(W).torus(0, 4.6, -1.5, 4.1, 0.28, g, S(d, 8, 6, 4), 0, TAU, 'y');
     m.color(C.rose).lathe(0, 4.7, -1.5, [[0, 4.75], [0.35, 4.55], [1.5, 3.6], [2.5, 2.0], [3.0, 0.4], [3.4, 0.05]], g, { capB: false });
     m.color(C.blush).lathe(0, 4.55, -1.5, [[0.15, 0.05], [0, 4.6]], g, { capB: false }); // the ceiling, seen from below
-    if (d < 2) for (let k = 0; k < S(d, 24, 12, 0); k++) { const a = (k / S(d, 24, 12, 0)) * TAU; m.color(k & 1 ? W : C.blush).ball(Math.sin(a) * 4.6, 4.75, Math.cos(a) * 4.6 - 1.5, 0.42, 0.36, 0.42, S(d, 8, 6, 4), S(d, 6, 4, 3)); }
+    if (d < 2) for (let k = 0; k < S(d, 16, 9, 0); k++) { const a = (k / S(d, 16, 9, 0)) * TAU; m.color(k & 1 ? W : C.blush).ball(Math.sin(a) * 4.6, 4.75, Math.cos(a) * 4.6 - 1.5, 0.42, 0.36, 0.42, S(d, 8, 6, 4), S(d, 6, 4, 3)); }
     m.set({ gloss: 1 }).color(GOLD, 0.5); heart3(m, 0, 8.9, -1.5, 0.8, 0.4, GOLD, S(d, 24, 14, 10)); m.set({ gloss: 0 });
     m.color(GOLD, 0.3).cyl(0, 7.9, -1.5, 0.14, 0.5, S(d, 6, 4, 4));
     if (d < 2) for (let k = 0; k < S(d, 22, 9, 0); k++) { // wisteria from the eaves
@@ -713,7 +716,7 @@ PROPS.isletdrift = {
     floatRock(m, d, R, 7.7, STONE[0], hex('#8FD8C0'));
     DRIFT.forEach(([x, z, h, r, col], k) => toadstool(m, d, x, z, h, r, col, k));
     toadstool(m, d, 1.5, -5, 8.4, 2.3, C.lilac, 4);
-    if (d < 2) for (let k = 0; k < S(d, 9, 5, 0); k++) { const a = k * 2.4; toadstool(m, 1, Math.cos(a) * (5 + (k % 3)), Math.sin(a) * (5 + (k % 3)), 0.6 + (k % 3) * 0.2, 0.55, RAINBOW[k % 6], k); }
+    if (d < 1) for (let k = 0; k < 5; k++) { const a = k * 2.4; toadstool(m, 1, Math.cos(a) * (5 + (k % 3)), Math.sin(a) * (5 + (k % 3)), 0.6 + (k % 3) * 0.2, 0.55, RAINBOW[k % 6], k); }
     rim(m, d, R, 16, 0.9);
   },
 };
@@ -725,11 +728,11 @@ PROPS.isletraft = { // lily rafts, big enough to stand on
   build(m, d, v) {
     for (const [k, [x, z, r, a]] of [[0, 0, 2.5, 0], [4.1, 1.4, 1.75, 2], [-2.2, 3.6, 1.55, 4], [2.4, -3.2, 0.9, 1], [-3.8, -0.6, 0.75, 5]].entries()) {
       if (d > 1 && k > 2) continue;
-      m.color(k & 1 ? hex('#6FDDA6') : hex('#86E3A8')).loft([{ p: [x, -0.25, z], rx: r * 0.9 }, { p: [x, 0.04, z], rx: r * 1.05 }, { p: [x, 0.14, z], rx: r, col: hex('#A6EBC0') }], S(d, 22, 12, 8), { flat: true, capA: false, wave: (_, th) => [1 - Math.max(0, 1 - Math.abs(Math.atan2(Math.sin(th - a), Math.cos(th - a))) * 3.2) * 0.55] });
-      if (d === 0) for (let q = 0; q < 5; q++) { const b = a + 1 + q * 1.05; m.color(hex('#5FCFA4')).tube([[x, 0.15, z], [x + Math.sin(b) * r * 0.8, 0.15, z + Math.cos(b) * r * 0.8]], 0.05, 3, 0.02); }
+      if (d && k > 2) continue;
+      m.color(k & 1 ? hex('#6FDDA6') : hex('#86E3A8')).loft([{ p: [x, -0.25, z], rx: r * 0.9 }, { p: [x, 0.05, z], rx: r * 1.05 }, { p: [x, 0.14, z], rx: r, col: hex('#A6EBC0') }], S(d, k > 2 ? 9 : 16, 10, 7), { flat: true, capA: false, wave: (_, th) => [1 - Math.max(0, 1 - Math.abs(Math.atan2(Math.sin(th - a), Math.cos(th - a))) * 3.2) * 0.55] });
     }
     const col = v < 0.34 ? C.blush : v < 0.67 ? W : C.lilac;
-    for (const [x, z, s] of [[-1, -0.8, 1], [4.6, 1.8, 0.7]]) for (let k = 0; k < S(d, 8, 6, 4); k++) { const a = (k / S(d, 8, 6, 4)) * TAU; ribbon(m, [[x, 0.2, z], [x + Math.sin(a) * 0.55 * s, 0.45 * s, z + Math.cos(a) * 0.55 * s], [x + Math.sin(a) * 0.85 * s, 0.85 * s, z + Math.cos(a) * 0.85 * s]], [0.1 * s, 0.3 * s, 0.02], col, mix(col, W, 0.45), 0, 1.2); }
+    for (const [x, z, s] of d ? [[-1, -0.8, 1]] : [[-1, -0.8, 1], [4.6, 1.8, 0.7]]) for (let k = 0; k < S(d, 6, 4, 4); k++) { const a = (k / S(d, 6, 4, 4)) * TAU; ribbon(m, [[x, 0.2, z], [x + Math.sin(a) * 0.55 * s, 0.45 * s, z + Math.cos(a) * 0.55 * s], [x + Math.sin(a) * 0.85 * s, 0.85 * s, z + Math.cos(a) * 0.85 * s]], [0.1 * s, 0.3 * s, 0.02], col, mix(col, W, 0.45), 0, 1.2); }
     m.color(GOLD, 0.35).ball(-1, 0.45, -0.8, 0.28, 0.22, 0.28, S(d, 8, 6, 4), 4);
   },
 };
@@ -737,30 +740,30 @@ PROPS.isletcoral = {
   shadows: [], solids: [{ x: 0, z: 0, r: 1.1, y0: -3, y1: 1.0 }, { x: 2.3, z: 0.8, r: 0.6, y0: -3, y1: 0.7 }],
   build(m, d, v) {
     const c = (k) => CORAL[(Math.floor(v * 5) + k) % 5];
-    boulder(m, 0, -2.2, 0, [[0, 2.6], [1.3, 1.9], [2.2, 1.1], [2.5, 0.4]], S(d, 14, 9, 7), STONE[0], v * 9, 0.2);
-    for (let k = 0; k < S(d, 6, 4, 3); k++) { // branching coral
+    boulder(m, 0, -1.4, 0, [[0, 2.3], [1.0, 1.7], [1.6, 0.5]], S(d, 11, 7, 5), STONE[0], v * 9, 0.2);
+    for (let k = 0; k < S(d, 5, 3, 3); k++) { // branching coral
       const a = k * 2.4 + v * 6, r = k ? 0.9 + (k % 2) * 0.5 : 0, x = Math.cos(a) * r, z = Math.sin(a) * r, h = 1.9 - (k % 3) * 0.4, col = c(k);
-      m.color(col, 0.12).tube([[x * 0.6, -0.4, z * 0.6], [x, h * 0.55, z], [x * 1.1, h, z * 1.1]], 0.26, S(d, 7, 5, 4), 0.14);
-      blob(m, x * 1.1, h + 0.08, z * 1.1, 0.24, 0.24, 0.24, mix(col, W, 0.25), S(d, 8, 5, 4), S(d, 5, 4, 3));
-      if (d < 2) for (const s of [-1, 1]) { const bx = x + Math.cos(a + 1.6) * s * 0.55, bz = z + Math.sin(a + 1.6) * s * 0.55; m.color(col, 0.12).tube([[x, h * 0.4, z], [bx, h * 0.75, bz]], 0.14, S(d, 6, 4, 4), 0.09); blob(m, bx, h * 0.77, bz, 0.15, 0.15, 0.15, mix(col, W, 0.3), S(d, 7, 5, 4), 3); }
+      m.color(col, 0.12).tube(d ? [[x * 0.6, -0.4, z * 0.6], [x * 1.1, h, z * 1.1]] : [[x * 0.6, -0.4, z * 0.6], [x, h * 0.55, z], [x * 1.1, h, z * 1.1]], 0.27, S(d, 6, 4, 4), 0.15);
+      if (d < 2) blob(m, x * 1.1, h + 0.08, z * 1.1, 0.25, 0.25, 0.25, mix(col, W, 0.25), S(d, 6, 5, 4), 4);
+      if (!d) for (const s of [-1, 1]) { const bx = x + Math.cos(a + 1.6) * s * 0.55, bz = z + Math.sin(a + 1.6) * s * 0.55; m.color(mix(col, W, 0.1), 0.12).tube([[x, h * 0.4, z], [bx, h * 0.75, bz]], 0.15, 4, 0.1); }
     }
+    if (d === 2) return;
     // a fan coral and a brain coral
-    m.color(c(2), 0.1); cushion(m, 2.3, 0.3, 0.8, 1.0, 0.24, (th) => 1 + 0.1 * Math.cos(th * 9), S(d, 36, 18, 9), c(2));
-    blob(m, -1.9, 0.05, -0.9, 0.85, 0.6, 0.85, c(3), S(d, 12, 8, 6), S(d, 8, 5, 4));
-    if (d === 0) for (let k = 0; k < 4; k++) m.color(c(4)).torus(-1.9, 0.12 + k * 0.14, -0.9, 0.84 - k * 0.17, 0.06, 14, 4, 0, TAU, 'y');
+    m.color(c(2), 0.1); cushion(m, 2.3, 0.3, 0.8, 1.0, 0.24, (th) => 1 + 0.1 * Math.cos(th * 9), S(d, 24, 12, 8), c(2));
+    blob(m, -1.9, 0.05, -0.9, 0.85, 0.6, 0.85, c(3), S(d, 9, 6, 4), S(d, 6, 4, 3));
   },
 };
 PROPS.isletbuoy = { // a bell buoy: it rings as you pass (src/game/small.js)
   shadows: [], solids: [{ x: 0, z: 0, r: 0.95, y0: -3, y1: 0.55, platform: 1 }, post(0, 0, 0.3, 3.4, 0.5)], lamp: 3.6,
   build(m, d, v) {
-    const c = [C.rose, C.sky, C.peach, C.lilac][Math.floor(v * 4) % 4], g = S(d, 20, 12, 8);
+    const c = [C.rose, C.sky, C.peach, C.lilac][Math.floor(v * 4) % 4], g = S(d, 13, 8, 6);
     m.set({ gloss: 0.6 }).color(c).lathe(0, -0.6, 0, [[0, 0.5], [0.3, 1.05], [0.75, 1.1], [0.95, 0.9]], g, { capB: false });
-    m.color(W).lathe(0, -0.6, 0, [[0.95, 0.9], [1.15, 0.65], [1.17, 0.05]], g); m.color(c).torus(0, 0.22, 0, 1.1, 0.11, g, 5, 0, TAU, 'y'); m.set({ gloss: 0 });
+    m.color(W).lathe(0, -0.6, 0, [[0.95, 0.9], [1.15, 0.65], [1.17, 0.05]], g); if (!d) m.color(c).torus(0, 0.22, 0, 1.1, 0.11, g, 4, 0, TAU, 'y'); m.set({ gloss: 0 });
     m.set({ sway: 0.5 });
-    for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + 0.78; m.color(W).tube([[Math.sin(a) * 0.62, 0.5, Math.cos(a) * 0.62], [Math.sin(a) * 0.3, 2.85, Math.cos(a) * 0.3]], 0.065, S(d, 5, 4, 3)); }
+    for (let k = 0; k < S(d, 4, 3, 2); k++) { const a = (k / S(d, 4, 3, 2)) * TAU + 0.78; m.color(W).tube([[Math.sin(a) * 0.62, 0.5, Math.cos(a) * 0.62], [Math.sin(a) * 0.3, 2.85, Math.cos(a) * 0.3]], 0.065, S(d, 5, 4, 3)); }
     m.set({ gloss: 1 }).color(GOLD, 0.35).lathe(0, 1.35, 0, [[0, 0.52], [0.12, 0.44], [0.55, 0.32], [0.78, 0.14], [0.8, 0.03]], g, { capB: false }); m.ball(0, 1.32, 0, 0.13, 0.13, 0.13, 6, 4); m.set({ gloss: 0 });
     m.color(c).cyl(0, 2.8, 0, 0.42, 0.14, g); m.color(hex('#FFF1B0'), 1).ball(0, 3.2, 0, 0.28, 0.32, 0.28, S(d, 12, 8, 6), S(d, 8, 6, 4));
-    m.color(c).lathe(0, 3.45, 0, [[0, 0.36], [0.3, 0.03]], g, { capB: false }); if (d < 2) bowShape(m, 0, 2.55, 0.36, 0.42, c, d);
+    m.color(c).lathe(0, 3.45, 0, [[0, 0.36], [0.3, 0.03]], g, { capB: false }); if (!d) daisy(m, 0, 2.97, 0, 0.55, c, 6, v, null);
     m.set({ sway: 0 });
   },
 };
@@ -770,16 +773,16 @@ PROPS.isletneedle = {
     const g = S(d, 14, 9, 7), h = 8 + v * 5, col = STONE[Math.floor(v * 3) % 3];
     boulder(m, 0, -2.5, 0, [[0, 2.8], [2.5, 2.0], [2.5 + h * 0.45, 1.5, mix(col, W, 0.18)], [2.5 + h * 0.62, 1.7], [2.5 + h * 0.9, 1.0, mix(col, W, 0.35)], [2.5 + h, 0.5]], g, col, v * 7, 0.15);
     boulder(m, 3, -2.2, 1.2, [[0, 1.6], [3.8, 0.95], [5.4, 0.6], [6.2, 0.2]], g, STONE[(Math.floor(v * 3) + 1) % 3], v * 3, 0.15);
-    boulder(m, -2.2, -2, -1.4, [[0, 1.2], [2.6, 0.8], [3.6, 0.2]], S(d, 10, 7, 5), mix(col, W, 0.2), v * 5, 0.2);
+    if (d < 2) boulder(m, -2.2, -2, -1.4, [[0, 1.2], [2.6, 0.8], [3.6, 0.2]], S(d, 8, 5, 4), mix(col, W, 0.2), v * 5, 0.2);
     blob(m, 0, h + 0.1, 0, 1.05, 0.45, 1.05, hex('#A6EBC0'), g, S(d, 7, 5, 4));
-    puffTree(m, d, 0.1, h + 0.2, 0, 2.6, v < 0.5 ? hex('#FFA2C8') : hex('#8FE3A8'));
-    if (d < 2) { blob(m, 0.6, h * 0.55, 1.45, 0.6, 0.28, 0.5, hex('#A6EBC0'), S(d, 9, 6, 4), 4); daisy(m, 0.6, h * 0.55 + 0.25, 1.55, 0.34, C.rose, 5, v * 6); for (let k = 0; k < S(d, 8, 5, 0); k++) { const a = k * 0.8 + v; m.color(W, 0.3); blob(m, Math.cos(a) * 2.6, -0.02, Math.sin(a) * 2.6, 0.6, 0.16, 0.6, W, S(d, 7, 5, 4), 3); } }
+    puffTree(m, d ? 2 : 1, 0.1, h + 0.2, 0, 2.6, v < 0.5 ? hex('#FFA2C8') : hex('#8FE3A8'));
+    if (d < 2) { blob(m, 0.6, h * 0.55, 1.45, 0.6, 0.28, 0.5, hex('#A6EBC0'), S(d, 9, 6, 4), 4); daisy(m, 0.6, h * 0.55 + 0.25, 1.55, 0.34, C.rose, 5, v * 6); for (let k = 0; k < S(d, 7, 0, 0); k++) { const a = k * 0.9 + v; daisy(m, Math.cos(a) * 2.7, 0.04, Math.sin(a) * 2.7, 0.65, W, 4, a, null); } }
   },
 };
 PROPS.isletboat = { // a little boat lying at anchor: climb aboard from the water
   shadows: [], solids: [slabAt(0, -0.2, 1.45, 2.6, 0.5, 0, -3), { x: 0, z: 2.9, r: 0.9, y0: -3, y1: 0.5, platform: 1 }, slabAt(0, -3.3, 1.5, 0.45, -0.02, 0, -3), post(0, 0.5, 0.18, 6, 0.5)],
   build(m, d, v) {
-    const k = Math.floor(v * 5) % 5, hull = [C.rose, C.sky, C.peach, C.lilac, C.mint][k], sail = [C.butter, C.blush, W, C.butter, C.blush][k], seg = S(d, 20, 12, 8);
+    const k = Math.floor(v * 5) % 5, hull = [C.rose, C.sky, C.peach, C.lilac, C.mint][k], sail = [C.butter, C.blush, W, C.butter, C.blush][k], seg = S(d, 13, 9, 7);
     m.color(hull).loft([[-3.2, 1.5, 0.42], [-2.6, 1.75, 0.55], [0, 1.95, 0.65], [2.2, 1.55, 0.6], [3.4, 0.8, 0.5], [4.1, 0.08, 0.3]].map(([z, rx, ry]) => ({ p: [0, 0.02, z], rx, rz: ry })), seg);
     m.color(W).tube([[1.55, 0.3, -3.2], [2.0, 0.34, 0], [1.6, 0.36, 2.2], [0.82, 0.42, 3.4], [0, 0.55, 4.15]], 0.14, S(d, 7, 5, 4));
     m.tube([[-1.55, 0.3, -3.2], [-2.0, 0.34, 0], [-1.6, 0.36, 2.2], [-0.82, 0.42, 3.4], [0, 0.55, 4.15]], 0.14, S(d, 7, 5, 4)); m.tube([[-1.55, 0.3, -3.2], [1.55, 0.3, -3.2]], 0.14, S(d, 7, 5, 4));
@@ -794,14 +797,15 @@ PROPS.isletboat = { // a little boat lying at anchor: climb aboard from the wate
     tri([0, 7.3, 0.5], [0, 6.7, 0.5], [0, 7.0, -0.9], hull);
     m.set({ sway: 0 });
     if (d < 2) {
-      for (const [x, z] of [[-1.2, -2.2], [1.25, 1.2]]) { m.color(W).torus(x * 1.45, 0.25, z, 0.45, 0.16, 12, 6, 0, TAU, 'x'); m.color(C.rose).torus(x * 1.45, 0.25, z, 0.45, 0.17, 6, 6, 0, TAU / 6, 'x'); }
+      if (!d) for (const [x, z] of [[-1.2, -2.2], [1.25, 1.2]]) m.color(W).torus(x * 1.45, 0.25, z, 0.45, 0.16, 9, 4, 0, TAU, 'x');
       m.color(C.plum).tube([[0, 0.45, 4.05], [0, -0.5, 4.8], [0, -1.6, 5.0]], 0.035, 3);
-      m.color(C.butter); rbox(m, -0.7, 0.54, -1.6, 0.9, 0.55, 0.7, { seg: 10, bevel: 0.15 }); daisy(m, -0.7, 1.12, -1.6, 0.34, C.rose, 5, 0);
+      m.color(C.butter); rbox(m, -0.7, 0.54, -1.6, 0.9, 0.55, 0.7, { seg: 8, bevel: 0.15 }); daisy(m, -0.7, 1.12, -1.6, 0.34, C.rose, 5, 0);
     }
   },
 };
 
 // ================================================================== where everything goes
+thrifty(Object.keys(PROPS).filter((k) => k.startsWith('islet')), PROPS, [0.72, 0.56, 0.45]);
 /** how high each floating garden is, so its waterfall reaches the sea */
 for (const f of FLOATS) { const def = PROPS['islet' + f.id]; def.deck = () => f.y; }
 

@@ -80,3 +80,11 @@ export const heart3 = (m, x, y, z, r, thick, col, seg = 28) => cushion(m, x, y, 
 export const starRim = (inner = 0.52, n = 5) => (th) => { const k = ((th / TAU) * n % 1 + 1) % 1, t = 1 - Math.abs(k * 2 - 1); return 1 + (inner - 1) * t; };
 export const star3 = (m, x, y, z, r, thick, col, seg = 20) => cushion(m, x, y, z, r, thick, starRim(), seg, col);
 export { heartOutline, starOutline };
+
+/** the builder rounds every ball, loft and ring with fewer sides for these props: they are many, and far from the camera most of the time */
+export function thrifty(ids, props, q) {
+  for (const id of ids) {
+    const def = props[id], f = def.build;
+    def.build = function (m, d, v) { const was = m.q; m.q = was * q[d]; f.call(this, m, d, v); m.q = was; return m; };
+  }
+}
