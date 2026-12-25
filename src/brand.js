@@ -150,6 +150,7 @@ export const PLACES = {
   petalspire: 'Petal Spire', cloudgarden: 'Cloud Garden', treehouses: 'Nestling Treehouses', fairyspire: 'Fairy Spires',
   falls: 'Rainbow Falls', turtle: 'Dozy Turtle Isle', teaparty: 'Tea Picnic', wishwell: 'Wishing Well',
   fairyring: 'Fairy Ring', balloons: 'Balloon Post', farm: 'Clover Farm',
+  faircoaster: 'Star Comet Station', fairbigtop: 'Twinkle Big Top', fairrink: 'Glow Skating Ring', fairswings: 'Sky Swings', // Starspin Fair
 };
 
 // Gifts, in the order they are unwrapped. Everything else is available from the first minute.
