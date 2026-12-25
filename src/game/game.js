@@ -1,6 +1,6 @@
 // The rules of the island. Nothing here ever punishes: no timers, no losing, no score between friends.
 import { clamp, damp, dampAngle, wrapPi, rng, TAU } from '../core/math.js';
-import { GIFTS, WINGS, C, mix, hex } from '../brand.js';
+import { GIFTS, WINGS, PLAYERS, C, mix, hex } from '../brand.js'; import { playerRow } from '../gfx/layout.js';
 import { REGIONS, CORE, EDGE, TOP } from '../world/terrain.js'; import { Rig } from '../actors/rig.js';
 import { DOLL, B, buildDoll, buildWings, paintFace, randomLook, stride } from '../actors/doll.js';
 import { PONY, CAR, PUFF, LANTERN, WHEEL, CABINS, SEATS, buildPony, buildCar, buildPuffkin, buildLantern, buildWheel } from '../actors/friends.js';
@@ -40,7 +40,7 @@ export class Game {
 
   // ------------------------------------------------------------ joining
   join(pad) {
-    const slot = [0, 1, 2, 3].find((k) => !this.players.some((p) => p.slot === k)); if (slot === undefined) return null;
+    const slot = PLAYERS.map((q) => q.id).find((k) => !this.players.some((p) => p.slot === k)); if (slot === undefined) return null;
     const f = this.players[0]; let [x, z] = this.world.spawn[slot], yaw = Math.PI; if (f) { const a = f.yaw + 0.9 + slot; x = f.x + Math.sin(a) * 1.8; z = f.z + Math.cos(a) * 1.8; if (this.world.height(x, z) < 0.3) { x = f.x; z = f.z; } }
     const q = { x, y: this.world.surface(x, z, f ? f.y + 1 : 99), z }; this.world.push(q, 0.35); const p = new Player(slot, pad, [q.x, q.z], q.y, f ? f.yaw : yaw); p.look = { buddy: 'none', ...p.look };
     if (this.savedLooks[slot]) p.look = { ...p.look, ...this.savedLooks[slot] }; this.players.push(p); this.players.sort((a, b) => a.slot - b.slot); this.dress('doll' + slot, p); p.ui = 'dress'; p.fresh = true; pad.swallow(); this.fx('join', p); this.rumble(p, 0.3, 0.7, 250);
@@ -187,8 +187,8 @@ export class Game {
   unlocked(kind, id) { const k = GIFTS.findIndex((g) => g[0] === kind && g[1] === id); return k < 0 || k < this.gifts; }
 
   updateParty(dt) {
-    const n = this.players.filter((p) => p.dance >= 0).length; this.party = damp(this.party, n >= 2 ? 1 : n ? 0.55 : this.festivalT > 0 ? 0.5 : 0, 2.5, dt); this.sound.party = this.party; const L = [0, 0, 0, 0];
-    for (const p of this.players) { let near = 0; for (const q of this.players) if (q !== p) near = Math.max(near, 1 - clamp(Math.hypot(p.x - q.x, p.z - q.z) / 40, 0, 1)); L[p.slot] = 0.55 + 0.45 * near; } if (!this.players.length) { L[0] = 0.8; L[1] = 0.5; } for (let k = 0; k < 4; k++) this.sound.level[k] = damp(this.sound.level[k], L[k], 1.5, dt);
+    const n = this.players.filter((p) => p.dance >= 0).length; this.party = damp(this.party, n >= 2 ? 1 : n ? 0.55 : this.festivalT > 0 ? 0.5 : 0, 2.5, dt); this.sound.party = this.party; const L = PLAYERS.map(() => 0);
+    for (const p of this.players) { let near = 0; for (const q of this.players) if (q !== p) near = Math.max(near, 1 - clamp(Math.hypot(p.x - q.x, p.z - q.z) / 40, 0, 1)); L[p.slot] = 0.55 + 0.45 * near; } if (!this.players.length) { L[0] = 0.8; L[1] = 0.5; } for (let k = 0; k < L.length; k++) this.sound.level[k] = damp(this.sound.level[k] || 0, L[k], 1.5, dt);
     const st = this.world.stage; if (this.party > 0.4 && this.players.some((p) => p.dance >= 0 && Math.hypot(p.x - st.x, p.z - st.z) < 7) && Math.random() < dt * 9) { const a = Math.random() * TAU; this.gfx.spawn(st.x + Math.cos(a) * 5, 2.4, st.z + Math.sin(a) * 5, 0, 3 + Math.random() * 3, 0, { size: 0.5, col: TINTS[Math.floor(Math.random() * 6)], life: 1.8, shape: Math.random() < 0.5 ? 6 : 1, add: 0.4 }); }
   }
   ambient(dt) { // fireflies at night, drifting petals by day, only around awake land and only a handful
@@ -204,7 +204,7 @@ export class Game {
     const views = this.players.length ? this.views.build(this.players, aspect) : [this.titleView(aspect)], D = [], G = this.gfx, up = [0, 1, 0], spot = (o, r = 0) => [o.x, o.y + r, o.z];
     this.aspects = views.map((v) => v.w / v.h * aspect); const nrm = (x, z) => this.world.T.normal(x, z, [0, 1, 0]);
     const blob = (x, y, z, r, a) => { const s = this.world.surface(x, z, y + 0.2), h = y - s; if (s < -0.1 || h > 22) return; const flat = this.world.hit; G.addBlob(x, s, z, flat ? up : nrm(x, z), r * (1 + h * 0.03), a * Math.max(0.25, 1 - h * 0.05)); };
-    for (const p of this.players) { D.push({ mesh: 'doll' + p.slot, low: 'doll' + p.slot + 'L', rows: [p.slot], slot: p.slot, spots: [[p.x, p.footY + 0.8, p.z]], r: 1.4, face: p.faceTex, near: 11 }); if (p.mode === 'foot') blob(p.x, p.footY + 0.1, p.z, 0.52, 0.55); if (p.wing > 0.03) D.push({ mesh: 'wing' + p.look.wings, rows: [p.slot], slot: p.slot, spots: [[p.x, p.footY + 1, p.z]], r: 1.8, wing: true }); }
+    for (const p of this.players) { D.push({ mesh: 'doll' + p.slot, low: 'doll' + p.slot + 'L', rows: [playerRow(p.slot)], slot: p.slot, spots: [[p.x, p.footY + 0.8, p.z]], r: 1.4, face: p.faceTex, near: 11 }); if (p.mode === 'foot') blob(p.x, p.footY + 0.1, p.z, 0.52, 0.55); if (p.wing > 0.03) D.push({ mesh: 'wing' + p.look.wings, rows: [playerRow(p.slot)], slot: p.slot, spots: [[p.x, p.footY + 1, p.z]], r: 1.8, wing: true }); }
     this.npcs.forEach((n, k) => { D.push({ mesh: 'npc' + k, low: 'npc' + k + 'L', rows: [ROW.npc + k], spots: [[n.x, n.y + 0.8, n.z]], r: 1.4, face: n.faceTex, near: 8, far: 110 }); blob(n.x, n.y, n.z, 0.5, 0.5); });
     D.push({ mesh: 'pony', low: 'ponyL', rows: this.ponies.map((_, k) => ROW.pony + k), spots: this.ponies.map((o) => spot(o, 1)), r: 1.8, face: null, near: 10, far: 200 }, { mesh: 'car', low: 'carL', rows: this.cars.map((_, k) => ROW.car + k), spots: this.cars.map((o) => spot(o, 0.6)), r: 2.6, near: 16, far: 220 }, { mesh: 'puff', low: 'puffL', rows: this.puffs.map((_, k) => ROW.puff + k), spots: this.puffs.map((o) => spot(o, 0.3)), r: 0.7, near: 5, far: 90 }, { mesh: 'lantern', low: 'lanternL', rows: this.lanterns.map((_, k) => lanternRow(k)), spots: this.lanterns.map((o) => spot(o, 1.8)), r: 2.6, near: 18, far: 320 }, { mesh: 'wheel', low: 'wheelL', rows: [ROW.wheel], spots: [[this.world.wheel.x, this.world.wheel.y, this.world.wheel.z]], r: 11, near: 40, far: 420 });
     this.acts.draw(D, blob); this.buddies.draw(D); this.homes.draws(D, blob); this.farm.draw(D, blob); this.castle.draw(D, blob); this.isles.draw(D, blob); this.sky.draw(D, blob); this.folk.draw(D, blob); const critters = this.wild.frame(blob);
@@ -225,5 +225,5 @@ export class Game {
 
   // ------------------------------------------------------------ keepsakes
   save() { const L = [...this.savedLooks]; for (const p of this.players) L[p.slot] = p.look; return { v: 2, paint: this.paint.save(), awake: this.awake, stars: this.stars, starTotal: this.starTotal, gifts: this.gifts, looks: L, day: this.day % 1, puffs: this.puffs.map((c) => ({ x: c.hx, z: c.hz, tint: c.tint, pal: c.pal })) }; }
-  load(s) { if (!s || (s.v !== 1 && s.v !== 2)) return false; /* 1: the first, smaller world; the Bloom Map can still read it */ if (!this.paint.load(s.paint)) return false; this.awake = REGIONS.map((_, k) => !!(s.awake && s.awake[k])); this.stars = s.stars | 0; this.starTotal = s.starTotal | 0; this.gifts = s.gifts | 0; this.savedLooks = s.looks || []; this.day = Number(s.day) || 0.06; if (Array.isArray(s.puffs) && s.puffs.length) { this.puffs = []; for (const c of s.puffs) this.addPuff(c.x, c.z, c.tint, c.pal ?? null); } return true; }
+  load(s) { if (!s || (s.v !== 1 && s.v !== 2)) return false; /* 1: the first, smaller world; the Bloom Map can still read it */ if (!this.paint.load(s.paint)) return false; this.awake = REGIONS.map((_, k) => !!(s.awake && s.awake[k])); this.stars = s.stars | 0; this.starTotal = s.starTotal | 0; this.gifts = s.gifts | 0; this.savedLooks = s.looks || []; this.day = Number(s.day) || 0.06; if (Array.isArray(s.puffs) && s.puffs.length) { this.puffs = []; for (const c of s.puffs) if (c && Number.isFinite(c.x) && Number.isFinite(c.z)) this.addPuff(c.x, c.z, c.tint, c.pal ?? null); /* junk entries are skipped, never a throw */ } return true; }
 }
