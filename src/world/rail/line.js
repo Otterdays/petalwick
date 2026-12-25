@@ -24,7 +24,7 @@ const dilate = (a, w) => a.map((_, i) => { let m = -1e9; for (let k = -w; k <= w
 const blur = (a, w) => a.map((_, i) => { let s = 0; for (let k = -w; k <= w; k++) s += a[(i + k + a.length * 4) % a.length]; return s / (w * 2 + 1); });
 
 export class Line {
-  constructor(points, { ds = 1, bank = 2.6, maxBank = 0.075, smoothBank = 10 } = {}) {
+  constructor(points, { ds = 1, bank = 2.6, maxBank = 0.075, smoothBank = 10, minRadius = 31 } = {}) {
     const P = points.length, dense = [];
     for (let k = 0; k < P; k++) {
       const [a, b, c, d] = [points[(k + P - 1) % P], points[k], points[(k + 1) % P], points[(k + 2) % P]];
@@ -42,6 +42,7 @@ export class Line {
       const u = (s - run[k]) / Math.max(1e-9, run[k + 1] - run[k]);
       this.X[i] = dense[k][0] + (dense[k + 1][0] - dense[k][0]) * u; this.Z[i] = dense[k][1] + (dense[k + 1][1] - dense[k][1]) * u;
     }
+    this.relax(minRadius);
     // headings, curvature (radians a metre, + turns left) and the banking that goes with it
     this.yaw = new Float64Array(n); this.curve = new Float64Array(n); this.roll = new Float64Array(n);
     for (let i = 0; i < n; i++) { const a = (i + n - 1) % n, b = (i + 1) % n; this.yaw[i] = Math.atan2(this.X[b] - this.X[a], this.Z[b] - this.Z[a]); }
@@ -51,10 +52,36 @@ export class Line {
     this.grid = new Map();
     for (let i = 0; i < n; i++) { const key = this.key(Math.floor(this.X[i] / CELL), Math.floor(this.Z[i] / CELL)); if (!this.grid.has(key)) this.grid.set(key, []); this.grid.get(key).push(i); }
   }
+  /** where a bend is tighter than minRadius, ease it: points there move towards the middle of their neighbours */
+  relax(minRadius) {
+    const { X, Z } = this;
+    for (let pass = 0; pass < 800; pass++) {
+      const n = this.n, k = 4, tight = [];
+      for (let i = 0; i < n; i++) {
+        const a = (i + n - k) % n, b = (i + k) % n, turn = Math.abs(wrapPi(Math.atan2(X[b] - X[i], Z[b] - Z[i]) - Math.atan2(X[i] - X[a], Z[i] - Z[a])));
+        if (turn / (k * this.ds) > 1 / minRadius) tight.push(i);
+      }
+      if (!tight.length) break;
+      const move = new Set(); for (const i of tight) for (let j = -6; j <= 6; j++) move.add((i + j + n) % n);
+      for (const i of move) { const a = (i + n - 1) % n, b = (i + 1) % n; X[i] += ((X[a] + X[b]) / 2 - X[i]) * 0.5; Z[i] += ((Z[a] + Z[b]) / 2 - Z[i]) * 0.5; }
+      if (pass % 40 === 39) this.even();
+    }
+    this.even();
+  }
+  /** space the points equally along the line again */
+  even() {
+    const { X, Z } = this, m = X.length, run = [0];
+    for (let i = 1; i <= m; i++) run.push(run[i - 1] + Math.hypot(X[i % m] - X[i - 1], Z[i % m] - Z[i - 1]));
+    this.len = run[m]; const x = X.slice(), z = Z.slice(); this.ds = this.len / m;
+    for (let i = 1, k = 0; i < m; i++) { const s = i * this.ds; while (run[k + 1] < s) k++; const u = (s - run[k]) / Math.max(1e-9, run[k + 1] - run[k]); X[i] = x[k] + (x[(k + 1) % m] - x[k]) * u; Z[i] = z[k] + (z[(k + 1) % m] - z[k]) * u; }
+  }
   key(a, b) { return (a + 512) * 1024 + b + 512; }
 
-  /** lay the rail over floor(x, z, i): no lower than it anywhere, no steeper than grade, no kinks */
-  setHeights(floor, { grade = 0.055, soft = 9, levels = [] } = {}) {
+  /** lay the rail over floor(x, z, i): no lower than it anywhere, no steeper than grade, no kinks.
+   *  levels [{ from, to }] are stretches that are dead level (stations); dips [{ s, y, half }] bring the rail down
+   *  to y at s (a level crossing) and ease it away again, but never below hard(x, z, i), the land itself.
+   *  L.y is set on every level. */
+  setHeights(floor, { grade = 0.055, soft = 9, levels = [], dips = [], hard = null } = {}) {
     const n = this.n, ds = this.ds, w = Math.max(1, Math.round(soft / ds));
     const need = Array.from({ length: n }, (_, i) => floor(this.X[i], this.Z[i], i));
     const climb = (a) => { // the lowest profile above a that is nowhere steeper than grade
@@ -76,7 +103,15 @@ export class Line {
       }
     }
     const round = blur(y, 4); for (let i = 0; i < n; i++) y[i] = Math.max(need[i], round[i]);
-    for (const L of levels) for (let k = Math.round(L.from / ds); k <= Math.round(L.to / ds); k++) y[(k % n + n) % n] = L.y;
+    const over = (i) => { let v = 1e9; for (const q of dips) v = Math.min(v, q.y + ramp(Math.max(0, Math.abs(this.gap(q.s, i * ds)) - q.half))); return v; };
+    const under = hard ? blur(climb(Array.from({ length: n }, (_, i) => hard(this.X[i], this.Z[i], i))), 3) : null, least = (i) => (under ? under[i] : -1e9);
+    for (let i = 0; i < n; i++) y[i] = Math.max(Math.min(y[i], over(i)), least(i));
+    for (const L of levels) {
+      const from = Math.round(L.from / ds), to = Math.round(L.to / ds);
+      for (let k = from; k <= to; k++) L.y = Math.min(L.y, over((k % n + n) % n));
+      for (let k = from; k <= to; k++) L.y = Math.max(L.y, least((k % n + n) % n));
+      for (let k = from - n / 2 | 0; k <= to + n / 2; k++) { const i = (k % n + n) % n, d = ramp(Math.max(0, from - k, k - to) * ds); y[i] = Math.max(Math.min(Math.max(y[i], L.y - d), L.y + d), k >= from && k <= to ? L.y : least(i)); }
+    }
     this.Y.set(y);
     return this;
   }
